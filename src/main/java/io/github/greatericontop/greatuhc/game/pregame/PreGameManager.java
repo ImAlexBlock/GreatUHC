@@ -19,7 +19,6 @@ package io.github.greatericontop.greatuhc.game.pregame;
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.game.GameManager;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.GameRule;
@@ -34,6 +33,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,24 +43,66 @@ import java.util.UUID;
 public class PreGameManager {
 
     public enum Kit {
-        ARMORER, STONE_GEAR, ECOLOGIST, ENCHANTER, ARCHER, FIRE_LORD, MONSTER_TRAINER,
-        FATE,
+        ARMORER, STONE_GEAR, ECOLOGIST, ENCHANTER, ARCHER, FIRE_LORD, MONSTER_TRAINER, FATE,
     }
 
     private final Random random;
+    private List<Kit> enabledKits = List.of(Kit.ARMORER);
 
     private final GreatUHCMain plugin;
     public PreGameManager(GreatUHCMain plugin) {
         this.plugin = plugin;
         random = new Random();
+        reloadKits();
     }
 
     private Map<UUID, Kit> playerKits = new HashMap<>();
-    public Kit getPlayerKit(UUID player) {
-        return playerKits.getOrDefault(player, Kit.ARMORER);
+
+    /** Re-reads {@code kits.enabled}. Kits that are not listed are never offered. */
+    public void reloadKits() {
+        List<Kit> kits = new ArrayList<>();
+        for (String raw : plugin.getConfig().getStringList("kits.enabled")) {
+            try {
+                kits.add(Kit.valueOf(raw.toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                plugin.getLogger().warning("Unknown kit in kits.enabled: " + raw);
+            }
+        }
+        if (kits.isEmpty()) {
+            plugin.getLogger().warning("No kits enabled, falling back to ARMORER");
+            kits.add(Kit.ARMORER);
+        }
+        enabledKits = List.copyOf(kits);
     }
+
+    public List<Kit> getEnabledKits() {
+        return enabledKits;
+    }
+
+    public boolean isEnabled(Kit kit) {
+        return enabledKits.contains(kit);
+    }
+
+    public void resetKits() {
+        playerKits.clear();
+    }
+
+    public Kit getPlayerKit(UUID player) {
+        Kit kit = playerKits.get(player);
+        if (kit == null || !isEnabled(kit)) {
+            return randomEnabledKit();
+        }
+        return kit;
+    }
+
     public void setPlayerKit(UUID player, Kit kit) {
-        playerKits.put(player, kit);
+        if (isEnabled(kit)) {
+            playerKits.put(player, kit);
+        }
+    }
+
+    private Kit randomEnabledKit() {
+        return enabledKits.get(random.nextInt(enabledKits.size()));
     }
 
     public void giveKitTo(Player player, boolean isEnhanced) {
@@ -207,15 +249,10 @@ public class PreGameManager {
         }
     }
     private void giveFateTo(Player player, boolean isEnhanced) {
-        if (!plugin.uhcFateKit) {
-            player.getInventory().addItem(new ItemStack(Material.DIRT, 1));
-            player.sendMessage("§cYou get what you deserve.");
-            return;
-        }
         ItemStack superXPBottles = new ItemStack(Material.EXPERIENCE_BOTTLE, 32);
         ItemMeta im = superXPBottles.getItemMeta();
-        im.setDisplayName("§eSuper XP Bottle");
-        im.setLore(List.of("id: SUPER_XP_BOTTLE"));
+        im.displayName(plugin.i18n.tr("item.super_xp_bottle"));
+        im.lore(List.of(net.kyori.adventure.text.Component.text("id: SUPER_XP_BOTTLE")));
         superXPBottles.setItemMeta(im);
         player.getInventory().addItem(
                 new ItemStack(Material.MOSSY_COBBLESTONE, isEnhanced ? 126 : 63),
@@ -235,16 +272,14 @@ public class PreGameManager {
     }
 
 
+    /** Kit selection phase, run inside the fresh match world. */
     public static void startPreGame(GameManager gameManager) {
+        GreatUHCMain plugin = gameManager.getPlugin();
         World overworld = gameManager.getOverworld();
+        gameManager.getPreGameManager().resetKits();
 
-        Bukkit.broadcast(Component.text("§9------------------------------"));
-        Bukkit.broadcast(Component.text("§4§lGreatUHC"));
-        Bukkit.broadcast(Component.text(""));
-        Bukkit.broadcast(Component.text("§aThe game will start in §e45 §aseconds."));
-        Bukkit.broadcast(Component.text("§aChoose a kit and get ready to fight!"));
-        Bukkit.broadcast(Component.text(""));
-        Bukkit.broadcast(Component.text("§9------------------------------"));
+        Bukkit.broadcast(plugin.i18n.tr("game.starting",
+                String.valueOf(plugin.getConfig().getInt("pre_game_time", 900) / 20)));
 
         overworld.getWorldBorder().setSize(30.0);
         overworld.getWorldBorder().setCenter(2000.0, 2000.0);
@@ -258,14 +293,13 @@ public class PreGameManager {
             }
         }
 
-        for (Player player : Bukkit.getOnlinePlayers()) {
+        for (UUID uuid : gameManager.getParticipants()) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player == null) {
+                continue;
+            }
             player.getInventory().clear();
-            ItemStack kitSelector = new ItemStack(Material.DIAMOND, 1);
-            ItemMeta im = kitSelector.getItemMeta();
-            im.setDisplayName("§6Kit Selector");
-            im.setLore(List.of("Kit Selector"));
-            im.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
-            kitSelector.setItemMeta(im);
+            ItemStack kitSelector = KitSelectorGUIListener.buildSelectorItem(plugin);
             ItemStack sword = new ItemStack(Material.NETHERITE_SWORD, 1);
             ItemStack craftingTable = new ItemStack(Material.CRAFTING_TABLE, 1);
             player.getInventory().addItem(kitSelector, sword, craftingTable);
@@ -277,21 +311,10 @@ public class PreGameManager {
 
             player.setGameMode(GameMode.SURVIVAL);
             player.undiscoverRecipes(player.getDiscoveredRecipes());
-            player.chat("/uhcrecipes");
+            player.performCommand("uhcrecipes");
             player.teleport(new Location(overworld, 2000.0, 320.0, 2000.0));
         }
 
-        gameManager.getPlugin().deathmatchBlockDespawn.reset();
-
-        gameManager.ratedPlayers = null;
-        gameManager.getPlugin().ratingManager.clearHandicaps();
-        if (gameManager.getPlugin().uhcRated) {
-            Bukkit.broadcastMessage("§6This game counts for ratings!");
-            Player[] players = Bukkit.getOnlinePlayers().toArray(new Player[0]);
-            gameManager.ratedPlayers = players;
-            gameManager.getPlugin().ratingManager.applyHandicaps(players);
-        }
-
+        plugin.deathmatchBlockDespawn.reset();
     }
-
 }

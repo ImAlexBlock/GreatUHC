@@ -2,41 +2,171 @@
 
 ## Config file (`config.yml`)
 
-Most of the settings of the plugin can be changed in this file,
-including settings like the world border sizes, the amounts of time between each phase, or how far away players are spread out.
-
+Most of the settings of the plugin can be changed in this file.
 The explanations for each setting are in the file itself.
+`/uhc reload` reloads the config, the language file, and the kit list.
+
+## Language
+
+`language` selects the server-wide language (`zh_CN` or `en_US`).
+The plugin copies `lang/<language>.yml` into its data folder on first start.
+Edit that copy to change wording; keys missing from it fall back to the bundled English file.
+The client locale is never used.
+
+## Database
+
+Statistics and ratings are stored in a database.
+
+```yaml
+database:
+  type: sqlite          # sqlite | mysql | postgresql
+  sqlite_file: "greatuhc.db"
+  host: 127.0.0.1
+  port: 3306
+  name: greatuhc
+  user: root
+  password: ""
+  pool_size: 4
+```
+
+- SQLite needs no extra service; the file appears in `plugins/GreatUHC/`.
+- MySQL and PostgreSQL use the given credentials; `pool_size` applies to them only.
+- HikariCP and the three JDBC drivers are downloaded by Paper from `plugin.yml` (`libraries:`), nothing is shaded.
+- Tables: `uhc_player`, `uhc_stats`, `uhc_match`, `uhc_match_player`, `schema_version`.
+- Queries run on a dedicated thread; match results are written in one transaction when a match ends.
+
+## Queue
+
+```yaml
+queue:
+  min_players: 2
+  max_players: 100
+  base_wait_seconds: 600
+  reduce_per_join_seconds: 60
+  min_wait_after_reduce_seconds: 60
+  start_at_max_players_seconds: 10
+```
+
+- The queue starts when `min_players` players are in the lobby.
+- Every additional player removes `reduce_per_join_seconds` from the timer, never below
+  `min_wait_after_reduce_seconds`.
+- A full match starts after `start_at_max_players_seconds`.
+- The timer never increases because of a join. If players drop below `min_players`, the countdown is cancelled.
+- `/uhcstart` skips the queue; `/uhc queue-time <seconds>` sets the timer.
+
+## Lobby and the return item
+
+```yaml
+lobby:
+  world: world
+  spawn: [0.5, 100.0, 0.5]
+  return_item:
+    enabled: true
+    material: COMPASS
+    slot: 8
+    target_server: lobby
+```
+
+- The lobby world is used while no match is running, and everyone returns to it when a match ends.
+- The return item sends a `Connect` plugin message on the `BungeeCord` channel. Velocity needs
+  `bungee-plugin-message-channel = true` in `velocity.toml`.
+- `lobby.world` must be an existing world.
+
+## Per-match worlds
+
+Every match creates `uhc_match_<id>` and `uhc_match_<id>_nether` with random seeds.
+Both are unloaded and deleted when the match ends; leftover folders from a crash are removed at startup.
+`overworld_main_border_start` and `nether_main_border_start` are applied to the fresh worlds.
+
+## Disconnect and death
+
+```yaml
+disconnect:
+  reconnect_seconds: 120
+loot_chest:
+  expire_seconds: 180
+```
+
+A participant who disconnects leaves a zombie with their armor, weapon and health.
+Reconnecting inside `reconnect_seconds` restores the player at the body's position.
+If the zombie dies or the window expires, the player is eliminated.
+
+Deaths (and expired bodies) create a loot chest instead of scattered items. The chest holds up to a double chest of
+items and is destroyed, contents included, after `expire_seconds`.
+Chests cannot be broken or emptied by hoppers while they last.
+
+## Modifies
+
+```yaml
+modifies:
+  mode: random
+  default_enabled: [hot_hands, better_tools, loot_chest, natural_talent, dynamic_balance, focus_fight]
+  pool:
+    humid: { enabled: true, chance: 0.15 }
+```
+
+- `mode: default` applies only `default_enabled`.
+- `mode: random` applies `default_enabled` plus every pool entry whose own `chance` roll succeeds.
+  Every entry is drawn independently, so a match can get all, some, or none of them.
+- Available ids: `hot_hands`, `better_tools`, `loot_chest`, `natural_talent`, `dynamic_balance`, `focus_fight`,
+  `humid`, `shallows`, `lumberjack`, `triple_ore`, `golden_leaves`, `no_fall_damage`, `no_shield`, `ancient_combat`,
+  `silence_fix`, `crazy_enchant`, `no_bow`, `unbreakable`.
+- `/uhc modifies <id>` shows whether a modify is active in the current match.
+
+`dynamic_balance` is what makes a match rated; `focus_fight` is the old survivalism damage reduction.
+
+## Kits
+
+```yaml
+kits:
+  enabled: [ARMORER, STONE_GEAR, ENCHANTER, FIRE_LORD]
+```
+
+Only the listed kits appear in the selector, packed from the first slot.
+A player who never picks a kit gets a random enabled kit.
+Available: `ARMORER`, `STONE_GEAR`, `ECOLOGIST`, `ENCHANTER`, `ARCHER`, `FIRE_LORD`, `MONSTER_TRAINER`, `FATE`.
+
+## Crafts
+
+```yaml
+crafts:
+  enabled:
+    light_apple: true
+    ...
+```
+
+Keys are the `uhc` recipe keys. A disabled craft is not registered, so it never appears in the recipe book, and the
+craft event is cancelled as well. Unknown keys are logged at startup.
+Each player may craft each ultimate item once per match; a second attempt is cancelled.
 
 ## In-game options (`/uhc`)
 
-Game modifiers and settings can be edited using the `/uhc` command so they're easier to change between games.
-
-Using `/uhc` will open a menu that looks like this:
-
 ![](assets/uhcPanel.png)
 
-Game modifiers:
+Admin options:
 
-- `/uhc double-heads` - toggles whether player drop double the heads
-- `/uhc powerful-heads` - toggles whether player heads also give resistance
-- `/uhc survivalism` (enabled by default) - toggles whether players take less damage from non-PvP sources
-- `/uhc mining-modifier` - if enabled, ores drop extra
-- `/uhc starting-heads` - if enabled, everyone gets 3 heads at the start of the game
-- `/uhc random-ultimate` - if enabled, everyone gets a random ultimate item at the start of the game (everyone gets the same one)
-
-Game settings:
-
-- `/uhc all-drop-stone` - toggles whether all stone variants (andesite, etc.) drop cobblestone
-- `/uhc fast-reflexes` - toggles between 1.8-style spam click PvP and modern version attack cooldowns
-- `/uhc fate-kit` - toggles whether players can use the fate kit (this also sets the max number of dice crafts to unlimited)
-- `/uhc enhanced-kits` - toggles whether the kits are enhanced (see the kits guide for more details)
-- `/uhc rated` - toggles rated mode, which enables damage multipliers and rating changes
+- `/uhc double-heads` - players drop two heads
+- `/uhc powerful-heads` - player heads also give resistance
+- `/uhc mining-modifier` - ores drop extra
+- `/uhc starting-heads` - everyone gets 3 heads at the start
+- `/uhc random-ultimate` - everyone gets the same random ultimate at the start
+- `/uhc fast-reflexes` - 1.8-style spam clicking instead of attack cooldowns
+- `/uhc enhanced-kits` - enhanced kit loadouts
+- `/uhc debug-mode` - debug output
 
 Other commands:
 
-- `/uhc debug-mode` - toggles debug mode (you probably don't need this)
-- `/uhc crafts` - clears the counters for the custom crafts, doesn't change any other settings
-- `/uhc extend-clock <number of seconds, positive or negative>` - extends (or shortens) the clock by the specified number of seconds
+- `/uhc stop` - ends the match without a winner
+- `/uhc queue-time <seconds>` - sets the queue timer
+- `/uhc crafts` - clears the craft counters
+- `/uhc reload` - reloads config, language and kits
+- `/uhc extend-clock <seconds, positive or negative>` - changes the current phase clock
+- `/uhc change-rating <player> <rating> <rd>` - sets a rating directly
+
+## Leaderboard
+
+`/uhctop [kills|wins|rating|games|deaths|damage_dealt|mobs_killed|ores_mined]` prints the top 10.
+The default is `wins`.
 
 ## Scoreboard (optional)
 
@@ -55,7 +185,7 @@ You can use the following placeholders in your own scoreboards:
 
 - `%greatuhc_border_0%` - shows the world border size in the player's current world
 - `%greatuhc_border_my_world%` - shows the world border size in the world "my_world" (you can change the name)
-- `%greatuhc_playersalive%` - shows how many players are alive
+- `%greatuhc_playersalive%` - shows how many participants are alive
 - `%greatuhc_currentlyfighting%` - shows the health of the player you're currently fighting (if you've hit them in the last several seconds)
 - `%greatuhc_timeleft1%` - shows the name of the next phase (will look like "PvP Enables in" or "Deathmatch in")
 - `%greatuhc_timeleft2%` - shows the actual time until the next phase (will look like "6 minutes" or "28 seconds")
@@ -71,12 +201,14 @@ In `config.yml`, you'll also find some world generation tweaks (just one for now
 
 - Modified sugar cane generation changes sugar cane to generate more randomly near all bodies of water, so it's less RNG dependent to find sugar cane.
 
-## Rating system (optional)
+## Rating system
 
 [See `RatingSystem.md` for more information.](https://github.com/greatericontop/GreatUHC/blob/main/RatingSystem.md)
 
-## Permissions (optional)
+## Permissions
 
-- `greatuhc.admin` - allows access to `/uhc` to change game settings and `/uhcstart`
-- `greatuhc.uhcrecipes` - allows access to `/uhcrecipes` to unlock all recipes (enabled for all players by default)
-- `greatuhc.uhcrating` - allows access to `/uhcrating` (enabled for all players by default)
+- `greatuhc.admin` - access to `/uhc` and `/uhcstart` (op)
+- `greatuhc.uhcrecipes` - access to `/uhcrecipes` (everyone)
+- `greatuhc.uhcrating` - access to `/uhcrating` (everyone)
+- `greatuhc.uhctop` - access to `/uhctop` (everyone)
+- `greatuhc.bypass` - join a running match as a spectator (op)

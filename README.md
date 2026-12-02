@@ -4,21 +4,33 @@
 
 ## Features
 
-- Easy to use
-- **Game phases**: pre-game kit selection time, grace period, PvP period, and deathmatch
-- Configurable game modifiers
-- Custom kits and crafts! [Click here for more details on kits and crafts!](https://github.com/greatericontop/GreatUHC/blob/main/KitsAndCrafts.md)
-- Many changes to the vanilla game ([click here for a more detailed list](https://github.com/greatericontop/GreatUHC/blob/main/GameplayChanges.md))
+- Built for a server: automatic queue, lobby, one match at a time, 2-100 players
+- **Game phases**: starting (kit selection), grace period, PvP period, deathmatch, ending
+- Every match runs in its own world pair, deleted when the match ends
+- Configurable game modifies: a fixed set, or independent random draws per match
+- Custom kits and crafts, each one switchable in the config ([details](https://github.com/greatericontop/GreatUHC/blob/main/KitsAndCrafts.md))
+- Player statistics in SQLite, MySQL or PostgreSQL, with `/uhctop` and an optional rating system
+- Simplified Chinese and English messages
+- Loot chests, reconnect bodies, and spectators ([gameplay list](https://github.com/greatericontop/GreatUHC/blob/main/GameplayChanges.md))
 
 ## Commands
 
-`/uhcstart` - starts the game
+`/uhcstart` - starts a match immediately, ignoring the queue
 
-`/uhc` - allows you to manage things (like modifiers) - see link to configuring guide below for more
-- It can set modifiers
-- `/uhc crafts` clears craft counters
-- `/uhc extend-clock <seconds>` extends the game clock by the specified amount
-- `/uhc debug-mode` toggles debug mode
+`/uhctop [kills|wins|rating|games]` - shows the leaderboard
+
+`/uhcrating [player]` - shows a rating and the recent matches
+
+`/uhcrecipes` - unlocks every enabled custom recipe
+
+`/uhc` - admin panel
+- `/uhc stop` - ends the running match without a winner
+- `/uhc queue-time <seconds>` - sets the queue timer
+- `/uhc extend-clock <seconds>` - extends the game clock by the specified amount
+- `/uhc crafts` - clears the craft counters
+- `/uhc reload` - reloads the config and the language file
+- `/uhc modifies <id>` - shows whether a modify is active
+- `/uhc debug-mode` - toggles debug mode
 
 ## Installation
 

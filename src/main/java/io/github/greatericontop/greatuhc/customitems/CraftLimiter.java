@@ -38,19 +38,30 @@ import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 public class CraftLimiter implements Listener {
     private static final Material[] FUSION_MATERIALS = {Material.NETHERITE_HELMET, Material.NETHERITE_CHESTPLATE, Material.NETHERITE_LEGGINGS, Material.NETHERITE_BOOTS};
+
+    /** Extra ultimates: each player may craft each of these once per match. */
+    public static final Set<String> EXTRA_ULTIMATES = Set.of(
+            "anduril", "artemis_bow", "death_scythe", "book_of_thoth", "uhc_assassin_blade", "uhc_excalibur",
+            "uhc_dragon_sword", "uhc_exodus", "dragon_armor", "seven_league_boots", "hermes_boots", "corn",
+            "hide_of_leviathan", "shoes_of_vidar", "warlock_pants", "enhancement_book", "expert_seal",
+            "deus_ex_machina", "vitality_potion", "bloodlust", "flask_of_ichor", "scorpion_bow", "ares");
 
     private Random random = null;
     private List<Material> craftMaterials = null;
 
     // maps an item craft (identified by its key) to a map of player UUID to number crafted
     private final Map<String, Map<UUID, Integer>> crafts = new HashMap<>();
+    // ultimates each player already crafted this match
+    private final Map<UUID, Set<String>> craftedUltimates = new HashMap<>();
 
     private final GreatUHCMain plugin;
     public CraftLimiter(GreatUHCMain plugin) {
@@ -59,6 +70,7 @@ public class CraftLimiter implements Listener {
 
     public void clearCrafts() {
         crafts.clear();
+        craftedUltimates.clear();
     }
 
     public void init() {
@@ -110,10 +122,12 @@ public class CraftLimiter implements Listener {
                 int craftsAlready = craftMap.getOrDefault(uuid, 0);
                 if (craftsAlready >= craftLimit) { // can't make more
                     event.setCancelled(true);
-                    player.sendMessage(String.format("§cYou already crafted the limit of §e%d §cof this item.", craftLimit));
+                    player.sendMessage(plugin.i18n.tr("craft.limit", String.valueOf(craftLimit)));
                 } else {
                     craftMap.put(uuid, craftsAlready + 1);
-                    player.sendMessage(String.format("§7You have crafted §e%d§7/§e%d §7of this item.", craftsAlready + 1, craftLimit));
+                    player.sendMessage(plugin.i18n.tr("craft.count",
+                            String.valueOf(craftsAlready + 1),
+                            String.valueOf(craftLimit)));
                 }
             }
 
@@ -123,22 +137,41 @@ public class CraftLimiter implements Listener {
                 int numberToMake = findNumberInCraftingTable(event);
                 if (craftsAlready + numberToMake > craftLimit) { // can't make more
                     event.setCancelled(true);
-                    player.sendMessage(String.format("§cYou have too many items in the crafting table! You can only make §e%d §cmore of this item.", craftLimit - craftsAlready));
+                    player.sendMessage(plugin.i18n.tr("craft.too_many",
+                            String.valueOf(craftLimit - craftsAlready)));
                 } else {
                     craftMap.put(uuid, craftsAlready + numberToMake);
-                    player.sendMessage(String.format("§7You have crafted §e%d§7/§e%d §7of this item.", craftsAlready + numberToMake, craftLimit));
+                    player.sendMessage(plugin.i18n.tr("craft.count",
+                            String.valueOf(craftsAlready + numberToMake),
+                            String.valueOf(craftLimit)));
                 }
             }
 
             case DOUBLE_CLICK -> {
-                player.sendMessage("§cWe couldn't craft this due to a double click. Try crafting this item again.");
+                player.sendMessage(plugin.i18n.tr("craft.double_click"));
                 event.setCancelled(true);
             }
             case MIDDLE, SWAP_OFFHAND, UNKNOWN, WINDOW_BORDER_LEFT, WINDOW_BORDER_RIGHT, CREATIVE -> {
-                player.sendMessage("§cWe couldn't craft this. This should never happen, but it did. Try crafting this item again.");
+                player.sendMessage(plugin.i18n.tr("craft.invalid"));
                 event.setCancelled(true);
             }
         }
+    }
+
+    /** Ultimates are limited per player and per match, and counted for the statistics. */
+    private boolean checkUltimate(String craftKey, CraftItemEvent event) {
+        if (!EXTRA_ULTIMATES.contains(craftKey)) {
+            return true;
+        }
+        UUID uuid = event.getWhoClicked().getUniqueId();
+        Set<String> crafted = craftedUltimates.computeIfAbsent(uuid, id -> new HashSet<>());
+        if (!crafted.add(craftKey)) {
+            event.setCancelled(true);
+            event.getWhoClicked().sendMessage(plugin.i18n.tr("craft.ultimate_limit"));
+            return false;
+        }
+        plugin.statsManager.recordCraft(uuid, true);
+        return true;
     }
 
     @SuppressWarnings("DuplicateBranchesInSwitch")
@@ -156,6 +189,14 @@ public class CraftLimiter implements Listener {
             return;
         }
         String craftKey = key.getKey();
+        if (!Crafts.isEnabled(craftKey)) {
+            event.setCancelled(true);
+            event.getWhoClicked().sendMessage(plugin.i18n.tr("craft.disabled"));
+            return;
+        }
+        if (!checkUltimate(craftKey, event)) {
+            return;
+        }
 
         switch (craftKey) {
             case "light_apple" -> handleLimitedCraft(craftKey, event, 2);
@@ -191,29 +232,29 @@ public class CraftLimiter implements Listener {
             case "philosopher_pickaxe" -> handleLimitedCraft(craftKey, event, 2);
             case "arrow_economy" -> handleLimitedCraft(craftKey, event, 3);
             case "death_scythe" -> handleLimitedCraft(craftKey, event, 1);
-            case "golden_head" -> handleLimitedCraft(craftKey, event, 2);
             case "book_of_thoth" -> handleLimitedCraft(craftKey, event, 1);
             case "power_book" -> handleLimitedCraft(craftKey, event, 3);
             case "apple_economy" -> handleLimitedCraft(craftKey, event, 3);
             case "apprentice_sword" -> handleLimitedCraft(craftKey, event, 1);
             case "dice_of_god" -> {
                 if (event.getClick() != ClickType.LEFT && event.getClick() != ClickType.RIGHT) {
-                    event.getWhoClicked().sendMessage("§cYou can only craft this item by left or right clicking.");
+                    event.getWhoClicked().sendMessage(plugin.i18n.tr("craft.click_only"));
                     event.setCancelled(true);
                     return;
                 }
                 if (event.getWhoClicked().getItemOnCursor().getType() != Material.AIR) {
-                    event.getWhoClicked().sendMessage("§cThere can't be an item already on your cursor!");
+                    event.getWhoClicked().sendMessage(plugin.i18n.tr("craft.cursor_empty"));
                     event.setCancelled(true);
                     return;
                 }
-                handleLimitedCraft(craftKey, event, plugin.uhcFateKit ? 1000 : 1);
+                handleLimitedCraft(craftKey, event, 1);
                 if (!event.isCancelled()) {
+                    UUID uuid = event.getWhoClicked().getUniqueId();
                     ItemStack ultimate = Crafts.getRandomUltimate();
                     event.getInventory().setResult(ultimate);
-                    event.getWhoClicked().sendMessage(Component.text("§aYou received ")
-                            .append(ultimate.getItemMeta().displayName())
-                            .append(Component.text("§a.")));
+                    plugin.statsManager.recordCraft(uuid, false);
+                    event.getWhoClicked().sendMessage(plugin.i18n.tr("craft.received")
+                            .append(ultimate.getItemMeta().displayName()));
                 }
             }
             case "velocity_potion" -> handleLimitedCraft(craftKey, event, 3);
@@ -228,7 +269,7 @@ public class CraftLimiter implements Listener {
             case "fate_temptation" -> {
                 Player player = (Player) event.getWhoClicked();
                 if (!player.getLocation().getBlock().getType().isAir()) {
-                    player.sendMessage("§cThe block you're currently in must be air!");
+                    player.sendMessage(plugin.i18n.tr("craft.air_required"));
                     event.setCancelled(true);
                     return;
                 }
@@ -250,12 +291,12 @@ public class CraftLimiter implements Listener {
             case "flask_of_ichor" -> handleLimitedCraft(craftKey, event, 1);
             case "fusion_armor" -> {
                 if (event.getClick() != ClickType.LEFT && event.getClick() != ClickType.RIGHT) {
-                    event.getWhoClicked().sendMessage("§cYou can only craft this item by left or right clicking.");
+                    event.getWhoClicked().sendMessage(plugin.i18n.tr("craft.click_only"));
                     event.setCancelled(true);
                     return;
                 }
                 if (event.getWhoClicked().getItemOnCursor().getType() != Material.AIR) {
-                    event.getWhoClicked().sendMessage("§cThere can't be an item already on your cursor!");
+                    event.getWhoClicked().sendMessage(plugin.i18n.tr("craft.cursor_empty"));
                     event.setCancelled(true);
                     return;
                 }
@@ -267,6 +308,8 @@ public class CraftLimiter implements Listener {
                     stack.setLore(null);
                     event.getInventory().setResult(stack);
                 }
+            }
+            default -> {
             }
         }
     }

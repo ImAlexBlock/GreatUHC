@@ -1,5 +1,9 @@
 # Kits and Crafts
 
+Kits and crafts are both switchable in `config.yml`: `kits.enabled` lists the kits offered in the selector,
+`crafts.enabled` enables or disables each craft by its recipe key.
+Each player may craft each ultimate item once per match.
+
 ## Kits
 
 ### Armorer
@@ -66,7 +70,7 @@ Enhancement: ender pearl, magma cream, or slime ball
 
 ### Fate Kit
 
-*This is an overpowered easter egg kit that can only be used if it's enabled with `/uhc fate-kit`.*
+*This is an overpowered easter egg kit. It is disabled unless `FATE` is listed in `kits.enabled`.*
 
 - Mossy Cobblestone x63
 - Jukebox x9

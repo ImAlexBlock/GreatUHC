@@ -1,6 +1,11 @@
 # GREATUHC CONFIG
 
 
+# Server-wide language. Available: zh_CN, en_US
+# The matching lang/<language>.yml is copied into the plugin folder on first start.
+language: zh_CN
+
+
 # These times are in TICKS
 # Time before game starts (default 900t/45s)
 pre_game_time: 900
@@ -10,6 +15,158 @@ grace_period_time: 18000
 pvp_time: 30000
 # Time for deathmatch (default 18000t/15m)
 deathmatch_time: 18000
+# Time spent in the ending phase before returning to the lobby (default 300t/15s)
+ending_time: 300
+
+
+# Automatic queue. The game starts by itself once enough players are waiting.
+queue:
+  # Players needed to start the countdown
+  min_players: 2
+  # Players allowed in one match
+  max_players: 100
+  # Wait time (SECONDS) applied when the second player joins
+  base_wait_seconds: 600
+  # Wait time (SECONDS) removed for every additional player
+  reduce_per_join_seconds: 60
+  # The timer never drops below this value (SECONDS) because of a join
+  min_wait_after_reduce_seconds: 60
+  # The timer drops to this value (SECONDS) when the match becomes full
+  start_at_max_players_seconds: 10
+
+
+# Lobby settings
+lobby:
+  # Town world used for the lobby
+  world: world
+  # Lobby spawn point: [x, y, z]
+  spawn: [0.5, 100.0, 0.5]
+  # Item that sends the player back to the lobby server
+  return_item:
+    enabled: true
+    material: COMPASS
+    # Inventory slot (0-8 are the hotbar)
+    slot: 8
+    # Server name used by the BungeeCord/Velocity "Connect" plugin message
+    target_server: lobby
+
+
+# Disconnected players leave a body behind so they can reconnect
+disconnect:
+  # Seconds a player has to come back before the body is removed (SECONDS)
+  reconnect_seconds: 120
+
+
+# Chests created on player death
+loot_chest:
+  # Seconds until the chest and its contents are destroyed (SECONDS)
+  expire_seconds: 180
+
+
+# Player statistics and rating storage
+database:
+  # sqlite | mysql | postgresql
+  type: sqlite
+  sqlite_file: "greatuhc.db"
+  host: 127.0.0.1
+  port: 3306
+  name: greatuhc
+  user: root
+  password: ""
+  pool_size: 4
+
+
+# Game modifies (Hypixel-style "game modifiers")
+modifies:
+  # default: apply only :default_enabled:
+  # random: apply :default_enabled: plus every random modify that passes its chance roll
+  mode: random
+  default_enabled:
+    - hot_hands
+    - better_tools
+    - loot_chest
+    - natural_talent
+    - dynamic_balance
+    - focus_fight
+  pool:
+    humid:          { enabled: true, chance: 0.15 }
+    shallows:       { enabled: true, chance: 0.15 }
+    lumberjack:     { enabled: true, chance: 0.25 }
+    triple_ore:     { enabled: true, chance: 0.2 }
+    golden_leaves:  { enabled: true, chance: 0.2, drop_chance: 0.005 }
+    no_fall_damage: { enabled: true, chance: 0.2 }
+    no_shield:      { enabled: true, chance: 0.15 }
+    ancient_combat: { enabled: true, chance: 0.15 }
+    silence_fix:    { enabled: true, chance: 0.1 }
+    crazy_enchant:  { enabled: true, chance: 0.1 }
+    no_bow:         { enabled: true, chance: 0.1 }
+    unbreakable:    { enabled: true, chance: 0.1 }
+
+
+# Kits offered in the kit selector. Unselected players get a random enabled kit.
+kits:
+  enabled: [ARMORER, STONE_GEAR, ENCHANTER, FIRE_LORD]
+
+
+# Custom crafts. Keys are the recipe keys in the "uhc" namespace.
+# Any key missing here is treated as enabled.
+crafts:
+  enabled:
+    light_apple: true
+    quick_pick: true
+    light_anvil: true
+    sharp_book: true
+    apprentice_helmet: true
+    tarnhelm: true
+    flaming_artifact: false
+    nether_blessing: true
+    protection_book: true
+    holy_water: false
+    undead_bow: false
+    philosopher_pickaxe: false
+    arrow_economy: true
+    golden_head: true
+    power_book: true
+    apple_economy: true
+    chest_of_fate: true
+    cupids_bow: false
+    apprentice_sword: true
+    dice_of_god: true
+    velocity_potion: false
+    nectar: false
+    backpack: false
+    sugar_cookie: false
+    apprentice_bow: true
+    toughness_potion: false
+    delicious_meal: true
+    glass_economy: true
+    fate_temptation: false
+    sugar_economy: false
+    obsidian: true
+    enhancement_book: true
+    expert_seal: true
+    deus_ex_machina: false
+    vitality_potion: false
+    flask_of_ichor: false
+    scorpion_bow: false
+    ares: false
+    fusion_armor: true
+    bloodlust: true
+    anduril: true
+    artemis_bow: true
+    death_scythe: true
+    book_of_thoth: true
+    uhc_assassin_blade: false
+    uhc_excalibur: false
+    uhc_dragon_sword: true
+    uhc_exodus: true
+    dragon_armor: true
+    seven_league_boots: true
+    hermes_boots: true
+    corn: true
+    hide_of_leviathan: true
+    shoes_of_vidar: true
+    warlock_pants: true
 
 
 # Decreases time before deathmatch if few players are left
@@ -20,12 +177,6 @@ game_shortener:
   decrease_to: 6000
   # Message to send
   message: "&c&lOnly 4 players left! Timer to deathmatch has been reduced to 5 minutes!"
-
-
-# 99% of the time your world names should be the defaults
-# If your worlds are renamed, change them here
-overworld_name: "world"
-nether_name: "world_nether"
 
 
 # Starting main border sizes for overworld/nether/deathmatch
@@ -67,7 +218,7 @@ deathmatch_gen:
   # Height of the pyramid (int)
   # Note: :deathmatch_world_height: + :pyramid_height: <= max world height (319)
   pyramid_height: 12
-  # Maximum height of deathmatch terrain (int)
+  # Maximum height of the deathmatch terrain (int)
   # This is the amount of height variation in the terrain (this is added to :deathmatch_world_height:)
   terrain_height: 5
   # The value <:extra_a: * d**1.4 + :extra_b: * d>, where d from 0 to 1 represents how close we are to the edge
@@ -141,9 +292,6 @@ rating_settings:
   rd_decay_epoch_time: 3600000
   # A 200 point difference in rating causes damage to be multiplied (exponentially) by this much
   damage_multiplier: 1.15
-  # Maximum number of games to keep in the history of each player (purely for record-keeping/cosmetic purposes, it has
-  # no effect on rating calculation), to avoid too much data being stored.
-  max_game_history: 200
 
 
 # You should probably have this enabled

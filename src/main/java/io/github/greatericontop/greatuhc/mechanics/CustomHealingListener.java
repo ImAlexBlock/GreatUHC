@@ -21,18 +21,15 @@ import io.github.greatericontop.greatuhc.GreatUHCMain;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -47,20 +44,6 @@ public class CustomHealingListener implements Listener {
     private final GreatUHCMain plugin;
     public CustomHealingListener(GreatUHCMain plugin) {
         this.plugin = plugin;
-    }
-
-    @EventHandler()
-    public void onDeath(EntityDeathEvent event) {
-        if (event.getEntity().getType() == EntityType.PLAYER) {
-            Player victim = (Player) event.getEntity();
-            ItemStack head = new ItemStack(Material.PLAYER_HEAD, plugin.uhcDoubleHeads ? 2 : 1);
-            SkullMeta im = (SkullMeta) head.getItemMeta();
-            im.setOwningPlayer(victim);
-            im.setDisplayName(String.format("§c%s§7's §bHead §e§lRIGHT CLICK", victim.getName()));
-            im.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
-            head.setItemMeta(im);
-            victim.getWorld().dropItemNaturally(victim.getLocation(), head);
-        }
     }
 
     @EventHandler()
@@ -83,10 +66,11 @@ public class CustomHealingListener implements Listener {
         if (im != null && im.getPersistentDataContainer().has(new NamespacedKey("uhc", "golden_head"))) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 120, 3)); // 10 hearts
             player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 4800, 0));
-            player.sendMessage("§aYou ate a §6Golden §aHead!");
+            player.sendMessage(plugin.i18n.tr("item.golden_head_eaten"));
+            plugin.statsManager.recordGoldenHead(player.getUniqueId());
         } else {
             player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 200, 1)); // 4 hearts
-            player.sendMessage("§aYou ate a player head!");
+            player.sendMessage(plugin.i18n.tr("item.head_eaten"));
         }
         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 500, 1));
         if (plugin.uhcPowerfulHeads) {

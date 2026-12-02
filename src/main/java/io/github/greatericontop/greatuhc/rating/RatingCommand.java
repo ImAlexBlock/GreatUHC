@@ -18,6 +18,7 @@ package io.github.greatericontop.greatuhc.rating;
  */
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
+import io.github.greatericontop.greatuhc.storage.StatsManager;
 import io.github.greatericontop.greatuhc.util.GreatCommands;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -30,6 +31,7 @@ import org.bukkit.util.StringUtil;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class RatingCommand implements CommandExecutor, TabCompleter {
 
@@ -40,57 +42,58 @@ public class RatingCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        OfflinePlayer p = GreatCommands.argumentOfflinePlayer(0, args);
-        double rating;
-        double rd;
-        double displayedRating;
-        double peakRating;
+        OfflinePlayer target = GreatCommands.argumentOfflinePlayer(0, args);
+        UUID uuid;
         String name;
-        if (p == null) {
+        if (target == null) {
             if (!(sender instanceof Player player)) {
-                sender.sendMessage("§cYou must be a player to check your rating!");
+                sender.sendMessage(plugin.i18n.tr("generic.players_only"));
                 return false;
             }
-            plugin.ratingManager.decayRD(player.getUniqueId(), true);
-            rating = plugin.ratingManager.getRating(player.getUniqueId());
-            rd = plugin.ratingManager.getRD(player.getUniqueId());
-            displayedRating = plugin.ratingManager.getDisplayedRating(player.getUniqueId());
-            peakRating = plugin.ratingManager.getPeakRating(player.getUniqueId());
+            uuid = player.getUniqueId();
             name = player.getName();
         } else {
-            plugin.ratingManager.decayRD(p.getUniqueId(), true);
-            rating = plugin.ratingManager.getRating(p.getUniqueId());
-            rd = plugin.ratingManager.getRD(p.getUniqueId());
-            displayedRating = plugin.ratingManager.getDisplayedRating(p.getUniqueId());
-            peakRating = plugin.ratingManager.getPeakRating(p.getUniqueId());
-            name = p.getName();
+            uuid = target.getUniqueId();
+            name = target.getName() == null ? uuid.toString() : target.getName();
         }
-        String title = RatingManager.getDisplayTitle(displayedRating);
-        if (!title.isEmpty())  title += " ";
-        sender.sendMessage("§9------------------------------");
-        sender.sendMessage("%s§3's rating: %s".formatted(RatingManager.renderName(title+name, displayedRating), RatingManager.renderRating(displayedRating)));
-        sender.sendMessage("§7Performance: %.2f    RD: %.2f".formatted(rating, rd));
-        sender.sendMessage("§3Peak rating: %s".formatted(RatingManager.renderRating(peakRating)));
 
-        GameHistoryEntry[] history = plugin.ratingManager.historyManager.getLatestEntries(p == null ? ((Player) sender).getUniqueId() : p.getUniqueId(), 10);
-        if (history.length > 0) {
-            sender.sendMessage("§3Recent games:");
-            for (GameHistoryEntry entry : history) {
-                String result = entry.won() ? "§aWon vs" : "§7Lost vs";
-                StringBuilder opponentDisplay = new StringBuilder();
-                for (int i = 0; i < entry.oppNames().size(); i++) {
-                    String oppName = entry.oppNames().get(i);
-                    double oppRating = entry.oppRatings().get(i);
-                    opponentDisplay.append(RatingManager.renderName(oppName, oppRating));
-                    if (i < entry.oppNames().size() - 1) {
-                        opponentDisplay.append("§7, ");
-                    }
-                }
-                String delta = "%s%.0f".formatted(entry.ratingDelta() >= 0 ? "§a+" : "§7", entry.ratingDelta());
-                sender.sendMessage("§7- %s %s  §7(%s§7)".formatted(result, opponentDisplay, delta));
+        plugin.ratingManager.decayRD(uuid, true);
+        double rating = plugin.ratingManager.getRating(uuid);
+        double rd = plugin.ratingManager.getRD(uuid);
+        double displayedRating = plugin.ratingManager.getDisplayedRating(uuid);
+        double peakRating = plugin.ratingManager.getPeakRating(uuid);
+        String title = RatingManager.getDisplayTitle(displayedRating);
+        String displayName = title.isEmpty() ? name : title + " " + name;
+
+        sender.sendMessage(plugin.i18n.tr("rating.header"));
+        sender.sendMessage(plugin.i18n.trLegacy("rating.line",
+                RatingManager.renderName(displayName, displayedRating),
+                RatingManager.renderRating(displayedRating)));
+        sender.sendMessage(plugin.i18n.tr("rating.performance",
+                String.format("%.2f", rating),
+                String.format("%.2f", rd)));
+        sender.sendMessage(plugin.i18n.trLegacy("rating.peak",
+                RatingManager.renderRating(peakRating)));
+        plugin.statsManager.history(uuid, 10, rows -> {
+            if (rows.isEmpty()) {
+                return;
             }
-        }
-        sender.sendMessage("§9------------------------------");
+            sender.sendMessage(plugin.i18n.tr("rating.recent_games"));
+            for (StatsManager.HistoryRow row : rows) {
+                StringBuilder opponents = new StringBuilder();
+                for (int i = 0; i < row.opponents().size(); i++) {
+                    StatsManager.OpponentRow opponent = row.opponents().get(i);
+                    if (i > 0) {
+                        opponents.append("§7, ");
+                    }
+                    opponents.append(RatingManager.renderName(opponent.name(), opponent.rating()));
+                }
+                String key = row.won() ? "rating.history_won" : "rating.history_lost";
+                sender.sendMessage(plugin.i18n.trLegacy(key, opponents.toString(),
+                        String.format("%s%.0f", row.ratingDelta() >= 0 ? "+" : "", row.ratingDelta())));
+            }
+            sender.sendMessage(plugin.i18n.tr("rating.footer"));
+        });
         return true;
     }
 

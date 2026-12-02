@@ -17,10 +17,9 @@ package io.github.greatericontop.greatuhc.util;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.game.GamePhase;
 import io.github.greatericontop.greatuhc.GreatUHCMain;
-import io.github.greatericontop.greatuhc.game.GameManager;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -38,7 +37,7 @@ public class GameUtils {
         for (Player player : Bukkit.getOnlinePlayers()) {
             locations.put(player.getUniqueId(), player.getLocation());
         }
-        GameManager.GamePhase boundGamePhase = plugin.gameManager.getCurrentPhase();
+        GamePhase boundGamePhase = plugin.gameManager.getCurrentPhase();
         new BukkitRunnable() {
             int counter = ticks / 5;
             public void run() {
@@ -72,20 +71,6 @@ public class GameUtils {
                 }
             }
         }.runTaskTimer(plugin, 5L, 5L);
-    }
-
-    public static @Nullable Player getWinner() {
-        Player winner = null;
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getGameMode() != GameMode.SPECTATOR && player.getHealth() > 0) {
-                if (winner != null) {
-                    return null; // returns null if there are multiple players left
-                } else {
-                    winner = player;
-                }
-            }
-        }
-        return winner;
     }
 
     public static int[] shuffleChest(Random random) {

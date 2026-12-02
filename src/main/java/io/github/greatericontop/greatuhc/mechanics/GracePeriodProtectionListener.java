@@ -15,6 +15,7 @@ package io.github.greatericontop.greatuhc.mechanics;/*
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.game.GamePhase;
 import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.game.GameManager;
 import io.github.greatericontop.greatuhc.util.TrueDamageHelper;
@@ -49,7 +50,7 @@ public class GracePeriodProtectionListener implements Listener {
     public void onPlayerMeleeDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player player))  return;
         if (!(event.getEntity() instanceof Player))  return; // victim check
-        if (gameManager.getCurrentPhase() == GameManager.GamePhase.GRACE_PERIOD) {
+        if (gameManager.getCurrentPhase() == GamePhase.GRACE_PERIOD) {
             event.setCancelled(true);
             player.sendMessage("§cYou cannot damage players during the grace period!");
         }
@@ -60,7 +61,7 @@ public class GracePeriodProtectionListener implements Listener {
         if (!(event.getDamager() instanceof Projectile projectile))  return;
         if (!(projectile.getShooter() instanceof Player player))  return;
         if (!(event.getEntity() instanceof Player))  return; // victim check
-        if (gameManager.getCurrentPhase() == GameManager.GamePhase.GRACE_PERIOD) {
+        if (gameManager.getCurrentPhase() == GamePhase.GRACE_PERIOD) {
             event.setCancelled(true);
             player.sendMessage("§cYou cannot damage players during the grace period!");
         }
@@ -70,7 +71,7 @@ public class GracePeriodProtectionListener implements Listener {
     public void onPlayerTakeEnvironmentalDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player victim))  return;
         if (!(
-                gameManager.getCurrentPhase() == GameManager.GamePhase.GRACE_PERIOD
+                gameManager.getCurrentPhase() == GamePhase.GRACE_PERIOD
                 && gameManager.getPlugin().getConfig().getBoolean("grace_period_extra_protection")
         )) {
             return;

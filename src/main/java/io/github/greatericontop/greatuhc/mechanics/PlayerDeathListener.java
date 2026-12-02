@@ -18,49 +18,28 @@ package io.github.greatericontop.greatuhc.mechanics;
  */
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
-import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
-
-import java.util.Random;
 
 public class PlayerDeathListener implements Listener {
 
-    private final Random random;
     private final GreatUHCMain plugin;
     public PlayerDeathListener(GreatUHCMain plugin) {
-        random = new Random();
         this.plugin = plugin;
     }
 
     @EventHandler()
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player player = event.getPlayer();
+        Player killer = player.getKiller();
 
-        player.setGameMode(GameMode.SPECTATOR);
-        event.setDeathMessage("§c"+event.getDeathMessage());
+        // The loot chest (or the plain drop fallback) owns the items from here on.
+        event.getDrops().clear();
+
         player.getWorld().strikeLightningEffect(player.getLocation());
-
-        // drop 2-5 gold ingots on death
-        event.getDrops().add(new ItemStack(Material.GOLD_INGOT, 2+random.nextInt(4)));
-
-        Player killer = event.getPlayer().getKiller();
-        if (killer != null) {
-            killer.sendMessage(String.format("§aYou killed §f%s§a!", player.getName()));
-            killer.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 100, 0));
-        }
-
-        if (plugin.uhcRated) {
-            // Update damage multipliers based on alive players, but don't change the list of rated players
-            plugin.ratingManager.applyHandicaps(Bukkit.getOnlinePlayers().toArray(new Player[0]));
-        }
+        plugin.deathProcessor.handlePlayerDeath(player, killer);
     }
 
 }

@@ -46,14 +46,11 @@ public class RatingManager implements Listener {
 
     protected final Map<UUID, Double> handicaps = new HashMap<>();
 
-    public final RatingGameHistoryManager historyManager;
-
     private final Random random;
     private final GreatUHCMain plugin;
     public RatingManager(GreatUHCMain plugin) {
         this.plugin = plugin;
         this.random = new Random();
-        this.historyManager = new RatingGameHistoryManager(plugin);
         reloadHyperparameters();
     }
 
@@ -67,30 +64,29 @@ public class RatingManager implements Listener {
         C = plugin.getConfig().getDouble("rating_settings.rd_decay_c", 1.5);
         EPOCH_TIME = plugin.getConfig().getLong("rating_settings.rd_decay_epoch_time", 3600000L);
         DAMAGE_MULTIPLIER = plugin.getConfig().getDouble("rating_settings.damage_multiplier", 1.15);
-        historyManager.reloadHyperparameters();
     }
 
 
     public double getRating(UUID target) {
-        return plugin.ratingConfig.getDouble("ratings.%s.rating".formatted(target.toString()), DEFAULT_RATING);
+        return plugin.statsManager.getRating(target);
     }
     public void setRating(UUID target, double rating) {
-        plugin.ratingConfig.set("ratings.%s.rating".formatted(target.toString()), rating);
+        plugin.statsManager.setRating(target, rating);
     }
     public double getRD(UUID target) {
-        return plugin.ratingConfig.getDouble("ratings.%s.rd".formatted(target.toString()), DEFAULT_RD);
+        return plugin.statsManager.getRD(target);
     }
     public void setRD(UUID target, double rd) {
-        plugin.ratingConfig.set("ratings.%s.rd".formatted(target.toString()), rd);
+        plugin.statsManager.setRD(target, rd);
     }
     public long getCurrentRDDecayEpoch() {
         return System.currentTimeMillis() / EPOCH_TIME;
     }
     public long getLastRDDecay(UUID target) {
-        return plugin.ratingConfig.getLong("ratings.%s.last_rd_decay".formatted(target.toString()), System.currentTimeMillis()) / EPOCH_TIME;
+        return plugin.statsManager.getLastRDDecayMillis(target) / EPOCH_TIME;
     }
     public void setLastRDDecay(UUID target) {
-        plugin.ratingConfig.set("ratings.%s.last_rd_decay".formatted(target.toString()), System.currentTimeMillis());  // will be rounded to nearest epoch, don't care about off-by-1 issues mostly
+        plugin.statsManager.setLastRDDecay(target, System.currentTimeMillis());  // rounded to the nearest epoch, off-by-one mostly irrelevant
     }
 
     public double getDisplayedRating(UUID uuid) {
@@ -100,12 +96,12 @@ public class RatingManager implements Listener {
     }
 
     public double getPeakRating(UUID target) {
-        return plugin.ratingConfig.getDouble("ratings.%s.peak_rating".formatted(target.toString()), 0.0);
+        return plugin.statsManager.getPeakRating(target);
     }
     public void setPeakRating(UUID target) {
         double currentDisplayedRating = getDisplayedRating(target);
         if (currentDisplayedRating > getPeakRating(target)) {
-            plugin.ratingConfig.set("ratings.%s.peak_rating".formatted(target.toString()), currentDisplayedRating);
+            plugin.statsManager.setPeakRating(target, currentDisplayedRating);
         }
     }
 
@@ -191,13 +187,18 @@ public class RatingManager implements Listener {
                 totalRating += getRating(p.getUniqueId());
             }
         }
+        if (num == 0) {
+            return;
+        }
         double averageRating = totalRating / num;
         for (Player p : players) {
             double rating = getRating(p.getUniqueId());
             double handicap = RatingCalc.calcHandicap(rating, averageRating, DAMAGE_MULTIPLIER);
             handicaps.put(p.getUniqueId(), handicap);
             String color = getDisplayColor(getDisplayedRating(p.getUniqueId()));
-            Bukkit.broadcastMessage("§3Player %s%s §3has damage multiplier §b%.0f%%§3!".formatted(color, p.getName(), handicap*100.0));
+            Bukkit.broadcast(plugin.i18n.tr("rating.handicap",
+                    color + p.getName(),
+                    String.format("%.0f", handicap * 100.0)));
         }
     }
 
@@ -227,7 +228,6 @@ public class RatingManager implements Listener {
             deltas.put(winner, deltas.get(winner) + getDisplayedRating(winner.getUniqueId()));
             deltas.put(loser, deltas.get(loser) + getDisplayedRating(loser.getUniqueId()));
         }
-        plugin.ratingManager.historyManager.saveGame(winner, players, previousRatings, deltas);
         return deltas;
     }
 

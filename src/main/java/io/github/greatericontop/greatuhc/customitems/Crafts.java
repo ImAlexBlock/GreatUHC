@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.customitems;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.mechanics.AntiAnvil;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -59,7 +60,7 @@ public class Crafts implements Listener {
         lightAppleRecipe.shape(" g ", "gAg", " g ");
         lightAppleRecipe.setIngredient('g', Material.GOLD_INGOT);
         lightAppleRecipe.setIngredient('A', Material.APPLE);
-        Bukkit.getServer().addRecipe(lightAppleRecipe);
+        addRecipeChecked(lightAppleRecipe);
     }
     private static void quickPick() {
         ItemStack quickPick = new ItemStack(Material.IRON_PICKAXE, 1);
@@ -69,7 +70,7 @@ public class Crafts implements Listener {
         quickPickRecipe.setIngredient('I', Material.IRON_INGOT);
         quickPickRecipe.setIngredient('C', Material.COAL);
         quickPickRecipe.setIngredient('s', Material.STICK);
-        Bukkit.getServer().addRecipe(quickPickRecipe);
+        addRecipeChecked(quickPickRecipe);
     }
     private static void lightAnvil() {
         ItemStack lightAnvil = new ItemStack(Material.ANVIL, 1);
@@ -77,12 +78,12 @@ public class Crafts implements Listener {
         lightAnvilRecipe.shape("iii", " I ", "iii");
         lightAnvilRecipe.setIngredient('i', Material.IRON_INGOT);
         lightAnvilRecipe.setIngredient('I', Material.IRON_BLOCK);
-        Bukkit.getServer().addRecipe(lightAnvilRecipe);
+        addRecipeChecked(lightAnvilRecipe);
     }
     private static void sharpBook() {
         ItemStack sharpBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) sharpBook.getItemMeta();
-        im.setDisplayName("§cBook of Sharpening");
+        im.displayName(itemName("item.book_of_sharpening.name", "§cBook of Sharpening"));
         im.addStoredEnchant(Enchantment.SHARPNESS, 1, false);
         sharpBook.setItemMeta(im);
         ShapedRecipe sharpBookRecipe = new ShapedRecipe(new NamespacedKey("uhc", "sharp_book"), sharpBook);
@@ -90,7 +91,7 @@ public class Crafts implements Listener {
         sharpBookRecipe.setIngredient('f', Material.FLINT);
         sharpBookRecipe.setIngredient('p', Material.PAPER);
         sharpBookRecipe.setIngredient('S', Material.IRON_SWORD);
-        Bukkit.getServer().addRecipe(sharpBookRecipe);
+        addRecipeChecked(sharpBookRecipe);
     }
     private static void apprenticeHelmet() {
         ItemStack apprenticeHelmet = new ItemStack(Material.IRON_HELMET, 1);
@@ -102,7 +103,7 @@ public class Crafts implements Listener {
         apprenticeHelmetRecipe.shape("iii", "iRi");
         apprenticeHelmetRecipe.setIngredient('i', Material.IRON_INGOT);
         apprenticeHelmetRecipe.setIngredient('R', Material.REDSTONE_TORCH);
-        Bukkit.getServer().addRecipe(apprenticeHelmetRecipe);
+        addRecipeChecked(apprenticeHelmetRecipe);
     }
     private static void tarnhelm() {
         ItemStack tarnhelm = new ItemStack(Material.DIAMOND_HELMET, 1);
@@ -111,14 +112,14 @@ public class Crafts implements Listener {
         im.addEnchant(Enchantment.BLAST_PROTECTION, 1, true);
         im.addEnchant(Enchantment.PROJECTILE_PROTECTION, 1, true);
         im.addEnchant(Enchantment.FIRE_PROTECTION, 1, true);
-        im.setDisplayName("§bTarnhelm");
+        im.displayName(itemName("item.tarnhelm.name", "§bTarnhelm"));
         tarnhelm.setItemMeta(im);
         ShapedRecipe tarnhelmRecipe = new ShapedRecipe(new NamespacedKey("uhc", "tarnhelm"), tarnhelm);
         tarnhelmRecipe.shape("dId", "dRd");
         tarnhelmRecipe.setIngredient('d', Material.DIAMOND);
         tarnhelmRecipe.setIngredient('I', Material.IRON_INGOT);
         tarnhelmRecipe.setIngredient('R', Material.REDSTONE_BLOCK);
-        Bukkit.getServer().addRecipe(tarnhelmRecipe);
+        addRecipeChecked(tarnhelmRecipe);
     }
     private static void flamingArtifact() {
         ItemStack flamingArtifact = new ItemStack(Material.BLAZE_ROD, 1);
@@ -127,7 +128,7 @@ public class Crafts implements Listener {
         flamingArtifactRecipe.setIngredient('g', Material.ORANGE_STAINED_GLASS);
         flamingArtifactRecipe.setIngredient('L', Material.LAVA_BUCKET);
         flamingArtifactRecipe.setIngredient('F', Material.FIREWORK_ROCKET);
-        Bukkit.getServer().addRecipe(flamingArtifactRecipe);
+        addRecipeChecked(flamingArtifactRecipe);
     }
     private static void netherBlessing() {
         ItemStack netherBlessing = new ItemStack(Material.ENCHANTED_BOOK, 1);
@@ -135,30 +136,30 @@ public class Crafts implements Listener {
         im.addStoredEnchant(Enchantment.PROTECTION, 2, false);
         im.addStoredEnchant(Enchantment.UNBREAKING, 2, false);
         im.addStoredEnchant(Enchantment.THORNS, 1, false);
-        im.setDisplayName("§4Nether Blessing");
+        im.displayName(itemName("item.nether_blessing.name", "§4Nether Blessing"));
         netherBlessing.setItemMeta(im);
         ShapedRecipe netherBlessingRecipe = new ShapedRecipe(new NamespacedKey("uhc", "nether_blessing"), netherBlessing);
         netherBlessingRecipe.shape("nnn", "nMn", "nnn");
         netherBlessingRecipe.setIngredient('n', new RecipeChoice.MaterialChoice(Material.NETHER_WART_BLOCK, Material.WARPED_WART_BLOCK));
         netherBlessingRecipe.setIngredient('M', Material.MAGMA_BLOCK);
-        Bukkit.getServer().addRecipe(netherBlessingRecipe);
+        addRecipeChecked(netherBlessingRecipe);
     }
     private static void protectionBook() {
         ItemStack protectionBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) protectionBook.getItemMeta();
-        im.setDisplayName("§cBook of Protection");
+        im.displayName(itemName("item.book_of_protection.name", "§cBook of Protection"));
         im.addStoredEnchant(Enchantment.PROTECTION, 1, false);
         protectionBook.setItemMeta(im);
         ShapedRecipe protectionBookRecipe = new ShapedRecipe(new NamespacedKey("uhc", "protection_book"), protectionBook);
         protectionBookRecipe.shape("pp", "pI");
         protectionBookRecipe.setIngredient('p', Material.PAPER);
         protectionBookRecipe.setIngredient('I', Material.IRON_INGOT);
-        Bukkit.getServer().addRecipe(protectionBookRecipe);
+        addRecipeChecked(protectionBookRecipe);
     }
     private static void holyWater() {
         ItemStack holyWater = new ItemStack(Material.POTION, 1);
         PotionMeta im = (PotionMeta) holyWater.getItemMeta();
-        im.setDisplayName("§7Holy Water");
+        im.displayName(itemName("item.holy_water.name", "§7Holy Water"));
         im.addCustomEffect(new PotionEffect(PotionEffectType.INSTANT_HEALTH, 1, 2), true);
         im.setColor(Color.fromRGB(0xfc2524)); // instant health color
         holyWater.setItemMeta(im);
@@ -172,12 +173,12 @@ public class Crafts implements Listener {
                 Material.MUSIC_DISC_STAL, Material.MUSIC_DISC_STRAD, Material.MUSIC_DISC_WAIT, Material.MUSIC_DISC_WARD,
                 Material.MUSIC_DISC_OTHERSIDE, Material.MUSIC_DISC_PIGSTEP));
         holyWaterRecipe.setIngredient('b', Material.GLASS_BOTTLE);
-        Bukkit.getServer().addRecipe(holyWaterRecipe);
+        addRecipeChecked(holyWaterRecipe);
     }
     private static void undeadBow() {
         ItemStack undeadBow = new ItemStack(Material.BOW, 1);
         ItemMeta im = undeadBow.getItemMeta();
-        im.setDisplayName("§aUndead Bow");
+        im.displayName(itemName("item.undead_bow.name", "§aUndead Bow"));
         im.setLore(List.of("Undead", "§7Arrows deal more damage."));
         undeadBow.setItemMeta(im);
         ShapedRecipe undeadBowRecipe = new ShapedRecipe(new NamespacedKey("uhc", "undead_bow"), undeadBow);
@@ -185,12 +186,12 @@ public class Crafts implements Listener {
         undeadBowRecipe.setIngredient('t', Material.REDSTONE_TORCH);
         undeadBowRecipe.setIngredient('S', Material.STRING);
         undeadBowRecipe.setIngredient('B', Material.BONE);
-        Bukkit.getServer().addRecipe(undeadBowRecipe);
+        addRecipeChecked(undeadBowRecipe);
     }
     private static void philosopherPickaxe() {
         ItemStack philosopherPickaxe = new ItemStack(Material.DIAMOND_PICKAXE, 1);
         Damageable im = (Damageable) philosopherPickaxe.getItemMeta();
-        im.setDisplayName("§ePhilosopher Pickaxe");
+        im.displayName(itemName("item.philosopher_pickaxe.name", "§ePhilosopher Pickaxe"));
         im.addEnchant(Enchantment.FORTUNE, 2, true);
         im.setDamage(1561 - 3);
         AntiAnvil.disallowAnvil(im);
@@ -201,7 +202,7 @@ public class Crafts implements Listener {
         philosopherPickaxeRecipe.setIngredient('g', Material.GOLD_INGOT);
         philosopherPickaxeRecipe.setIngredient('L', Material.LAPIS_BLOCK);
         philosopherPickaxeRecipe.setIngredient('s', Material.STICK);
-        Bukkit.getServer().addRecipe(philosopherPickaxeRecipe);
+        addRecipeChecked(philosopherPickaxeRecipe);
     }
     private static void arrowEconomy() {
         ItemStack arrowEconomy = new ItemStack(Material.ARROW, 20);
@@ -210,12 +211,12 @@ public class Crafts implements Listener {
         arrowEconomyRecipe.setIngredient('F', Material.FLINT);
         arrowEconomyRecipe.setIngredient('s', Material.STICK);
         arrowEconomyRecipe.setIngredient('f', Material.FEATHER);
-        Bukkit.getServer().addRecipe(arrowEconomyRecipe);
+        addRecipeChecked(arrowEconomyRecipe);
     }
     private static void goldenHead() {
         ItemStack goldenHead = new ItemStack(Material.PLAYER_HEAD, 1);
         SkullMeta im = (SkullMeta) goldenHead.getItemMeta();
-        im.setDisplayName("§6Golden Head");
+        im.displayName(itemName("item.golden_head.name", "§6Golden Head"));
 
         PlayerProfile profile = Bukkit.createProfile(UUID.randomUUID());
         PlayerTextures textures = profile.getTextures();
@@ -233,31 +234,31 @@ public class Crafts implements Listener {
         goldenHeadRecipe.shape("ggg", "gHg", "ggg");
         goldenHeadRecipe.setIngredient('g', Material.GOLD_INGOT);
         goldenHeadRecipe.setIngredient('H', Material.PLAYER_HEAD);
-        Bukkit.getServer().addRecipe(goldenHeadRecipe);
+        addRecipeChecked(goldenHeadRecipe);
     }
     private static void powerBook() {
         ItemStack powerBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) powerBook.getItemMeta();
-        im.setDisplayName("§cBook of Power");
+        im.displayName(itemName("item.book_of_power.name", "§cBook of Power"));
         im.addStoredEnchant(Enchantment.POWER, 1, true);
         powerBook.setItemMeta(im);
         ShapedRecipe bookOfPowerRecipe = new ShapedRecipe(new NamespacedKey("uhc", "power_book"), powerBook);
         bookOfPowerRecipe.shape("B  ", " pp", " pB");
         bookOfPowerRecipe.setIngredient('B', Material.BONE);
         bookOfPowerRecipe.setIngredient('p', Material.PAPER);
-        Bukkit.getServer().addRecipe(bookOfPowerRecipe);
+        addRecipeChecked(bookOfPowerRecipe);
     }
     private static void appleEconomy() {
         ItemStack appleEconomy = new ItemStack(Material.APPLE, 2);
         ShapelessRecipe appleEconomyRecipe = new ShapelessRecipe(new NamespacedKey("uhc", "apple_economy"), appleEconomy);
         appleEconomyRecipe.addIngredient(Material.APPLE);
         appleEconomyRecipe.addIngredient(Material.BONE_MEAL);
-        Bukkit.getServer().addRecipe(appleEconomyRecipe);
+        addRecipeChecked(appleEconomyRecipe);
     }
     private static void chestOfFate() {
         ItemStack chestOfFate = new ItemStack(Material.POTION, 1);
         PotionMeta im18 = (PotionMeta) chestOfFate.getItemMeta();
-        im18.setDisplayName("§2Chest of Fate");
+        im18.displayName(itemName("item.chest_of_fate.name", "§2Chest of Fate"));
         im18.setLore(List.of("§7Tempt Fate and get a powerful", "§7blessing or curse."));
         im18.addCustomEffect(new PotionEffect(PotionEffectType.ABSORPTION, 2400, 8), true); // 18 hearts
         im18.addCustomEffect(new PotionEffect(PotionEffectType.SPEED, 900, 1), true);
@@ -268,12 +269,12 @@ public class Crafts implements Listener {
         chestOfFateRecipe.shape("ccc", "cHc", "ccc");
         chestOfFateRecipe.setIngredient('c', Material.CHEST);
         chestOfFateRecipe.setIngredient('H', Material.PLAYER_HEAD);
-        Bukkit.getServer().addRecipe(chestOfFateRecipe);
+        addRecipeChecked(chestOfFateRecipe);
     }
     private static void cupidsBow() {
         ItemStack cupidsBow = new ItemStack(Material.BOW, 1);
         ItemMeta im = cupidsBow.getItemMeta();
-        im.setDisplayName("§cCupid's Bow");
+        im.displayName(itemName("item.cupid_s_bow.name", "§cCupid's Bow"));
         im.addEnchant(Enchantment.FLAME, 1, false);
         AntiAnvil.disallowAnvil(im);
         cupidsBow.setItemMeta(im);
@@ -283,12 +284,12 @@ public class Crafts implements Listener {
         cupidsBowRecipe.setIngredient('b', Material.BLAZE_ROD);
         cupidsBowRecipe.setIngredient('B', Material.BOW);
         cupidsBowRecipe.setIngredient('L', Material.LAVA_BUCKET);
-        Bukkit.getServer().addRecipe(cupidsBowRecipe);
+        addRecipeChecked(cupidsBowRecipe);
     }
     private static void apprenticeSword() {
         ItemStack apprenticeSword = new ItemStack(Material.IRON_SWORD, 1);
         ItemMeta im = apprenticeSword.getItemMeta();
-        im.setDisplayName("§aApprentice Sword");
+        im.displayName(itemName("item.apprentice_sword.name", "§aApprentice Sword"));
         im.setLore(List.of(
                 "§bGains Sharpness §cI §bafter grace period",
                 "§bGains Sharpness §cII §b10 minutes after grace period",
@@ -302,12 +303,12 @@ public class Crafts implements Listener {
         apprenticeSwordRecipe.shape("r", "S", "r");
         apprenticeSwordRecipe.setIngredient('r', Material.REDSTONE_BLOCK);
         apprenticeSwordRecipe.setIngredient('S', Material.IRON_SWORD);
-        Bukkit.getServer().addRecipe(apprenticeSwordRecipe);
+        addRecipeChecked(apprenticeSwordRecipe);
     }
     private static void diceOfGod() {
         ItemStack diceOfGod = new ItemStack(Material.END_PORTAL_FRAME, 1);
         ItemMeta im = diceOfGod.getItemMeta();
-        im.setDisplayName("§aDice of God");
+        im.displayName(itemName("item.dice_of_god.name", "§aDice of God"));
         im.setLore(List.of(
                 "§eDo you have what it takes?",
                 "§7Roll the dice of god, and see!",
@@ -320,12 +321,12 @@ public class Crafts implements Listener {
         diceOfGodRecipe.setIngredient('m', Material.MOSSY_COBBLESTONE);
         diceOfGodRecipe.setIngredient('J', Material.JUKEBOX);
         diceOfGodRecipe.setIngredient('H', Material.PLAYER_HEAD);
-        Bukkit.getServer().addRecipe(diceOfGodRecipe);
+        addRecipeChecked(diceOfGodRecipe);
     }
     private static void velocityPotion() {
         ItemStack velocityPotion = new ItemStack(Material.SPLASH_POTION, 1);
         PotionMeta im = (PotionMeta) velocityPotion.getItemMeta();
-        im.setDisplayName("§9Potion of Velocity");
+        im.displayName(itemName("item.potion_of_velocity.name", "§9Potion of Velocity"));
         im.addCustomEffect(new PotionEffect(PotionEffectType.SPEED, 360, 2), true);
         im.setColor(Color.fromRGB(0x7eb2ca)); // speed color
         velocityPotion.setItemMeta(im);
@@ -334,12 +335,12 @@ public class Crafts implements Listener {
         velocityPotionRecipe.setIngredient('P', Material.PUMPKIN);
         velocityPotionRecipe.setIngredient('S', Material.SUGAR);
         velocityPotionRecipe.setIngredient('b', Material.GLASS_BOTTLE);
-        Bukkit.getServer().addRecipe(velocityPotionRecipe);
+        addRecipeChecked(velocityPotionRecipe);
     }
     private static void nectar() {
         ItemStack nectar = new ItemStack(Material.POTION, 1);
         PotionMeta im = (PotionMeta) nectar.getItemMeta();
-        im.setDisplayName("§dNectar");
+        im.displayName(itemName("item.nectar.name", "§dNectar"));
         im.addCustomEffect(new PotionEffect(PotionEffectType.ABSORPTION, 1500, 1), true);
         im.setColor(Color.fromRGB(0xfcf4d5)); // slow falling color, why not
         nectar.setItemMeta(im);
@@ -348,25 +349,25 @@ public class Crafts implements Listener {
         nectarRecipe.setIngredient('M', Material.MELON);
         nectarRecipe.setIngredient('g', Material.GLASS_BOTTLE);
         nectarRecipe.setIngredient('m', Material.GLISTERING_MELON_SLICE);
-        Bukkit.getServer().addRecipe(nectarRecipe);
+        addRecipeChecked(nectarRecipe);
     }
     private static void backpack() {
         ItemStack backpack = new ItemStack(Material.SHULKER_BOX, 1);
         ItemMeta im = backpack.getItemMeta();
-        im.setDisplayName("§aBackpack");
+        im.displayName(itemName("item.backpack.name", "§aBackpack"));
         backpack.setItemMeta(im);
         ShapedRecipe backpackRecipe = new ShapedRecipe(new NamespacedKey("uhc", "backpack"), backpack);
         backpackRecipe.shape("scs", "csc", "sLs");
         backpackRecipe.setIngredient('s', Material.STICK);
         backpackRecipe.setIngredient('c', Material.CHEST);
         backpackRecipe.setIngredient('L', Material.LEATHER);
-        Bukkit.getServer().addRecipe(backpackRecipe);
+        addRecipeChecked(backpackRecipe);
     }
     private static void sugarCookie() {
         ItemStack sugarCookie = new ItemStack(Material.COOKIE, 1);
         ItemMeta im = sugarCookie.getItemMeta();
         im.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
-        im.setDisplayName("§eSugar Cookie");
+        im.displayName(itemName("item.sugar_cookie.name", "§eSugar Cookie"));
         im.setLore(List.of(
                 "Sugary",
                 "§7Eating gives you §aSpeed II §7and",
@@ -378,12 +379,12 @@ public class Crafts implements Listener {
         sugarCookieRecipe.setIngredient('S', Material.SUGAR);
         sugarCookieRecipe.setIngredient('C', Material.COCOA_BEANS);
         sugarCookieRecipe.setIngredient('s', Material.WHEAT_SEEDS);
-        Bukkit.getServer().addRecipe(sugarCookieRecipe);
+        addRecipeChecked(sugarCookieRecipe);
     }
     private static void apprenticeBow() {
         ItemStack apprenticeBow = new ItemStack(Material.BOW, 1);
         ItemMeta im = apprenticeBow.getItemMeta();
-        im.setDisplayName("§aApprentice Bow");
+        im.displayName(itemName("item.apprentice_bow.name", "§aApprentice Bow"));
         im.setLore(List.of(
                 "§bGains Power §c1 §b10 minutes after grace period",
                 "§bGains Power §c2 §bduring Deathmatch"
@@ -396,12 +397,12 @@ public class Crafts implements Listener {
         apprenticeBowRecipe.setIngredient('B', Material.BOW);
         apprenticeBowRecipe.setIngredient('R', Material.REDSTONE_BLOCK);
         apprenticeBowRecipe.setIngredient('a', Material.ARROW);
-        Bukkit.getServer().addRecipe(apprenticeBowRecipe);
+        addRecipeChecked(apprenticeBowRecipe);
     }
     private static void toughnessPotion() {
         ItemStack toughnessPotion = new ItemStack(Material.POTION, 1);
         PotionMeta im = (PotionMeta) toughnessPotion.getItemMeta();
-        im.setDisplayName("§bPotion of Toughness");
+        im.displayName(itemName("item.potion_of_toughness.name", "§bPotion of Toughness"));
         im.addCustomEffect(new PotionEffect(PotionEffectType.RESISTANCE, 2100, 0), true);
         im.setColor(Color.fromRGB(0x7eb2ca)); // speed color
         toughnessPotion.setItemMeta(im);
@@ -410,7 +411,7 @@ public class Crafts implements Listener {
         toughnessPotionRecipe.setIngredient('s', Material.SNOW_BLOCK);
         toughnessPotionRecipe.setIngredient('I', Material.IRON_BLOCK);
         toughnessPotionRecipe.setIngredient('g', Material.GLASS_BOTTLE);
-        Bukkit.getServer().addRecipe(toughnessPotionRecipe);
+        addRecipeChecked(toughnessPotionRecipe);
     }
     private static void deliciousMeal() {
         ItemStack deliciousMeal = new ItemStack(Material.COOKED_BEEF, 8);
@@ -418,7 +419,7 @@ public class Crafts implements Listener {
         deliciousMealRecipe.shape("xxx", "xCx", "xxx");
         deliciousMealRecipe.setIngredient('x', new RecipeChoice.MaterialChoice(Material.PORKCHOP, Material.BEEF));
         deliciousMealRecipe.setIngredient('C', Material.COAL);
-        Bukkit.getServer().addRecipe(deliciousMealRecipe);
+        addRecipeChecked(deliciousMealRecipe);
     }
     private static void glassEconomy() {
         ItemStack glassEconomy = new ItemStack(Material.GLASS, 8);
@@ -426,12 +427,12 @@ public class Crafts implements Listener {
         glassEconomyRecipe.shape("sss", "sCs", "sss");
         glassEconomyRecipe.setIngredient('s', Material.SAND);
         glassEconomyRecipe.setIngredient('C', Material.COAL);
-        Bukkit.getServer().addRecipe(glassEconomyRecipe);
+        addRecipeChecked(glassEconomyRecipe);
     }
     private static void fateTemptation() {
         ItemStack fateTemptation = new ItemStack(Material.REDSTONE, 1);
         ItemMeta im = fateTemptation.getItemMeta();
-        im.setDisplayName("§6Fate's Temptation");
+        im.displayName(itemName("item.fate_s_temptation.name", "§6Fate's Temptation"));
         im.setLore(List.of(
                 "§7You'll be blessed with random items to help you",
                 "§7along the road to victory."
@@ -443,7 +444,7 @@ public class Crafts implements Listener {
         fateTemptationRecipe.setIngredient('R', Material.REDSTONE_BLOCK);
         fateTemptationRecipe.setIngredient('g', Material.GUNPOWDER);
         fateTemptationRecipe.setIngredient('C', Material.CHEST);
-        Bukkit.getServer().addRecipe(fateTemptationRecipe);
+        addRecipeChecked(fateTemptationRecipe);
     }
     private static void sugarEconomy() {
         ItemStack sugarEconomy = new ItemStack(Material.SUGAR_CANE, 5);
@@ -452,19 +453,19 @@ public class Crafts implements Listener {
         sugarEconomyRecipe.setIngredient('L', Material.OAK_LEAVES);
         sugarEconomyRecipe.setIngredient('s', Material.SUGAR_CANE);
         sugarEconomyRecipe.setIngredient('w', Material.WHEAT_SEEDS);
-        Bukkit.getServer().addRecipe(sugarEconomyRecipe);
+        addRecipeChecked(sugarEconomyRecipe);
     }
     private static void obsidian() {
         ItemStack obsidian = new ItemStack(Material.OBSIDIAN, 1);
         ShapelessRecipe obsidianRecipe = new ShapelessRecipe(new NamespacedKey("uhc", "obsidian"), obsidian);
         obsidianRecipe.addIngredient(2, Material.WATER_BUCKET);
         obsidianRecipe.addIngredient(2, Material.LAVA_BUCKET);
-        Bukkit.getServer().addRecipe(obsidianRecipe);
+        addRecipeChecked(obsidianRecipe);
     }
     private static void fusionArmor() {
         ItemStack fusion = new ItemStack(Material.NETHERITE_CHESTPLATE, 1);
         ItemMeta im = fusion.getItemMeta();
-        im.setDisplayName("§bFusion Armor");
+        im.displayName(itemName("item.fusion_armor.name", "§bFusion Armor"));
         im.setLore(List.of(
                 "§eRandom piece of netherite armor!"
         ));
@@ -475,13 +476,13 @@ public class Crafts implements Listener {
         fusionRecipe.addIngredient(new RecipeChoice.MaterialChoice(Material.DIAMOND_HELMET, Material.DIAMOND_CHESTPLATE, Material.DIAMOND_LEGGINGS, Material.DIAMOND_BOOTS));
         fusionRecipe.addIngredient(new RecipeChoice.MaterialChoice(Material.DIAMOND_HELMET, Material.DIAMOND_CHESTPLATE, Material.DIAMOND_LEGGINGS, Material.DIAMOND_BOOTS));
         fusionRecipe.addIngredient(new RecipeChoice.MaterialChoice(Material.DIAMOND_HELMET, Material.DIAMOND_CHESTPLATE, Material.DIAMOND_LEGGINGS, Material.DIAMOND_BOOTS));
-        Bukkit.getServer().addRecipe(fusionRecipe);
+        addRecipeChecked(fusionRecipe);
     }
 
     private static ItemStack itemStackDragonSword() {
         ItemStack dragonSword = new ItemStack(Material.DIAMOND_SWORD, 1);
         ItemMeta im = dragonSword.getItemMeta();
-        im.setDisplayName("§aDragon Sword");
+        im.displayName(itemName("item.dragon_sword.name", "§aDragon Sword"));
         im.setLore(List.of("id: DRAGON_SWORD", "§bChance to deal up to", "§c+80% §bdamage!", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"));
         dragonSword.setItemMeta(im);
         return dragonSword;
@@ -489,7 +490,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackExcalibur() {
         ItemStack excalibur = new ItemStack(Material.DIAMOND_SWORD, 1);
         ItemMeta im = excalibur.getItemMeta();
-        im.setDisplayName("§bExcalibur");
+        im.displayName(itemName("item.excalibur.name", "§bExcalibur"));
         im.setLore(List.of("id: EXCALIBUR", "§bExplodes on hit for", "§b1.5 hearts of true damage!", "§76 second cooldown"));
         AntiAnvil.disallowAnvil(im);
         excalibur.setItemMeta(im);
@@ -499,7 +500,7 @@ public class Crafts implements Listener {
         ItemStack exodus = new ItemStack(Material.DIAMOND_HELMET, 1);
         ItemMeta im = exodus.getItemMeta();
         im.addEnchant(Enchantment.UNBREAKING, 3, false);
-        im.setDisplayName("§cExodus");
+        im.displayName(itemName("item.exodus.name", "§cExodus"));
         im.setLore(List.of("id: EXODUS", "§bGives you regeneration every time you hit something!"));
         AntiAnvil.disallowAnvil(im);
         exodus.setItemMeta(im);
@@ -508,7 +509,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackAssassinBlade() {
         ItemStack assassinBlade = new ItemStack(Material.IRON_SWORD, 1);
         ItemMeta im = assassinBlade.getItemMeta();
-        im.setDisplayName("§bAssassin's Blade");
+        im.displayName(itemName("item.assassin_s_blade.name", "§bAssassin's Blade"));
         im.setLore(List.of("id: ASSASSINS_BLADE", "§bBack hits do +40% damage!"));
         assassinBlade.setItemMeta(im);
         return assassinBlade;
@@ -519,7 +520,7 @@ public class Crafts implements Listener {
         im.addEnchant(Enchantment.PROTECTION, 3, false);
         im.addEnchant(Enchantment.FEATHER_FALLING, 3, false);
         im.addEnchant(Enchantment.UNBREAKING, 2, false);
-        im.setDisplayName("§eSeven League Boots");
+        im.displayName(itemName("item.seven_league_boots.name", "§eSeven League Boots"));
         sevenLeagueBoots.setItemMeta(im);
         return sevenLeagueBoots;
     }
@@ -528,7 +529,7 @@ public class Crafts implements Listener {
         ItemMeta im = hermesBoots.getItemMeta();
         im.addEnchant(Enchantment.PROTECTION, 1, false);
         im.addEnchant(Enchantment.UNBREAKING, 1, false);
-        im.setDisplayName("§6Hermes Boots");
+        im.displayName(itemName("item.hermes_boots.name", "§6Hermes Boots"));
         im.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(UUID.randomUUID(), "UHC", 3, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlot.FEET));
         im.addAttributeModifier(Attribute.ARMOR_TOUGHNESS, new AttributeModifier(UUID.randomUUID(), "UHC", 2, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlot.FEET));
         im.addAttributeModifier(Attribute.MOVEMENT_SPEED, new AttributeModifier(UUID.randomUUID(), "UHC", 0.1, AttributeModifier.Operation.ADD_SCALAR, EquipmentSlot.FEET));
@@ -538,7 +539,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackCorn() {
         ItemStack corn = new ItemStack(Material.GOLDEN_CARROT, 3);
         ItemMeta im = corn.getItemMeta();
-        im.setDisplayName("§6Cornucopia");
+        im.displayName(itemName("item.cornucopia.name", "§6Cornucopia"));
         im.setLore(List.of("Corn", "§7Gives Regeneration and Saturation."));
         corn.setItemMeta(im);
         return corn;
@@ -549,7 +550,7 @@ public class Crafts implements Listener {
         im.addEnchant(Enchantment.PROTECTION, 4, true);
         im.addEnchant(Enchantment.RESPIRATION, 3, true);
         im.addEnchant(Enchantment.UNBREAKING, 1, true);
-        im.setDisplayName("§9Hide of Leviathan");
+        im.displayName(itemName("item.hide_of_leviathan.name", "§9Hide of Leviathan"));
         hideOfLeviathan.setItemMeta(im);
         return hideOfLeviathan;
     }
@@ -557,7 +558,7 @@ public class Crafts implements Listener {
         ItemStack dragonArmor = new ItemStack(Material.DIAMOND_CHESTPLATE, 1);
         ItemMeta im = dragonArmor.getItemMeta();
         im.addEnchant(Enchantment.PROTECTION, 3, false);
-        im.setDisplayName("§5Dragon Armor");
+        im.displayName(itemName("item.dragon_armor.name", "§5Dragon Armor"));
         im.setLore(List.of("id: DRAGON_ARMOR", "§bReduces damage taken by 5%", "§bIncreases damage dealt by 2%"));
         dragonArmor.setItemMeta(im);
         return dragonArmor;
@@ -566,7 +567,7 @@ public class Crafts implements Listener {
         ItemStack anduril = new ItemStack(Material.IRON_SWORD, 1);
         ItemMeta im = anduril.getItemMeta();
         im.addEnchant(Enchantment.SHARPNESS, 1, false);
-        im.setDisplayName("§aAnduril");
+        im.displayName(itemName("item.anduril.name", "§aAnduril"));
         im.setLore(List.of("id: ANDURIL", "§bPermanent Speed I", "§bPermanent Resistance I"));
         AntiAnvil.disallowAnvil(im);
         anduril.setItemMeta(im);
@@ -576,7 +577,7 @@ public class Crafts implements Listener {
         ItemStack enhancementBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) enhancementBook.getItemMeta();
         im.addStoredEnchant(Enchantment.MENDING, 1, false);
-        im.setDisplayName("§6Enhancement Book");
+        im.displayName(itemName("item.enhancement_book.name", "§6Enhancement Book"));
         im.setLore(List.of("Enhancement Book", "§7Use this in an anvil to", "§7level 30 enchant it."));
         enhancementBook.setItemMeta(im);
         return enhancementBook;
@@ -584,7 +585,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackExpertSeal() {
         ItemStack expertSeal = new ItemStack(Material.NETHER_STAR, 3);
         ItemMeta im = expertSeal.getItemMeta();
-        im.setDisplayName("§6Expert Seal");
+        im.displayName(itemName("item.expert_seal.name", "§6Expert Seal"));
         im.setLore(List.of("id: EXPERT_SEAL", "§eMove this over another item", "§eto upgrade its enchantments."));
         expertSeal.setItemMeta(im);
         return expertSeal;
@@ -592,7 +593,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackDeusExMachina() {
         ItemStack deusExMachina = new ItemStack(Material.POTION, 1);
         PotionMeta im = (PotionMeta) deusExMachina.getItemMeta();
-        im.setDisplayName("§cDeus Ex Machina");
+        im.displayName(itemName("item.deus_ex_machina.name", "§cDeus Ex Machina"));
         im.setLore(List.of("§7Grants invincibility!", "§cCrafting costs half your health!"));
         im.setColor(Color.fromRGB(0x775d64)); // turtle master color
         im.addCustomEffect(new PotionEffect(PotionEffectType.RESISTANCE, 240, 4), true);
@@ -602,7 +603,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackArtemisBow() {
         ItemStack artemisBow = new ItemStack(Material.BOW, 1);
         ItemMeta im = artemisBow.getItemMeta();
-        im.setDisplayName("§5Artemis Bow");
+        im.displayName(itemName("item.artemis_bow.name", "§5Artemis Bow"));
         im.setLore(List.of("id: ARTEMIS_BOW", "§bArrows shot from this bow", "§bwill always hit their target!"));
         im.addEnchant(Enchantment.UNBREAKING, 1, true);
         AntiAnvil.disallowAnvil(im);
@@ -612,7 +613,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackDeathScythe() {
         ItemStack deathScythe = new ItemStack(Material.IRON_HOE, 1);
         ItemMeta im = deathScythe.getItemMeta();
-        im.setDisplayName("§cDeath's Scythe");
+        im.displayName(itemName("item.death_s_scythe.name", "§cDeath's Scythe"));
         im.setLore(List.of("id: DEATH_SCYTHE",
                 "§bDeals increasing true damage to your enemies!", "§bGain §cStrength §bbased on the damage dealt."));
         deathScythe.setItemMeta(im);
@@ -621,7 +622,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackBookOfThoth() {
         ItemStack bookOfThoth = new ItemStack(Material.ENCHANTED_BOOK, 1);
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) bookOfThoth.getItemMeta();
-        im.setDisplayName("§cBook of Thoth");
+        im.displayName(itemName("item.book_of_thoth.name", "§cBook of Thoth"));
         im.addStoredEnchant(Enchantment.SHARPNESS, 2, true);
         im.addStoredEnchant(Enchantment.FIRE_ASPECT, 1, true);
         im.addStoredEnchant(Enchantment.POWER, 2, true);
@@ -633,7 +634,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackShoesOfVidar() {
         ItemStack shoesOfVidar = new ItemStack(Material.DIAMOND_BOOTS, 1);
         ItemMeta im = shoesOfVidar.getItemMeta();
-        im.setDisplayName("§9Shoes of Vidar");
+        im.displayName(itemName("item.shoes_of_vidar.name", "§9Shoes of Vidar"));
         im.addEnchant(Enchantment.DEPTH_STRIDER, 2, false);
         im.addEnchant(Enchantment.UNBREAKING, 2, false);
         shoesOfVidar.setItemMeta(im);
@@ -642,7 +643,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackWarlockPants() {
         ItemStack warlockPants = new ItemStack(Material.DIAMOND_LEGGINGS, 1);
         ItemMeta im = warlockPants.getItemMeta();
-        im.setDisplayName("§7Warlock Pants");
+        im.displayName(itemName("item.warlock_pants.name", "§7Warlock Pants"));
         im.setLore(Arrays.asList("id: WARLOCK_PANTS", "§bPermanent §cStrength §bwhile wearing!"));
         im.addEnchant(Enchantment.PROTECTION, 1, false);
         AntiAnvil.disallowAnvil(im);
@@ -652,7 +653,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackVitalityPotion() {
         ItemStack vitalityPotion = new ItemStack(Material.SPLASH_POTION, 1);
         PotionMeta im = (PotionMeta) vitalityPotion.getItemMeta();
-        im.setDisplayName("§aVitality Potion");
+        im.displayName(itemName("item.vitality_potion.name", "§aVitality Potion"));
         im.setLore(List.of(
                 "Vital",
                 "§7For you:",
@@ -671,7 +672,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackBloodlust() {
         ItemStack bloodlust = new ItemStack(Material.DIAMOND_SWORD, 1);
         ItemMeta im = bloodlust.getItemMeta();
-        im.setDisplayName("§cBloodlust");
+        im.displayName(itemName("item.bloodlust.name", "§cBloodlust"));
         im.setLore(List.of(
                 "§3Gains Sharpness §cI §3after §b100 §3damage.",
                 "§3Gains Sharpness §cII §3after §b250 §3damage.",
@@ -686,7 +687,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackFlaskOfIchor() {
         ItemStack flask = new ItemStack(Material.SPLASH_POTION, 1);
         PotionMeta im = (PotionMeta) flask.getItemMeta();
-        im.setDisplayName("§4Flask of Ichor");
+        im.displayName(itemName("item.flask_of_ichor.name", "§4Flask of Ichor"));
         im.setColor(Color.fromRGB(0x440a09)); // instant damage color
         im.addCustomEffect(new PotionEffect(PotionEffectType.INSTANT_DAMAGE, 1, 3), true);
         flask.setItemMeta(im);
@@ -695,7 +696,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackScorpionBow() {
         ItemStack scorpion = new ItemStack(Material.BOW, 1);
         ItemMeta im = scorpion.getItemMeta();
-        im.setDisplayName("§2Scorpion Bow");
+        im.displayName(itemName("item.scorpion_bow.name", "§2Scorpion Bow"));
         im.setLore(List.of(
                 "id: SCORPION_BOW",
                 "",
@@ -709,7 +710,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackAres() {
         ItemStack ares = new ItemStack(Material.BOW, 1);
         ItemMeta im = ares.getItemMeta();
-        im.setDisplayName("§eAres");
+        im.displayName(itemName("item.ares.name", "§eAres"));
         im.setLore(List.of(
                 "id: ARES",
                 "",
@@ -725,41 +726,41 @@ public class Crafts implements Listener {
         Bukkit.getServer().removeRecipe(new NamespacedKey("minecraft", "anduril"));
 
         // Normal crafts
-        lightApple();
-        quickPick();
-        lightAnvil();
-        sharpBook();
-        apprenticeHelmet();
-        tarnhelm();
-        flamingArtifact();
-        netherBlessing();
-        protectionBook();
-        holyWater();
-        undeadBow();
-        philosopherPickaxe();
-        arrowEconomy();
-        goldenHead();
-        powerBook();
-        appleEconomy();
-        apprenticeSword();
-        velocityPotion();
-        nectar();
-        backpack();
-        sugarCookie();
-        apprenticeBow();
-        toughnessPotion();
-        deliciousMeal();
-        glassEconomy();
-        fateTemptation();
-        sugarEconomy();
-        obsidian();
+        register("light_apple", Crafts::lightApple);
+        register("quick_pick", Crafts::quickPick);
+        register("light_anvil", Crafts::lightAnvil);
+        register("sharp_book", Crafts::sharpBook);
+        register("apprentice_helmet", Crafts::apprenticeHelmet);
+        register("tarnhelm", Crafts::tarnhelm);
+        register("flaming_artifact", Crafts::flamingArtifact);
+        register("nether_blessing", Crafts::netherBlessing);
+        register("protection_book", Crafts::protectionBook);
+        register("holy_water", Crafts::holyWater);
+        register("undead_bow", Crafts::undeadBow);
+        register("philosopher_pickaxe", Crafts::philosopherPickaxe);
+        register("arrow_economy", Crafts::arrowEconomy);
+        register("golden_head", Crafts::goldenHead);
+        register("power_book", Crafts::powerBook);
+        register("apple_economy", Crafts::appleEconomy);
+        register("apprentice_sword", Crafts::apprenticeSword);
+        register("velocity_potion", Crafts::velocityPotion);
+        register("nectar", Crafts::nectar);
+        register("backpack", Crafts::backpack);
+        register("sugar_cookie", Crafts::sugarCookie);
+        register("apprentice_bow", Crafts::apprenticeBow);
+        register("toughness_potion", Crafts::toughnessPotion);
+        register("delicious_meal", Crafts::deliciousMeal);
+        register("glass_economy", Crafts::glassEconomy);
+        register("fate_temptation", Crafts::fateTemptation);
+        register("sugar_economy", Crafts::sugarEconomy);
+        register("obsidian", Crafts::obsidian);
 
         // Crafts I feel like are good
         // But aren't good enough to (or shouldn't, if the craft is too weird) be ultimates
-        chestOfFate();
-        cupidsBow();
-        diceOfGod();
-        fusionArmor();
+        register("chest_of_fate", Crafts::chestOfFate);
+        register("cupids_bow", Crafts::cupidsBow);
+        register("dice_of_god", Crafts::diceOfGod);
+        register("fusion_armor", Crafts::fusionArmor);
 
         ItemStack dragonSword = itemStackDragonSword();
         ShapedRecipe dragonSwordRecipe = new ShapedRecipe(new NamespacedKey("uhc", "uhc_dragon_sword"), dragonSword);
@@ -767,7 +768,7 @@ public class Crafts implements Listener {
         dragonSwordRecipe.setIngredient('B', Material.BLAZE_POWDER);
         dragonSwordRecipe.setIngredient('S', Material.DIAMOND_SWORD);
         dragonSwordRecipe.setIngredient('o', Material.OBSIDIAN);
-        Bukkit.getServer().addRecipe(dragonSwordRecipe);
+        addRecipeChecked(dragonSwordRecipe);
 
         ItemStack excalibur = itemStackExcalibur();
         ShapedRecipe excaliburRecipe = new ShapedRecipe(new NamespacedKey("uhc", "uhc_excalibur"), excalibur);
@@ -775,7 +776,7 @@ public class Crafts implements Listener {
         excaliburRecipe.setIngredient('T', Material.TNT);
         excaliburRecipe.setIngredient('S', Material.DIAMOND_SWORD);
         excaliburRecipe.setIngredient('s', Material.SOUL_SAND);
-        Bukkit.getServer().addRecipe(excaliburRecipe);
+        addRecipeChecked(excaliburRecipe);
 
         ItemStack exodus = itemStackExodus();
         ShapedRecipe exodusRecipe = new ShapedRecipe(new NamespacedKey("uhc", "uhc_exodus"), exodus);
@@ -783,7 +784,7 @@ public class Crafts implements Listener {
         exodusRecipe.setIngredient('d', Material.DIAMOND);
         exodusRecipe.setIngredient('e', Material.EMERALD);
         exodusRecipe.setIngredient('G', Material.GOLDEN_CARROT);
-        Bukkit.getServer().addRecipe(exodusRecipe);
+        addRecipeChecked(exodusRecipe);
 
         ItemStack assassinBlade = itemStackAssassinBlade();
         ShapedRecipe assassinBladeRecipe = new ShapedRecipe(new NamespacedKey("uhc", "uhc_assassin_blade"), assassinBlade);
@@ -791,7 +792,7 @@ public class Crafts implements Listener {
         assassinBladeRecipe.setIngredient('I', Material.IRON_BLOCK);
         assassinBladeRecipe.setIngredient('S', Material.IRON_SWORD);
         assassinBladeRecipe.setIngredient('f', Material.FLINT);
-        Bukkit.getServer().addRecipe(assassinBladeRecipe);
+        addRecipeChecked(assassinBladeRecipe);
 
         ItemStack sevenLeagueBoots = itemStackSevenLeagueBoots();
         ShapedRecipe sevenLeagueBootsRecipe = new ShapedRecipe(new NamespacedKey("uhc", "seven_league_boots"), sevenLeagueBoots);
@@ -800,7 +801,7 @@ public class Crafts implements Listener {
         sevenLeagueBootsRecipe.setIngredient('P', Material.ENDER_PEARL);
         sevenLeagueBootsRecipe.setIngredient('B', Material.DIAMOND_BOOTS);
         sevenLeagueBootsRecipe.setIngredient('W', Material.WATER_BUCKET);
-        Bukkit.getServer().addRecipe(sevenLeagueBootsRecipe);
+        addRecipeChecked(sevenLeagueBootsRecipe);
 
         ItemStack hermesBoots = itemStackHermesBoots();
         ShapedRecipe hermesBootsRecipe = new ShapedRecipe(new NamespacedKey("uhc", "hermes_boots"), hermesBoots);
@@ -809,14 +810,14 @@ public class Crafts implements Listener {
         hermesBootsRecipe.setIngredient('b', Material.BLAZE_POWDER);
         hermesBootsRecipe.setIngredient('B', Material.DIAMOND_BOOTS);
         hermesBootsRecipe.setIngredient('f', Material.FEATHER);
-        Bukkit.getServer().addRecipe(hermesBootsRecipe);
+        addRecipeChecked(hermesBootsRecipe);
 
         ItemStack corn = itemStackCorn();
         ShapedRecipe cornRecipe = new ShapedRecipe(new NamespacedKey("uhc", "corn"), corn);
         cornRecipe.shape("ccc", "cGc", "ccc");
         cornRecipe.setIngredient('c', Material.CARROT);
         cornRecipe.setIngredient('G', Material.GOLDEN_APPLE);
-        Bukkit.getServer().addRecipe(cornRecipe);
+        addRecipeChecked(cornRecipe);
 
         ItemStack hideOfLeviathan = itemStackHideOfLeviathan();
         ShapedRecipe hideOfLeviathanRecipe = new ShapedRecipe(new NamespacedKey("uhc", "hide_of_leviathan"), hideOfLeviathan);
@@ -826,7 +827,7 @@ public class Crafts implements Listener {
         hideOfLeviathanRecipe.setIngredient('d', Material.DIAMOND);
         hideOfLeviathanRecipe.setIngredient('L', Material.DIAMOND_LEGGINGS);
         hideOfLeviathanRecipe.setIngredient('p', Material.LILY_PAD);
-        Bukkit.getServer().addRecipe(hideOfLeviathanRecipe);
+        addRecipeChecked(hideOfLeviathanRecipe);
 
         ItemStack dragonArmor = itemStackDragonArmor();
         ShapedRecipe dragonArmorRecipe = new ShapedRecipe(new NamespacedKey("uhc", "dragon_armor"), dragonArmor);
@@ -836,7 +837,7 @@ public class Crafts implements Listener {
         dragonArmorRecipe.setIngredient('C', Material.DIAMOND_CHESTPLATE);
         dragonArmorRecipe.setIngredient('o', Material.OBSIDIAN);
         dragonArmorRecipe.setIngredient('A', Material.ANVIL);
-        Bukkit.getServer().addRecipe(dragonArmorRecipe);
+        addRecipeChecked(dragonArmorRecipe);
 
         ItemStack anduril = itemStackAnduril();
         ShapedRecipe andurilRecipe = new ShapedRecipe(new NamespacedKey("uhc", "anduril"), anduril);
@@ -844,7 +845,7 @@ public class Crafts implements Listener {
         andurilRecipe.setIngredient('f', Material.FEATHER);
         andurilRecipe.setIngredient('I', Material.IRON_BLOCK);
         andurilRecipe.setIngredient('B', Material.BLAZE_ROD);
-        Bukkit.getServer().addRecipe(andurilRecipe);
+        addRecipeChecked(andurilRecipe);
 
         ItemStack enhancementBook = itemStackEnhancementBook();
         ShapedRecipe enhancementBookRecipe = new ShapedRecipe(new NamespacedKey("uhc", "enhancement_book"), enhancementBook);
@@ -854,7 +855,7 @@ public class Crafts implements Listener {
         enhancementBookRecipe.setIngredient('d', Material.DIAMOND);
         enhancementBookRecipe.setIngredient('A', Material.IRON_AXE);
         enhancementBookRecipe.setIngredient('b', Material.BOOKSHELF);
-        Bukkit.getServer().addRecipe(enhancementBookRecipe);
+        addRecipeChecked(enhancementBookRecipe);
 
         ItemStack expertSeal = itemStackExpertSeal();
         ShapedRecipe expertSealRecipe = new ShapedRecipe(new NamespacedKey("uhc", "expert_seal"), expertSeal);
@@ -862,7 +863,7 @@ public class Crafts implements Listener {
         expertSealRecipe.setIngredient('d', Material.DIAMOND);
         expertSealRecipe.setIngredient('G', Material.GOLD_BLOCK);
         expertSealRecipe.setIngredient('I', Material.IRON_BLOCK);
-        Bukkit.getServer().addRecipe(expertSealRecipe);
+        addRecipeChecked(expertSealRecipe);
 
         ItemStack deusExMachina = itemStackDeusExMachina();
         ShapedRecipe deusExMachinaRecipe = new ShapedRecipe(new NamespacedKey("uhc", "deus_ex_machina"), deusExMachina);
@@ -870,7 +871,7 @@ public class Crafts implements Listener {
         deusExMachinaRecipe.setIngredient('E', Material.EMERALD);
         deusExMachinaRecipe.setIngredient('R', Material.REDSTONE_BLOCK);
         deusExMachinaRecipe.setIngredient('g', Material.GLASS_BOTTLE);
-        Bukkit.getServer().addRecipe(deusExMachinaRecipe);
+        addRecipeChecked(deusExMachinaRecipe);
 
         ItemStack artemisBow = itemStackArtemisBow();
         ShapedRecipe artemisBowRecipe = new ShapedRecipe(new NamespacedKey("uhc", "artemis_bow"), artemisBow);
@@ -879,7 +880,7 @@ public class Crafts implements Listener {
         artemisBowRecipe.setIngredient('E', Material.ENDER_EYE);
         artemisBowRecipe.setIngredient('B', Material.BOW);
         artemisBowRecipe.setIngredient('D', Material.DIAMOND);
-        Bukkit.getServer().addRecipe(artemisBowRecipe);
+        addRecipeChecked(artemisBowRecipe);
 
         ItemStack deathScythe = itemStackDeathScythe();
         ShapedRecipe deathScytheRecipe = new ShapedRecipe(new NamespacedKey("uhc", "death_scythe"), deathScythe);
@@ -889,7 +890,7 @@ public class Crafts implements Listener {
         deathScytheRecipe.setIngredient('b', Material.BONE);
         deathScytheRecipe.setIngredient('C', Material.CLOCK);
         deathScytheRecipe.setIngredient('B', Material.BLAZE_POWDER);
-        Bukkit.getServer().addRecipe(deathScytheRecipe);
+        addRecipeChecked(deathScytheRecipe);
 
         ItemStack bookOfThoth = itemStackBookOfThoth();
         ShapedRecipe bookOfThothRecipe = new ShapedRecipe(new NamespacedKey("uhc", "book_of_thoth"), bookOfThoth);
@@ -897,7 +898,7 @@ public class Crafts implements Listener {
         bookOfThothRecipe.setIngredient('E', Material.ENDER_PEARL);
         bookOfThothRecipe.setIngredient('p', Material.PAPER);
         bookOfThothRecipe.setIngredient('F', Material.FIRE_CHARGE);
-        Bukkit.getServer().addRecipe(bookOfThothRecipe);
+        addRecipeChecked(bookOfThothRecipe);
 
         ItemStack shoesOfVidar = itemStackShoesOfVidar();
         ShapedRecipe shoesOfVidarRecipe = new ShapedRecipe(new NamespacedKey("uhc", "shoes_of_vidar"), shoesOfVidar);
@@ -906,7 +907,7 @@ public class Crafts implements Listener {
         shoesOfVidarRecipe.setIngredient('t', Material.TROPICAL_FISH);
         shoesOfVidarRecipe.setIngredient('B', Material.DIAMOND_BOOTS);
         shoesOfVidarRecipe.setIngredient('r', Material.FISHING_ROD);
-        Bukkit.getServer().addRecipe(shoesOfVidarRecipe);
+        addRecipeChecked(shoesOfVidarRecipe);
 
         ItemStack warlockPants = itemStackWarlockPants();
         ShapedRecipe warlockPantsRecipe = new ShapedRecipe(new NamespacedKey("uhc", "warlock_pants"), warlockPants);
@@ -923,7 +924,7 @@ public class Crafts implements Listener {
         pm2.setBasePotionData(new PotionData(PotionType.THICK));
         potThick.setItemMeta(pm2);
         warlockPantsRecipe.setIngredient('A', new RecipeChoice.ExactChoice(potAwkward, potThick));
-        Bukkit.getServer().addRecipe(warlockPantsRecipe);
+        addRecipeChecked(warlockPantsRecipe);
 
         ItemStack vitalityPotion = itemStackVitalityPotion();
         ShapedRecipe vitalityPotionRecipe = new ShapedRecipe(new NamespacedKey("uhc", "vitality_potion"), vitalityPotion);
@@ -932,7 +933,7 @@ public class Crafts implements Listener {
         vitalityPotionRecipe.setIngredient('b', Material.GLASS_BOTTLE);
         vitalityPotionRecipe.setIngredient('B', Material.BONE);
         vitalityPotionRecipe.setIngredient('i', Material.IRON_INGOT);
-        Bukkit.getServer().addRecipe(vitalityPotionRecipe);
+        addRecipeChecked(vitalityPotionRecipe);
 
         ItemStack bloodlust = itemStackBloodlust();
         ShapedRecipe bloodlustRecipe = new ShapedRecipe(new NamespacedKey("uhc", "bloodlust"), bloodlust);
@@ -941,7 +942,7 @@ public class Crafts implements Listener {
         bloodlustRecipe.setIngredient('D', Material.DIAMOND);
         bloodlustRecipe.setIngredient('S', Material.DIAMOND_SWORD);
         bloodlustRecipe.setIngredient('O', Material.OBSIDIAN);
-        Bukkit.getServer().addRecipe(bloodlustRecipe);
+        addRecipeChecked(bloodlustRecipe);
 
         ItemStack flaskOfIchor = itemStackFlaskOfIchor();
         ShapedRecipe flaskOfIchorRecipe = new ShapedRecipe(new NamespacedKey("uhc", "flask_of_ichor"), flaskOfIchor);
@@ -950,7 +951,7 @@ public class Crafts implements Listener {
         flaskOfIchorRecipe.setIngredient('M', Material.BROWN_MUSHROOM);
         flaskOfIchorRecipe.setIngredient('g', Material.GLASS_BOTTLE);
         flaskOfIchorRecipe.setIngredient('I', Material.INK_SAC);
-        Bukkit.getServer().addRecipe(flaskOfIchorRecipe);
+        addRecipeChecked(flaskOfIchorRecipe);
 
         ItemStack scorpionBow = itemStackScorpionBow();
         ShapedRecipe scorpionBowRecipe = new ShapedRecipe(new NamespacedKey("uhc", "scorpion_bow"), scorpionBow);
@@ -958,7 +959,7 @@ public class Crafts implements Listener {
         scorpionBowRecipe.setIngredient('s', Material.SPIDER_EYE);
         scorpionBowRecipe.setIngredient('R', Material.REDSTONE_BLOCK);
         scorpionBowRecipe.setIngredient('B', Material.BOW);
-        Bukkit.getServer().addRecipe(scorpionBowRecipe);
+        addRecipeChecked(scorpionBowRecipe);
 
         ItemStack ares = itemStackAres();
         ShapedRecipe aresRecipe = new ShapedRecipe(new NamespacedKey("uhc", "ares"), ares);
@@ -968,7 +969,68 @@ public class Crafts implements Listener {
         aresRecipe.setIngredient('d', Material.DIAMOND);
         aresRecipe.setIngredient('B', Material.BOW);
         aresRecipe.setIngredient('E', Material.ENDER_PEARL);
-        Bukkit.getServer().addRecipe(aresRecipe);
+        addRecipeChecked(aresRecipe);
+
+        GreatUHCMain plugin = (GreatUHCMain) Bukkit.getPluginManager().getPlugin("GreatUHC");
+        if (plugin != null) {
+            reportUnknownKeys(plugin);
+        }
+    }
+
+
+    private static GreatUHCMain mainPlugin() {
+        return (GreatUHCMain) Bukkit.getPluginManager().getPlugin("GreatUHC");
+    }
+
+    /** Translated display name, falling back to the English literal outside a running plugin. */
+    private static net.kyori.adventure.text.Component itemName(String key, String fallback) {
+        GreatUHCMain plugin = mainPlugin();
+        if (plugin == null || plugin.i18n == null) {
+            return net.kyori.adventure.text.Component.text(fallback);
+        }
+        return io.github.greatericontop.greatuhc.i18n.I18n.legacy(plugin.i18n.trLegacy(key));
+    }
+
+    private static final java.util.Set<String> REGISTERED_KEYS = new java.util.HashSet<>();
+
+    /** Keeps the enabled-flag of a craft in the config. Unknown keys default to enabled. */
+    public static boolean isEnabled(String key) {
+        GreatUHCMain plugin = (GreatUHCMain) Bukkit.getPluginManager().getPlugin("GreatUHC");
+        return plugin == null || plugin.getConfig().getBoolean("crafts.enabled." + key, true);
+    }
+
+    private static void register(String key, Runnable supplier) {
+        REGISTERED_KEYS.add(key);
+        if (isEnabled(key)) {
+            supplier.run();
+        }
+    }
+
+    private static void addRecipeChecked(org.bukkit.inventory.Recipe recipe) {
+        NamespacedKey key = null;
+        if (recipe instanceof ShapedRecipe shaped) {
+            key = shaped.getKey();
+        } else if (recipe instanceof ShapelessRecipe shapeless) {
+            key = shapeless.getKey();
+        }
+        if (key != null) {
+            REGISTERED_KEYS.add(key.getKey());
+            if (!isEnabled(key.getKey())) {
+                return;
+            }
+        }
+        Bukkit.getServer().addRecipe(recipe);
+    }
+
+    /** Logs config keys that do not match any craft. */
+    private static void reportUnknownKeys(GreatUHCMain plugin) {
+        for (String key : plugin.getConfig().getConfigurationSection("crafts.enabled") == null
+                ? java.util.Set.<String>of()
+                : plugin.getConfig().getConfigurationSection("crafts.enabled").getKeys(false)) {
+            if (!REGISTERED_KEYS.contains(key)) {
+                plugin.getLogger().warning("Unknown craft key in crafts.enabled: " + key);
+            }
+        }
     }
 
     public static ItemStack getRandomUltimate() {

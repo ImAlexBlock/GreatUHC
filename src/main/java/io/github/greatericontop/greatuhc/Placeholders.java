@@ -20,7 +20,6 @@ package io.github.greatericontop.greatuhc;
 import io.github.greatericontop.greatuhc.rating.RatingManager;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
 import org.bukkit.entity.Player;
@@ -124,15 +123,9 @@ public class Placeholders extends PlaceholderExpansion {
         return null;
     }
 
-    public static int getPlayersAliveCount() {
-        int count = 0;
-        // Players alive in this case means the number of non-spectator players
-        for (Player p1 : Bukkit.getServer().getOnlinePlayers()) {
-            if (p1.getGameMode() != GameMode.SPECTATOR) {
-                count++;
-            }
-        }
-        return count;
+    /** Alive participants of the current match. Lobby players and spectators are not counted. */
+    public int getPlayersAliveCount() {
+        return plugin.gameManager.getAliveCount();
     }
 
 }

@@ -17,7 +17,6 @@ package io.github.greatericontop.greatuhc.game;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -29,12 +28,7 @@ public class PVPPeriod {
         World overworld = gameManager.getOverworld();
         World nether = gameManager.getNether();
 
-        Bukkit.broadcast(Component.text("§9------------------------------"));
-        Bukkit.broadcast(Component.text(""));
-        Bukkit.broadcast(Component.text("§cPVP is now enabled!"));
-        Bukkit.broadcast(Component.text("§eThe border will now begin to shrink."));
-        Bukkit.broadcast(Component.text(""));
-        Bukkit.broadcast(Component.text("§9------------------------------"));
+        Bukkit.broadcast(gameManager.getPlugin().i18n.tr("game.pvp"));
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             player.playSound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1.0F, 1.0F);

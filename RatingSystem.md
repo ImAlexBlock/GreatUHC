@@ -9,7 +9,11 @@ The goal is for the damage adjustment to make everyone have an equal chance of w
 
 ## How to use
 
-To turn a game rated, run `/uhc rated`.
+Ratings apply when the `dynamic_balance` modify is active.
+It is part of `modifies.default_enabled`, so games are rated by default; remove it from the list to disable ratings.
+
+Ratings live in the database (`uhc_stats.rating`, `uhc_stats.rating_rd`), not in a YAML file.
+A `ratings.yml` from an older version is imported once on startup and renamed to `ratings.yml.migrated`.
 
 ## How it works
 
@@ -17,6 +21,7 @@ Higher rated players take more damage, and lower rated players take less damage.
 Then at the end of each game, the winner gains rating and the losers lose rating.
 
 You can use `/uhcrating` to check your rating (or someone else's rating too).
+`/uhctop rating` shows the leaderboard.
 
 There are also fun colors for the ratings because why not (I *totally* didn't steal these from Codeforces):
 - Default: gray

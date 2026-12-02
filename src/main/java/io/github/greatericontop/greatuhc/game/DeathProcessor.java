@@ -1,0 +1,104 @@
+package io.github.greatericontop.greatuhc.game;
+
+/*
+ * Copyright (C) 2023-present greateric.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty  of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+import io.github.greatericontop.greatuhc.GreatUHCMain;
+import io.github.greatericontop.greatuhc.modify.Modify;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import java.util.UUID;
+
+/**
+ * Turns a death into a loot chest, plus the statistics and messaging around it.
+ */
+public class DeathProcessor {
+
+    private final GreatUHCMain plugin;
+    private final Random random = new Random();
+
+    public DeathProcessor(GreatUHCMain plugin) {
+        this.plugin = plugin;
+    }
+
+    public void handlePlayerDeath(Player player, Player killer) {
+        List<ItemStack> drops = buildDrops(player.getUniqueId(), player.getName(), player.getInventory().getContents());
+        player.getInventory().clear();
+        eliminate(player.getUniqueId(), player.getName(), drops, player.getLocation(), killer);
+    }
+
+    public void handleBodyDeath(OfflineBody.Body body, Player killer) {
+        eliminate(body.uuid, body.name, buildDrops(body.uuid, body.name, body.contents), body.location, killer);
+    }
+
+    public void handleBodyExpiry(OfflineBody.Body body) {
+        eliminate(body.uuid, body.name, buildDrops(body.uuid, body.name, body.contents), body.location, null);
+    }
+
+    private List<ItemStack> buildDrops(UUID victim, String name, ItemStack[] contents) {
+        List<ItemStack> drops = new ArrayList<>();
+        for (ItemStack stack : contents) {
+            if (stack != null && !stack.getType().isAir()) {
+                drops.add(stack);
+            }
+        }
+        drops.add(new ItemStack(Material.GOLD_INGOT, 2 + random.nextInt(4)));
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD, plugin.uhcDoubleHeads ? 2 : 1);
+        SkullMeta meta = (SkullMeta) head.getItemMeta();
+        meta.setOwningPlayer(Bukkit.getOfflinePlayer(victim));
+        meta.setDisplayName(plugin.i18n.trPlain("item.player_head", name));
+        meta.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
+        head.setItemMeta(meta);
+        drops.add(head);
+        return drops;
+    }
+
+    private void eliminate(UUID uuid, String name, List<ItemStack> drops, Location location, Player killer) {
+        plugin.statsManager.recordDeath(uuid);
+        if (killer != null && plugin.gameManager.isParticipant(killer.getUniqueId())) {
+            plugin.statsManager.recordKill(killer.getUniqueId());
+        }
+        plugin.gameManager.eliminate(uuid);
+        Bukkit.broadcast(plugin.i18n.tr("death.eliminated", name));
+        if (killer != null) {
+            killer.sendMessage(plugin.i18n.tr("death.killer", name));
+            killer.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 100, 0));
+        }
+        if (plugin.gameManager.isActive(Modify.LOOT_CHEST)) {
+            plugin.lootChests.create(location, drops);
+        } else {
+            for (ItemStack stack : drops) {
+                location.getWorld().dropItemNaturally(location, stack);
+            }
+        }
+        if (plugin.gameManager.isActive(Modify.DYNAMIC_BALANCE)) {
+            plugin.ratingManager.applyHandicaps(Bukkit.getOnlinePlayers().toArray(new Player[0]));
+        }
+        plugin.gameManager.checkWinnerNow();
+    }
+}

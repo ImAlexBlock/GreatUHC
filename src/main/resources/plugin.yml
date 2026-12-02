@@ -6,25 +6,36 @@ authors: [greateric]
 
 depend: [PlaceholderAPI]
 
+# Downloaded by Paper before the plugin loads. Nothing is shaded into the jar.
+libraries:
+    - com.zaxxer:HikariCP:6.3.3
+    - org.xerial:sqlite-jdbc:3.54.1.0
+    - com.mysql:mysql-connector-j:9.7.0
+    - org.postgresql:postgresql:42.7.15
+
 commands:
     greatuhc:
         description: 'GreatUHC command'
-        usage: '§cusage: /greatuhc'
+        usage: 'usage: /greatuhc'
         aliases: [uhc]
         permission: greatuhc.admin
     uhcrecipes:
         description: 'GreatUHC unlock recipes command'
-        usage: '§cusage: /uhcrecipes'
+        usage: 'usage: /uhcrecipes'
         aliases: [custom-recipes]
         permission: greatuhc.uhcrecipes
     uhcstart:
         description: 'GreatUHC start command'
-        usage: '§cusage: /uhcstart'
+        usage: 'usage: /uhcstart'
         permission: greatuhc.admin
     uhcrating:
         description: "Check you or someone else's UHC rating"
-        usage: '§cusage: /uhcrating [<player>]'
+        usage: 'usage: /uhcrating [<player>]'
         permission: greatuhc.uhcrating
+    uhctop:
+        description: 'Show the UHC leaderboard'
+        usage: 'usage: /uhctop [kills|wins|rating|games]'
+        permission: greatuhc.uhctop
 
 permissions:
     greatuhc.admin:
@@ -36,3 +47,9 @@ permissions:
     greatuhc.uhcrating:
         description: 'Allows access to the /uhcrating command'
         default: true
+    greatuhc.uhctop:
+        description: 'Allows access to the /uhctop command'
+        default: true
+    greatuhc.bypass:
+        description: 'Join a running game as a spectator, and skip the queue limits'
+        default: op

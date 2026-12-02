@@ -61,6 +61,9 @@ public class WorldBorderDamage {
     public void registerRunnable() {
         new BukkitRunnable() {
             public void run() {
+                if (!plugin.gameManager.getCurrentPhase().isMatch()) {
+                    return;
+                }
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR)  continue;
                     if (shouldApplyDamage(player)) {

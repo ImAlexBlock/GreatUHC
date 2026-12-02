@@ -17,9 +17,10 @@ package io.github.greatericontop.greatuhc.game;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.customitems.Crafts;
+import io.github.greatericontop.greatuhc.modify.Modify;
 import io.github.greatericontop.greatuhc.util.GameUtils;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
 import org.bukkit.Material;
@@ -31,19 +32,16 @@ import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.util.UUID;
+
 public class GracePeriod {
 
     public static void start(GameManager gameManager) {
+        GreatUHCMain plugin = gameManager.getPlugin();
         World overworld = gameManager.getOverworld();
         World nether = gameManager.getNether();
 
-        Bukkit.broadcast(Component.text("§9------------------------------"));
-        Bukkit.broadcast(Component.text("§4§lGreatUHC"));
-        Bukkit.broadcast(Component.text(""));
-        Bukkit.broadcast(Component.text("§aThe grace period has started!"));
-        Bukkit.broadcast(Component.text("§aYou have 15 minutes to gather resources!"));
-        Bukkit.broadcast(Component.text(""));
-        Bukkit.broadcast(Component.text("§9------------------------------"));
+        Bukkit.broadcast(plugin.i18n.tr("game.grace"));
 
         // Initialization stuff
         overworld.setGameRule(GameRule.NATURAL_REGENERATION, false);
@@ -53,36 +51,42 @@ public class GracePeriod {
         nether.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
 
         // Borders
-        overworld.getWorldBorder().setSize(gameManager.getPlugin().getConfig().getDouble("overworld_main_border_start"));
+        overworld.getWorldBorder().setSize(plugin.getConfig().getDouble("overworld_main_border_start"));
         overworld.getWorldBorder().setCenter(0.0, 0.0);
         overworld.getWorldBorder().setDamageAmount(0.0);
-        nether.getWorldBorder().setSize(gameManager.getPlugin().getConfig().getDouble("nether_main_border_start"));
+        nether.getWorldBorder().setSize(plugin.getConfig().getDouble("nether_main_border_start"));
         nether.getWorldBorder().setCenter(0.0, 0.0);
         nether.getWorldBorder().setDamageAmount(0.0);
-        
-        gameManager.getPlugin().craftLimiter.clearCrafts();
+
+        plugin.craftLimiter.clearCrafts();
 
         // Modifiers
         ItemStack randomUltimate = null;
-        if (gameManager.getPlugin().uhcRandomUltimate) {
+        if (plugin.uhcRandomUltimate) {
             randomUltimate = Crafts.getRandomUltimate();
         }
         ItemStack startingHeads = null;
-        if (gameManager.getPlugin().uhcStartingHeads) {
+        if (plugin.uhcStartingHeads) {
             startingHeads = new ItemStack(Material.PLAYER_HEAD, 3);
             SkullMeta im = (SkullMeta) startingHeads.getItemMeta();
             im.setOwningPlayer(Bukkit.getOfflinePlayer("MHF_Villager"));
-            im.setDisplayName("§eStarting Head");
+            im.displayName(plugin.i18n.tr("item.starting_head"));
             startingHeads.setItemMeta(im);
         }
 
-        for (Player player : Bukkit.getOnlinePlayers()) {
+        for (UUID uuid : gameManager.getParticipants()) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player == null) {
+                continue;
+            }
             player.getInventory().clear();
-            player.getAttribute(Attribute.MAX_HEALTH).setBaseValue(40.0);
-            if (gameManager.getPlugin().uhcFastReflexes) {
-                player.getAttribute(Attribute.ATTACK_SPEED).setBaseValue(99.0);
-            } else {
-                player.getAttribute(Attribute.ATTACK_SPEED).setBaseValue(4.0);
+            var maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
+            if (maxHealth != null) {
+                maxHealth.setBaseValue(40.0);
+            }
+            var attackSpeed = player.getAttribute(Attribute.ATTACK_SPEED);
+            if (attackSpeed != null) {
+                attackSpeed.setBaseValue(plugin.uhcFastReflexes ? 99.0 : 4.0);
             }
 
             for (PotionEffect effect : player.getActivePotionEffects()) {
@@ -96,26 +100,35 @@ public class GracePeriod {
             player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 200, 4));
             player.addPotionEffect(new PotionEffect(PotionEffectType.MINING_FATIGUE, 200, 1));
 
-            gameManager.getPreGameManager().giveKitTo(player, gameManager.getPlugin().uhcEnhancedKits);
+            gameManager.getPreGameManager().giveKitTo(player, plugin.uhcEnhancedKits);
+            plugin.modifyManager.applyPlayerStart(gameManager, player);
             if (randomUltimate != null) {
-                player.sendMessage("§bYou have been given a random ultimate!");
+                player.sendMessage(plugin.i18n.tr("game.random_ultimate"));
                 player.getInventory().addItem(randomUltimate);
             }
             if (startingHeads != null) {
-                player.sendMessage("§bYou have been given starting heads!");
+                player.sendMessage(plugin.i18n.tr("game.starting_heads"));
                 player.getInventory().addItem(startingHeads);
             }
         }
 
-
         // We just use the command here. There's no real reason for implementing it manually.
-        String spreadCommand = String.format("spreadplayers 0 0 %s %s false @a",
-                gameManager.getPlugin().getConfig().getString("main_spread_min"),
-                gameManager.getPlugin().getConfig().getString("main_spread_max"));
+        String spreadCommand = String.format("spreadplayers 0 0 %s %s false @a[gamemode=!spectator]",
+                plugin.getConfig().getString("main_spread_min"),
+                plugin.getConfig().getString("main_spread_max"));
         Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), spreadCommand);
 
         // Don't let players move for 10 seconds (slowness doesn't work due to the momentum gained by jumping)
-        GameUtils.freezePlayers(gameManager.getPlugin(), 200);
-    }
+        GameUtils.freezePlayers(plugin, 200);
 
+        // Rated matches apply their handicap once everyone is in the world.
+        gameManager.ratedPlayers = null;
+        plugin.ratingManager.clearHandicaps();
+        if (gameManager.isActive(Modify.DYNAMIC_BALANCE)) {
+            Bukkit.broadcast(plugin.i18n.tr("rating.rated_game"));
+            Player[] players = gameManager.getAlivePlayers().toArray(new Player[0]);
+            gameManager.ratedPlayers = players;
+            plugin.ratingManager.applyHandicaps(players);
+        }
+    }
 }

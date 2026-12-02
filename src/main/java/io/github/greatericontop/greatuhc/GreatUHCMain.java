@@ -37,10 +37,13 @@ import io.github.greatericontop.greatuhc.customitems.ItemVitalityListener;
 import io.github.greatericontop.greatuhc.customitems.PeriodicItemUpgradeListener;
 import io.github.greatericontop.greatuhc.customitems.ScorpionItemListener;
 import io.github.greatericontop.greatuhc.customitems.WarlockItemListener;
+import io.github.greatericontop.greatuhc.game.ConnectionListener;
+import io.github.greatericontop.greatuhc.game.DeathProcessor;
 import io.github.greatericontop.greatuhc.game.GameManager;
 import io.github.greatericontop.greatuhc.game.StartCommand;
 import io.github.greatericontop.greatuhc.game.pregame.KitSelectorGUIListener;
 import io.github.greatericontop.greatuhc.game.pregame.PreGameManager;
+import io.github.greatericontop.greatuhc.i18n.I18n;
 import io.github.greatericontop.greatuhc.mechanics.AbsorptionEffectFix;
 import io.github.greatericontop.greatuhc.mechanics.AntiAnvil;
 import io.github.greatericontop.greatuhc.mechanics.BreedBabyAnimals;
@@ -51,41 +54,51 @@ import io.github.greatericontop.greatuhc.mechanics.GracePeriodProtectionListener
 import io.github.greatericontop.greatuhc.mechanics.HungerListener;
 import io.github.greatericontop.greatuhc.mechanics.InstaboomTNT;
 import io.github.greatericontop.greatuhc.mechanics.ItemDropListener;
+import io.github.greatericontop.greatuhc.mechanics.LootChestListener;
 import io.github.greatericontop.greatuhc.mechanics.MobSpawning;
 import io.github.greatericontop.greatuhc.mechanics.OldPVP;
 import io.github.greatericontop.greatuhc.mechanics.PlayerDeathListener;
 import io.github.greatericontop.greatuhc.mechanics.ScuffedNoEndermanTeleport;
 import io.github.greatericontop.greatuhc.mechanics.UHCCustomDamage;
 import io.github.greatericontop.greatuhc.mechanics.WorldBorderDamage;
-import io.github.greatericontop.greatuhc.rating.GameHistoryEntry;
+import io.github.greatericontop.greatuhc.modify.CraftModifyListener;
+import io.github.greatericontop.greatuhc.modify.CrazyEnchantListener;
+import io.github.greatericontop.greatuhc.modify.DamageModifyListener;
+import io.github.greatericontop.greatuhc.modify.GoldenLeavesListener;
+import io.github.greatericontop.greatuhc.modify.LumberjackListener;
+import io.github.greatericontop.greatuhc.modify.ModifyManager;
 import io.github.greatericontop.greatuhc.rating.RatingCommand;
 import io.github.greatericontop.greatuhc.rating.RatingManager;
 import io.github.greatericontop.greatuhc.rating.TrueDamageHandicapListener;
+import io.github.greatericontop.greatuhc.storage.Database;
+import io.github.greatericontop.greatuhc.storage.StatsManager;
 import io.github.greatericontop.greatuhc.worldgentweaks.CustomSugarcane;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.configuration.serialization.ConfigurationSerialization;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.io.File;
+import java.util.logging.Level;
 
 public class GreatUHCMain extends JavaPlugin {
 
     public boolean uhcDoubleHeads = false;
     public boolean uhcPowerfulHeads = false;
-    public boolean uhcSurvivalism = true;
     public boolean uhcMiningModifier = false;
     public boolean uhcStartingHeads = false;
     public boolean uhcRandomUltimate = false;
-    public boolean uhcAllDropStone = true;
     public boolean uhcFastReflexes = true;
-    public boolean uhcFateKit = false;
     public boolean uhcEnhancedKits = false;
-    public boolean uhcRated = false;
     public boolean debugMode = false;
 
+    public I18n i18n = null;
+    public Database database = null;
+    public StatsManager statsManager = null;
+    public ModifyManager modifyManager = null;
+    public DeathProcessor deathProcessor = null;
+    public LootChestListener lootChests = null;
 
     public CraftLimiter craftLimiter = null;
     public CraftNotifications craftNotifications = null;
@@ -96,11 +109,12 @@ public class GreatUHCMain extends JavaPlugin {
     public WorldBorderDamage worldBorderDamage = null;
 
     public RatingManager ratingManager = null;
-    public YamlConfiguration ratingConfig = null;
+
+    private GoldenLeavesListener goldenLeaves = null;
 
     public void debugMsg(Player player, String str, Object... args) {
         if (debugMode) {
-            player.sendMessage("§7[Debug] " + String.format(str, args));
+            player.sendMessage(i18n.tr("command.debug", String.format(str, args)));
         }
     }
 
@@ -111,15 +125,42 @@ public class GreatUHCMain extends JavaPlugin {
         this.getConfig().options().copyDefaults(true);
         this.saveConfig();
 
+        i18n = new I18n(this);
+        i18n.load();
+
+        database = new Database(this);
+        try {
+            database.connect();
+        } catch (RuntimeException e) {
+            getLogger().log(Level.SEVERE, "Could not connect to the database", e);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        statsManager = new StatsManager(this, database);
+        statsManager.loadAll();
+        importLegacyRatings();
+
+        modifyManager = new ModifyManager(this);
+        deathProcessor = new DeathProcessor(this);
+        lootChests = new LootChestListener(this);
+
         PreGameManager preGameManager = new PreGameManager(this);
-        this.getServer().getPluginManager().registerEvents(new KitSelectorGUIListener(preGameManager), this);
+        this.getServer().getPluginManager().registerEvents(new KitSelectorGUIListener(this, preGameManager), this);
         gameManager = new GameManager(this, preGameManager);
         gameManager.registerRunnable();
+        gameManager.getMatchWorldManager().deleteStaleWorlds();
+        this.getServer().getPluginManager().registerEvents(gameManager.getLobbyManager(), this);
+        gameManager.getLobbyManager().registerChannel();
+        this.getServer().getPluginManager().registerEvents(new ConnectionListener(this), this);
+        this.getServer().getPluginManager().registerEvents(gameManager.getOfflineBodies(), this);
+        lootChests.registerRunnable();
+        this.getServer().getPluginManager().registerEvents(lootChests, this);
 
         this.getServer().getPluginManager().registerEvents(new Crafts(), this);
         craftLimiter = new CraftLimiter(this);
         this.getServer().getPluginManager().registerEvents(craftLimiter, this);
         craftNotifications = new CraftNotifications();
+        craftNotifications.setPlugin(this);
         this.getServer().getPluginManager().registerEvents(craftNotifications, this);
 
         this.getServer().getPluginManager().registerEvents(new ItemBloodlustListener(this), this);
@@ -161,15 +202,20 @@ public class GreatUHCMain extends JavaPlugin {
 
         this.getServer().getPluginManager().registerEvents(new CustomSugarcane(this), this);
 
+        // Modifies
+        this.getServer().getPluginManager().registerEvents(new CraftModifyListener(this), this);
+        this.getServer().getPluginManager().registerEvents(new CrazyEnchantListener(this), this);
+        this.getServer().getPluginManager().registerEvents(new DamageModifyListener(this), this);
+        this.getServer().getPluginManager().registerEvents(new LumberjackListener(this), this);
+        goldenLeaves = new GoldenLeavesListener(this);
+        this.getServer().getPluginManager().registerEvents(goldenLeaves, this);
+
         fightingDisplay = new FightingDisplay(this);
         this.getServer().getPluginManager().registerEvents(fightingDisplay, this);
 
         ratingManager = new RatingManager(this);
         this.getServer().getPluginManager().registerEvents(ratingManager, this);
         this.getServer().getPluginManager().registerEvents(new TrueDamageHandicapListener(ratingManager), this);
-        ConfigurationSerialization.registerClass( GameHistoryEntry.class, "GameHistoryEntry");
-        File ratingFile = new File(this.getDataFolder(), "ratings.yml");
-        ratingConfig = YamlConfiguration.loadConfiguration(ratingFile);
 
         deathmatchBlockDespawn = new DeathmatchBlockDespawn(this);
         this.getServer().getPluginManager().registerEvents(deathmatchBlockDespawn, this);
@@ -179,11 +225,14 @@ public class GreatUHCMain extends JavaPlugin {
         GreatUHCCommand greatUHCCommand = new GreatUHCCommand(this);
         this.getCommand("greatuhc").setExecutor(greatUHCCommand);
         this.getCommand("greatuhc").setTabCompleter(greatUHCCommand);
-        this.getCommand("uhcrecipes").setExecutor(new RecipesCommand());
+        this.getCommand("uhcrecipes").setExecutor(new RecipesCommand(this));
         this.getCommand("uhcstart").setExecutor(new StartCommand(this));
         RatingCommand ratingCommand = new RatingCommand(this);
         this.getCommand("uhcrating").setExecutor(ratingCommand);
         this.getCommand("uhcrating").setTabCompleter(ratingCommand);
+        UHCTopCommand topCommand = new UHCTopCommand(this);
+        this.getCommand("uhctop").setExecutor(topCommand);
+        this.getCommand("uhctop").setTabCompleter(topCommand);
 
         new Placeholders(this).register();
 
@@ -204,22 +253,50 @@ public class GreatUHCMain extends JavaPlugin {
     @Override
     public void onDisable() {
         saveAll();
+        if (statsManager != null) {
+            statsManager.flush();
+        }
+        if (database != null) {
+            database.close();
+        }
     }
 
     public void saveAll() {
         this.saveConfig();
-        try {
-            ratingConfig.save(new File(this.getDataFolder(), "ratings.yml"));
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        if (statsManager != null) {
+            statsManager.flush();
+        }
+    }
+
+    private void importLegacyRatings() {
+        File legacy = new File(getDataFolder(), "ratings.yml");
+        if (!legacy.isFile()) {
+            return;
+        }
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(legacy);
+        int imported = statsManager.importLegacy(config);
+        if (imported == 0) {
+            getLogger().warning("ratings.yml exists but the database already has ratings; leaving the file untouched");
+            return;
+        }
+        File migrated = new File(getDataFolder(), "ratings.yml.migrated");
+        if (legacy.renameTo(migrated)) {
+            getLogger().info("Imported " + imported + " ratings into the database and renamed ratings.yml");
+        } else {
+            getLogger().warning("Imported " + imported + " ratings but could not rename ratings.yml");
         }
     }
 
     public void doReload() {
         this.reloadConfig();
+        i18n.load();
+        gameManager.getPreGameManager().reloadKits();
         ratingManager.reloadHyperparameters();
         deathmatchBlockDespawn.reloadFromConfig();
         worldBorderDamage.reloadFromConfig();
+        if (goldenLeaves != null) {
+            goldenLeaves.clear();
+        }
     }
 
 }

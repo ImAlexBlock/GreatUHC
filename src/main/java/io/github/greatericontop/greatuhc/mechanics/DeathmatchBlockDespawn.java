@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.mechanics;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.game.GamePhase;
 import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.game.GameManager;
 import io.github.greatericontop.greatuhc.util.XYZ;
@@ -56,7 +57,7 @@ public class DeathmatchBlockDespawn implements Listener {
 
     @EventHandler()
     public void onBlockPlace(BlockPlaceEvent event) {
-        if (plugin.gameManager.getCurrentPhase() != GameManager.GamePhase.DEATHMATCH)  return;
+        if (plugin.gameManager.getCurrentPhase() != GamePhase.DEATHMATCH)  return;
         XYZ xyz = new XYZ(event.getBlock().getX(), event.getBlock().getY(), event.getBlock().getZ());
         long cur_nonce = nonce++;
         nonces.put(xyz, cur_nonce);
@@ -70,7 +71,7 @@ public class DeathmatchBlockDespawn implements Listener {
 
     @EventHandler()
     public void onBlockBreak(BlockBreakEvent event) {
-        if (plugin.gameManager.getCurrentPhase() != GameManager.GamePhase.DEATHMATCH)  return;
+        if (plugin.gameManager.getCurrentPhase() != GamePhase.DEATHMATCH)  return;
         XYZ xyz = new XYZ(event.getBlock().getX(), event.getBlock().getY(), event.getBlock().getZ());
         nonces.remove(xyz);
     }

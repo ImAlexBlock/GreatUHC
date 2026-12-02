@@ -18,43 +18,35 @@ package io.github.greatericontop.greatuhc.game;
  */
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
-import io.github.greatericontop.greatuhc.Placeholders;
 import io.github.greatericontop.greatuhc.game.pregame.PreGameManager;
-import io.github.greatericontop.greatuhc.util.GameUtils;
+import io.github.greatericontop.greatuhc.modify.Modify;
+import io.github.greatericontop.greatuhc.util.ChatTimes;
+import io.github.greatericontop.greatuhc.world.MatchWorldManager;
+import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 public class GameManager {
-
-    public enum GamePhase {
-        INACTIVE, PRE_GAME, GRACE_PERIOD, PVP, DEATHMATCH
-    }
-
-    private GamePhase currentPhase;
-    public GamePhase getCurrentPhase() {
-        return currentPhase;
-    }
-    private int ticksLeft;
-    public int getTicksLeft() {
-        return ticksLeft;
-    }
-
-    private World overworld;
-    public World getOverworld() {
-        return overworld;
-    }
-    private World nether;
-    public World getNether() {
-        return nether;
-    }
 
     private final GreatUHCMain plugin;
     public GreatUHCMain getPlugin() {
@@ -66,154 +58,575 @@ public class GameManager {
         return preGameManager;
     }
 
+    private final MatchWorldManager matchWorldManager;
+    public MatchWorldManager getMatchWorldManager() {
+        return matchWorldManager;
+    }
+
+    private final LobbyManager lobbyManager;
+    public LobbyManager getLobbyManager() {
+        return lobbyManager;
+    }
+
+    private final QueueManager queueManager;
+    public QueueManager getQueueManager() {
+        return queueManager;
+    }
+
+    private final OfflineBody offlineBodies;
+    public OfflineBody getOfflineBodies() {
+        return offlineBodies;
+    }
+
+    private GamePhase currentPhase = GamePhase.WAITING;
+    public GamePhase getCurrentPhase() {
+        return currentPhase;
+    }
+
+    private int ticksLeft = -1;
+    public int getTicksLeft() {
+        return ticksLeft;
+    }
+
+    private int phaseDuration = 0;
+    private int matchId = 0;
+    private int matchElapsedTicks = 0;
+
+    public World getOverworld() {
+        return matchWorldManager.getOverworld();
+    }
+
+    public World getNether() {
+        return matchWorldManager.getNether();
+    }
+
+    private final Set<UUID> participants = new LinkedHashSet<>();
+    private final Set<UUID> eliminated = new HashSet<>();
+    private final EnumSet<Modify> activeModifies = EnumSet.noneOf(Modify.class);
+    private final BossBar bossBar;
+
     public Player[] ratedPlayers = null;
+    private String winnerName = null;
 
     public GameManager(GreatUHCMain plugin, PreGameManager preGameManager) {
         this.plugin = plugin;
         this.preGameManager = preGameManager;
-        currentPhase = GamePhase.INACTIVE;
-        ticksLeft = -1;
-
-        overworld = Bukkit.getWorld(plugin.getConfig().getString("overworld_name"));
-        nether = Bukkit.getWorld(plugin.getConfig().getString("nether_name"));
+        this.matchWorldManager = new MatchWorldManager(plugin);
+        this.lobbyManager = new LobbyManager(plugin);
+        this.queueManager = new QueueManager(plugin, this);
+        this.offlineBodies = new OfflineBody(plugin, this);
+        this.bossBar = BossBar.bossBar(Component.empty(), 0.0F, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
     }
+
+    // ------------------------------------------------------------------- clock
 
     public void registerRunnable() {
         new BukkitRunnable() {
             public void run() {
-                if (currentPhase == GamePhase.INACTIVE) {
-                    return;
-                }
-                ticksLeft--;
-                if (ticksLeft <= 0) {
-                    switch (currentPhase) {
-                        case PRE_GAME -> {
-                            currentPhase = GamePhase.GRACE_PERIOD;
-                            ticksLeft = plugin.getConfig().getInt("grace_period_time");
-                            GracePeriod.start(GameManager.this);
-                        }
-                        case GRACE_PERIOD -> {
-                            currentPhase = GamePhase.PVP;
-                            ticksLeft = plugin.getConfig().getInt("pvp_time");;
-                            PVPPeriod.start(GameManager.this);
-                        }
-                        case PVP -> {
-                            currentPhase = GamePhase.DEATHMATCH;
-                            ticksLeft = plugin.getConfig().getInt("deathmatch_time");
-                            DeathmatchPeriod.start(GameManager.this);
-                        }
-                        case DEATHMATCH -> {
-                            currentPhase = GamePhase.INACTIVE;
-                            ticksLeft = 0;
-                        }
-                    }
-                } else if (ticksLeft % 20 == 0) {
-                    // note: since `ticksLeft--` was already called, this will NOT execute on the first tick when a clock starts
-                    int seconds = ticksLeft / 20;
-                    if (seconds == 30 || seconds == 45 || seconds == 60) { // putting this first makes "60 seconds" run rather than "1 minute"
-                        for (Player player : Bukkit.getOnlinePlayers()) {
-                            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
-                        }
-                        Bukkit.broadcastMessage(String.format("§7| §b%d §6seconds left", seconds));
-                    } else if (seconds % 60 == 0) {
-                        int minutes = seconds / 60;
-                        if (minutes <= 8 || minutes % 5 == 0) {
-                            Bukkit.broadcastMessage(String.format("§7| §b%d §eminutes left", minutes));
-                            for (Player player : Bukkit.getOnlinePlayers()) {
-                                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
-                            }
-                        }
-                    } else if (seconds <= 20) {
-                        for (Player player : Bukkit.getOnlinePlayers()) {
-                            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
-                        }
-                        if (seconds <= 10 || seconds == 15 || seconds == 20) {
-                            Bukkit.broadcastMessage(String.format("§7| §b%d §cseconds left", seconds));
-                        }
-                    }
-                }
-                // PVP: game shortener
-                if (currentPhase == GamePhase.PVP
-                        && ticksLeft > plugin.getConfig().getInt("game_shortener.decrease_to")
-                        && Placeholders.getPlayersAliveCount() <= plugin.getConfig().getInt("game_shortener.players_left")
-                ) {
-                    Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("game_shortener.message")));
-                    for (Player p1 : Bukkit.getOnlinePlayers()) {
-                        p1.playSound(p1.getLocation(), Sound.ENTITY_WITHER_SPAWN, 1.0F, 1.0F);
-                    }
-                    ticksLeft = plugin.getConfig().getInt("game_shortener.decrease_to");
-                }
-                // Winner check
-                if (plugin.getConfig().getBoolean("winner_check")) {
-                    Player winner = GameUtils.getWinner();
-                    if (winner != null) {
-                        winner.showTitle(Title.title(Component.text("§a§lYOU WON!"), Component.text("")));
-                        winner.playSound(winner.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
-
-                        currentPhase = GamePhase.INACTIVE;
-                        ticksLeft = 0;
-
-                        if (plugin.uhcRated) {
-                            if (ratedPlayers == null) {
-                                Bukkit.broadcastMessage("§cRated game was not set up correctly! Please enable it before the game starts!");
-                            } else {
-                                Map<Player, Double> deltas = plugin.ratingManager.processGame(winner, ratedPlayers);
-                                for (Player p : deltas.keySet()) {
-                                    double delta = deltas.get(p);
-                                    double newRating = plugin.ratingManager.getDisplayedRating(p.getUniqueId());
-                                    String color = plugin.ratingManager.getDisplayColor(newRating);
-                                    Bukkit.broadcastMessage(String.format("§3Rating update! %s%s§3: %s%.0f §7(%s%.0f§7)",
-                                            color, p.getName(), color, newRating, (delta >= 0) ? "§a+" : "§7", delta));
-                                }
-                            }
-                        }
-                    }
-                }
+                tick();
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    public void start() {
-        currentPhase = GamePhase.PRE_GAME;
-        ticksLeft = plugin.getConfig().getInt("pre_game_time");
+    private void tick() {
+        switch (currentPhase) {
+            case WAITING -> {
+                offlineBodies.tick();
+                updateBossBar();
+                return;
+            }
+            case COUNTDOWN -> {
+                ticksLeft--;
+                if (ticksLeft <= 0) {
+                    startMatch();
+                    return;
+                }
+                if (ticksLeft % 20 == 0) {
+                    queueManager.announce(ticksLeft / 20);
+                }
+                offlineBodies.tick();
+                updateBossBar();
+                return;
+            }
+            default -> {
+            }
+        }
+
+        ticksLeft--;
+        matchElapsedTicks++;
+        offlineBodies.tick();
+        if (currentPhase.isMatch()) {
+            plugin.statsManager.tickPlayTime(participants);
+        }
+        if (ticksLeft <= 0) {
+            switch (currentPhase) {
+                case STARTING -> beginGracePeriod();
+                case GRACE_PERIOD -> beginPvp();
+                case PVP -> beginDeathmatch();
+                case DEATHMATCH -> enterEnding(null);
+                case ENDING -> returnToLobby();
+                default -> {
+                }
+            }
+            updateBossBar();
+            return;
+        }
+        if (currentPhase.isMatch() && ticksLeft % 20 == 0) {
+            broadcastClock(ticksLeft / 20);
+        }
+        if (currentPhase == GamePhase.PVP) {
+            applyGameShortener();
+        }
+        if (currentPhase != GamePhase.ENDING) {
+            checkWinner();
+        }
+        updateBossBar();
+    }
+
+    private void broadcastClock(int seconds) {
+        boolean announce = false;
+        boolean red = false;
+        if (seconds == 30 || seconds == 45 || seconds == 60) {
+            announce = true;
+        } else if (seconds % 60 == 0) {
+            int minutes = seconds / 60;
+            if (minutes <= 8 || minutes % 5 == 0) {
+                announce = true;
+            }
+            if (announce) {
+                Bukkit.broadcast(plugin.i18n.tr("clock.minutes_left", String.valueOf(minutes)));
+            }
+        } else if (seconds <= 20) {
+            red = true;
+            announce = seconds <= 10 || seconds == 15 || seconds == 20;
+        }
+        if (!announce) {
+            return;
+        }
+        if (!red) {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
+            }
+            if (seconds % 60 != 0) {
+                Bukkit.broadcast(plugin.i18n.tr("clock.seconds_left", String.valueOf(seconds)));
+            }
+            return;
+        }
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
+        }
+        Bukkit.broadcast(plugin.i18n.tr("clock.seconds_left_red", String.valueOf(seconds)));
+    }
+
+    /** PVP: game shortener. */
+    private void applyGameShortener() {
+        if (ticksLeft <= plugin.getConfig().getInt("game_shortener.decrease_to")) {
+            return;
+        }
+        if (getAliveCount() > plugin.getConfig().getInt("game_shortener.players_left")) {
+            return;
+        }
+        Bukkit.broadcast(Component.text(org.bukkit.ChatColor.translateAlternateColorCodes('&',
+                plugin.getConfig().getString("game_shortener.message", ""))));
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            player.playSound(player.getLocation(), Sound.ENTITY_WITHER_SPAWN, 1.0F, 1.0F);
+        }
+        ticksLeft = plugin.getConfig().getInt("game_shortener.decrease_to");
+    }
+
+    // ------------------------------------------------------------- phase starts
+
+    /** Starts a match from WAITING or COUNTDOWN, or from the admin command. Returns false if one is running. */
+    public boolean startMatch() {
+        if (currentPhase.isRunning()) {
+            return false;
+        }
+        List<Player> starters = new ArrayList<>(Bukkit.getOnlinePlayers());
+        if (starters.isEmpty()) {
+            return false;
+        }
+        matchId++;
+        try {
+            matchWorldManager.create(matchId);
+        } catch (RuntimeException e) {
+            plugin.getLogger().severe("Could not create the match worlds: " + e.getMessage());
+            currentPhase = GamePhase.WAITING;
+            return false;
+        }
+
+        participants.clear();
+        eliminated.clear();
+        for (Player player : starters) {
+            participants.add(player.getUniqueId());
+        }
+        activeModifies.clear();
+        activeModifies.addAll(plugin.modifyManager.draw());
+        matchElapsedTicks = 0;
+        winnerName = null;
+
+        currentPhase = GamePhase.STARTING;
+        ticksLeft = plugin.getConfig().getInt("pre_game_time", 900);
+        phaseDuration = ticksLeft;
+
+        plugin.craftLimiter.clearCrafts();
+        plugin.ratingManager.clearHandicaps();
+        plugin.deathmatchBlockDespawn.reset();
+        plugin.lootChests.clearAll();
+        plugin.statsManager.beginMatch(matchId, participants, activeModifies.stream().map(Modify::id).toList());
+        plugin.modifyManager.applyMatchStart(this);
+
+        Bukkit.broadcast(plugin.i18n.tr("modify.draw", plugin.modifyManager.describe(activeModifies)));
         PreGameManager.startPreGame(this);
+        return true;
+    }
+
+    public void beginGracePeriod() {
+        currentPhase = GamePhase.GRACE_PERIOD;
+        ticksLeft = plugin.getConfig().getInt("grace_period_time", 18000);
+        phaseDuration = ticksLeft;
+        GracePeriod.start(this);
+    }
+
+    private void beginPvp() {
+        currentPhase = GamePhase.PVP;
+        ticksLeft = plugin.getConfig().getInt("pvp_time", 30000);
+        phaseDuration = ticksLeft;
+        PVPPeriod.start(this);
+    }
+
+    private void beginDeathmatch() {
+        currentPhase = GamePhase.DEATHMATCH;
+        ticksLeft = plugin.getConfig().getInt("deathmatch_time", 18000);
+        phaseDuration = ticksLeft;
+        DeathmatchPeriod.start(this);
+    }
+
+    /** Admin stop. Skips to the ending phase without a winner. */
+    public void stop() {
+        if (currentPhase.isRunning() && currentPhase != GamePhase.ENDING) {
+            enterEnding(null);
+        }
+    }
+
+    public void enterEnding(UUID winner) {
+        if (currentPhase == GamePhase.ENDING || !currentPhase.isRunning()) {
+            return;
+        }
+        currentPhase = GamePhase.ENDING;
+        ticksLeft = plugin.getConfig().getInt("ending_time", 300);
+        phaseDuration = ticksLeft;
+        winnerName = winner == null ? null : nameOf(winner);
+
+        if (winner != null) {
+            Player winnerPlayer = Bukkit.getPlayer(winner);
+            if (winnerPlayer != null) {
+                winnerPlayer.showTitle(Title.title(plugin.i18n.tr("game.you_won"), Component.empty(),
+                        Title.Times.times(Duration.ZERO, Duration.ofSeconds(4), Duration.ofSeconds(1))));
+                winnerPlayer.playSound(winnerPlayer.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
+                Bukkit.broadcast(plugin.i18n.tr("game.winner", winnerPlayer.getName()));
+            } else {
+                Bukkit.broadcast(plugin.i18n.tr("game.winner", winnerName));
+            }
+        } else {
+            Bukkit.broadcast(plugin.i18n.tr("game.no_winner"));
+        }
+
+        Map<UUID, Double> deltas = new java.util.HashMap<>();
+        if (winner != null && isActive(Modify.DYNAMIC_BALANCE) && ratedPlayers != null) {
+            deltas = settleRatings(winner);
+        }
+        plugin.statsManager.endMatch(winner, deltas);
+        startFireworks();
+    }
+
+    private Map<UUID, Double> settleRatings(UUID winnerUuid) {
+        List<Player> rated = new ArrayList<>();
+        for (Player player : ratedPlayers) {
+            if (player.isOnline() && !isEliminated(player.getUniqueId())) {
+                rated.add(player);
+            }
+        }
+        Player winner = Bukkit.getPlayer(winnerUuid);
+        if (winner == null || !rated.contains(winner)) {
+            return Map.of();
+        }
+        Map<Player, Double> result = plugin.ratingManager.processGame(winner, rated.toArray(new Player[0]));
+        Map<UUID, Double> deltas = new java.util.HashMap<>();
+        for (Map.Entry<Player, Double> entry : result.entrySet()) {
+            double delta = entry.getValue();
+            double newRating = plugin.ratingManager.getDisplayedRating(entry.getKey().getUniqueId());
+            deltas.put(entry.getKey().getUniqueId(), delta);
+            Bukkit.broadcast(plugin.i18n.tr("rating.update",
+                    entry.getKey().getName(),
+                    String.format("%.0f", newRating),
+                    String.format("%s%.0f", delta >= 0 ? "+" : "", delta)));
+        }
+        return deltas;
+    }
+
+    private void startFireworks() {
+        new BukkitRunnable() {
+            int runs = 0;
+
+            public void run() {
+                if (currentPhase != GamePhase.ENDING || runs++ >= 15) {
+                    cancel();
+                    return;
+                }
+                World world = getOverworld();
+                if (world == null) {
+                    cancel();
+                    return;
+                }
+                for (Player player : world.getPlayers()) {
+                    Location location = player.getLocation().add(
+                            (Math.random() - 0.5) * 6, 2 + Math.random() * 2, (Math.random() - 0.5) * 6);
+                    Firework firework = world.spawn(location, Firework.class);
+                    FireworkMeta meta = firework.getFireworkMeta();
+                    meta.setPower(1);
+                    meta.addEffect(org.bukkit.FireworkEffect.builder()
+                            .withColor(org.bukkit.Color.fromRGB((int) (Math.random() * 0xFFFFFF)))
+                            .with(org.bukkit.FireworkEffect.Type.BALL)
+                            .withTrail()
+                            .build());
+                    firework.setFireworkMeta(meta);
+                }
+            }
+        }.runTaskTimer(plugin, 0L, 20L);
+    }
+
+    /** Teleports everyone back and removes the match worlds. */
+    public void returnToLobby() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            plugin.modifyManager.clearPlayer(player);
+            lobbyManager.sendToLobby(player);
+            player.sendMessage(plugin.i18n.tr("lobby.welcome"));
+        }
+        plugin.lootChests.clearAll();
+        offlineBodies.clearAll();
+        matchWorldManager.delete();
+        plugin.modifyManager.clearMatch();
+
+        participants.clear();
+        eliminated.clear();
+        activeModifies.clear();
+        ratedPlayers = null;
+        winnerName = null;
+        currentPhase = GamePhase.WAITING;
+        ticksLeft = -1;
+        phaseDuration = 0;
+        matchElapsedTicks = 0;
+        queueManager.reset();
+    }
+
+    public void enterCountdown(int seconds) {
+        currentPhase = GamePhase.COUNTDOWN;
+        ticksLeft = Math.max(1, seconds * 20);
+        phaseDuration = ticksLeft;
+    }
+
+    public void cancelCountdown() {
+        currentPhase = GamePhase.WAITING;
+        ticksLeft = -1;
+        phaseDuration = 0;
+    }
+
+    public void setCountdownSeconds(int seconds) {
+        if (currentPhase == GamePhase.COUNTDOWN) {
+            ticksLeft = Math.max(1, seconds * 20);
+        }
+    }
+
+    /** Admin /uhcstart. Ignores the queue minimum and the countdown. */
+    public boolean forceStart() {
+        if (currentPhase.isRunning()) {
+            return false;
+        }
+        return startMatch();
+    }
+
+    // ---------------------------------------------------------------- winner
+
+    private void checkWinner() {
+        if (!plugin.getConfig().getBoolean("winner_check", true)) {
+            return;
+        }
+        if (participants.size() < 2) {
+            return;
+        }
+        int alive = getAliveCount();
+        if (alive > 1) {
+            return;
+        }
+        enterEnding(alive == 1 ? firstAlive() : null);
+    }
+
+    public void checkWinnerNow() {
+        checkWinner();
+    }
+
+    private UUID firstAlive() {
+        for (UUID uuid : participants) {
+            if (!eliminated.contains(uuid)) {
+                return uuid;
+            }
+        }
+        return null;
+    }
+
+    public int getAliveCount() {
+        return Math.max(0, participants.size() - eliminated.size());
+    }
+
+    public List<Player> getAlivePlayers() {
+        List<Player> result = new ArrayList<>();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (isParticipant(player.getUniqueId()) && !isEliminated(player.getUniqueId())) {
+                result.add(player);
+            }
+        }
+        return result;
+    }
+
+    public boolean isActive(Modify modify) {
+        return activeModifies.contains(modify);
+    }
+
+    public Set<Modify> getActiveModifies() {
+        return Collections.unmodifiableSet(activeModifies);
+    }
+
+    public boolean isParticipant(UUID uuid) {
+        return participants.contains(uuid);
+    }
+
+    public boolean isEliminated(UUID uuid) {
+        return eliminated.contains(uuid);
+    }
+
+    public Set<UUID> getParticipants() {
+        return Collections.unmodifiableSet(participants);
+    }
+
+    public int getMatchElapsedTicks() {
+        return matchElapsedTicks;
+    }
+
+    public String getWinnerName() {
+        return winnerName;
+    }
+
+    /** Marks a participant as out of the match. Eliminated players watch as spectators. */
+    public void eliminate(UUID uuid) {
+        eliminated.add(uuid);
+        Player player = Bukkit.getPlayer(uuid);
+        if (player != null && player.isOnline()) {
+            player.setGameMode(GameMode.SPECTATOR);
+            lobbyManager.giveReturnItem(player);
+        }
+    }
+
+    /** Puts a reconnecting participant back into the match. */
+    public void handleRejoin(Player player) {
+        UUID uuid = player.getUniqueId();
+        if (currentPhase == GamePhase.STARTING) {
+            player.setGameMode(GameMode.SURVIVAL);
+            player.teleport(preGameLocation());
+            return;
+        }
+        if (isEliminated(uuid) || !offlineBodies.restore(player)) {
+            // The body died or expired: the loot is gone, so the saved inventory must not come back.
+            player.getInventory().clear();
+            player.setGameMode(GameMode.SPECTATOR);
+            lobbyManager.giveReturnItem(player);
+            return;
+        }
+        plugin.modifyManager.applyPlayerStart(this, player);
+        player.sendMessage(plugin.i18n.tr("join.reconnect"));
+    }
+
+    public Location preGameLocation() {
+        World world = getOverworld();
+        return world == null ? null : new Location(world, 2000.0, 320.0, 2000.0);
+    }
+
+    private String nameOf(UUID uuid) {
+        String name = Bukkit.getOfflinePlayer(uuid).getName();
+        return name == null ? uuid.toString() : name;
+    }
+
+    // -------------------------------------------------------------- bossbar
+
+    private void updateBossBar() {
+        bossBar.name(bossBarTitle());
+        switch (currentPhase) {
+            case WAITING, COUNTDOWN -> bossBar.progress(Math.min(1.0F,
+                    (float) queueManager.queueSize() / Math.max(1, queueManager.maxPlayers())));
+            case STARTING, GRACE_PERIOD, PVP, DEATHMATCH, ENDING -> {
+                float progress = phaseDuration <= 0 ? 0.0F : Math.max(0.0F, Math.min(1.0F, (float) ticksLeft / phaseDuration));
+                bossBar.progress(progress);
+            }
+        }
+        bossBar.color(switch (currentPhase) {
+            case WAITING -> BossBar.Color.WHITE;
+            case COUNTDOWN -> BossBar.Color.BLUE;
+            case STARTING -> BossBar.Color.YELLOW;
+            case GRACE_PERIOD -> BossBar.Color.GREEN;
+            case PVP -> BossBar.Color.RED;
+            case DEATHMATCH -> BossBar.Color.PURPLE;
+            case ENDING -> BossBar.Color.YELLOW;
+        });
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            bossBar.addViewer(player);
+        }
+    }
+
+    private Component bossBarTitle() {
+        if (currentPhase == GamePhase.WAITING) {
+            return plugin.i18n.tr("bossbar.waiting",
+                    queueManager.queueSize(), queueManager.maxPlayers());
+        }
+        if (currentPhase == GamePhase.COUNTDOWN) {
+            return plugin.i18n.tr("bossbar.countdown",
+                    ChatTimes.format(Math.max(0, ticksLeft / 20)),
+                    queueManager.queueSize(), queueManager.maxPlayers());
+        }
+        String key = switch (currentPhase) {
+            case STARTING -> "bossbar.starting";
+            case GRACE_PERIOD -> "bossbar.grace";
+            case PVP -> "bossbar.pvp";
+            case DEATHMATCH -> "bossbar.deathmatch";
+            case ENDING -> "bossbar.ending";
+            default -> "bossbar.none";
+        };
+        return plugin.i18n.tr(key).append(Component.space()).append(Component.text(getMessageLine2()));
     }
 
     public String getMessageLine1() {
-        switch (currentPhase) {
-            case INACTIVE -> {
-                return "§7No running game";
-            }
-            case PRE_GAME -> {
-                return "§fGame Starts in";
-            }
-            case GRACE_PERIOD -> {
-                return "§fPVP Enables in";
-            }
-            case PVP -> {
-                return "§fDeathmatch in";
-            }
-            case DEATHMATCH -> {
-                return "§fGame End in";
-            }
-        }
-        return "§cInactive";
+        return switch (currentPhase) {
+            case WAITING -> plugin.i18n.trPlain("bossbar.waiting", queueManager.queueSize(), queueManager.maxPlayers());
+            case COUNTDOWN -> plugin.i18n.trPlain("bossbar.countdown",
+                    ChatTimes.format(Math.max(0, ticksLeft / 20)), queueManager.queueSize(), queueManager.maxPlayers());
+            case STARTING -> plugin.i18n.trPlain("bossbar.starting");
+            case GRACE_PERIOD -> plugin.i18n.trPlain("bossbar.grace");
+            case PVP -> plugin.i18n.trPlain("bossbar.pvp");
+            case DEATHMATCH -> plugin.i18n.trPlain("bossbar.deathmatch");
+            case ENDING -> plugin.i18n.trPlain("bossbar.ending");
+        };
     }
 
     public String getMessageLine2() {
-        if (currentPhase == GamePhase.INACTIVE) {
-            return "§7-----";
+        if (currentPhase == GamePhase.WAITING || ticksLeft < 0) {
+            return plugin.i18n.trPlain("bossbar.none");
         }
-        int seconds = (ticksLeft+19) / 20; // rounds up
+        int seconds = (ticksLeft + 19) / 20;
         if (seconds <= 60) {
-            // flashes red and green when below 30 seconds
-            return String.format("§%s%d seconds", (seconds >= 30 || seconds % 2 == 0) ? "a" : "c", seconds);
+            return plugin.i18n.trPlain("bossbar.seconds", seconds);
         }
-        return String.format("§a%d minutes", (seconds+30) / 60);
+        return plugin.i18n.trPlain("bossbar.minutes", (seconds + 30) / 60);
     }
 
     public void extend(int seconds) {
         ticksLeft += seconds * 20;
     }
-
 }

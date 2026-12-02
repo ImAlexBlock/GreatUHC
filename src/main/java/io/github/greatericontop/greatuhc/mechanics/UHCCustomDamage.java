@@ -18,6 +18,7 @@ package io.github.greatericontop.greatuhc.mechanics;
  */
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
+import io.github.greatericontop.greatuhc.modify.Modify;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Creeper;
@@ -54,9 +55,13 @@ public class UHCCustomDamage implements Listener {
         }
     }
 
+    private boolean survivalismActive() {
+        return plugin.gameManager.isActive(Modify.FOCUS_FIGHT);
+    }
+
     @EventHandler(priority = EventPriority.HIGH) // runs last
     public void onDamageSurvivalism(EntityDamageEvent event) {
-        if (!plugin.uhcSurvivalism)  return;
+        if (!survivalismActive())  return;
         if (!(event.getEntity() instanceof Player player))  return;
         if (event.isCancelled())  return;
         DamageCause cause = event.getCause();
@@ -90,7 +95,7 @@ public class UHCCustomDamage implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST) // runs last
     public void onDamageByEntitySurvivalism(EntityDamageByEntityEvent event) {
-        if (!plugin.uhcSurvivalism)  return;
+        if (!survivalismActive())  return;
         if (!(event.getEntity() instanceof Player player))  return;
         if (event.isCancelled())  return;
         Entity damagingEntity = event.getDamager();
@@ -173,6 +178,46 @@ public class UHCCustomDamage implements Listener {
             double adjustedBonusDamage = bonusDamage * player.getCooledAttackStrength(0.0F);
             event.setDamage(event.getDamage() + adjustedBonusDamage);
             plugin.debugMsg(player, "sharpness buff +%.2f, new damage §f%.2f", adjustedBonusDamage, event.getDamage());
+        }
+    }
+
+
+    /** Match statistics: damage dealt and taken, per participant. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDamageStats(EntityDamageEvent event) {
+        if (!plugin.gameManager.getCurrentPhase().isMatch()) {
+            return;
+        }
+        if (event.getEntity() instanceof Player victim && plugin.gameManager.isParticipant(victim.getUniqueId())) {
+            plugin.statsManager.addDamageTaken(victim.getUniqueId(), event.getFinalDamage());
+        }
+        if (event instanceof EntityDamageByEntityEvent byEntity) {
+            Player attacker = resolveAttacker(byEntity.getDamager());
+            if (attacker != null && plugin.gameManager.isParticipant(attacker.getUniqueId())) {
+                plugin.statsManager.addDamageDealt(attacker.getUniqueId(), event.getFinalDamage());
+            }
+        }
+    }
+
+    private Player resolveAttacker(Entity damager) {
+        if (damager instanceof Player player) {
+            return player;
+        }
+        if (damager instanceof Projectile projectile && projectile.getShooter() instanceof Player shooter) {
+            return shooter;
+        }
+        return null;
+    }
+
+    /** Match statistics: mob kills. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMobKill(org.bukkit.event.entity.EntityDeathEvent event) {
+        if (event.getEntity() instanceof Player) {
+            return;
+        }
+        Player killer = event.getEntity().getKiller();
+        if (killer != null && plugin.gameManager.isParticipant(killer.getUniqueId())) {
+            plugin.statsManager.recordMobKill(killer.getUniqueId());
         }
     }
 

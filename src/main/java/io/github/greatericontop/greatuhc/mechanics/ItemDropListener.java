@@ -18,6 +18,7 @@ package io.github.greatericontop.greatuhc.mechanics;
  */
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
+import io.github.greatericontop.greatuhc.modify.Modify;
 import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -45,9 +46,27 @@ public class ItemDropListener implements Listener {
         return min + random.nextInt(max - min + 1);
     }
 
+    private boolean active(Modify modify) {
+        return plugin.gameManager.isActive(modify);
+    }
+
+    private int oreMultiplier() {
+        return active(Modify.TRIPLE_ORE) ? 3 : 1;
+    }
+
+    private boolean isOre(Material material) {
+        String name = material.name();
+        return name.endsWith("_ORE") || name.equals("ANCIENT_DEBRIS") || name.equals("NETHER_QUARTZ_ORE");
+    }
+
     @EventHandler()
     public void onBlockBreak(BlockBreakEvent event) {
         Material typeBroken = event.getBlock().getType();
+        Player player = event.getPlayer();
+
+        if (isOre(typeBroken) && plugin.gameManager.isParticipant(player.getUniqueId())) {
+            plugin.statsManager.recordOre(player.getUniqueId());
+        }
 
         if (typeBroken == Material.COAL_ORE || typeBroken == Material.DEEPSLATE_COAL_ORE
                 || typeBroken == Material.COPPER_ORE || typeBroken == Material.DEEPSLATE_COPPER_ORE
@@ -61,7 +80,7 @@ public class ItemDropListener implements Listener {
                 || typeBroken == Material.GRAVEL
                 || typeBroken == Material.OBSIDIAN
         ) {
-            event.getPlayer().addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 700, 0));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 700, 0));
         }
 
         if (typeBroken == Material.OBSIDIAN) {
@@ -75,36 +94,55 @@ public class ItemDropListener implements Listener {
             }
         }
 
+        // Copper is the only metal that is not smelted by the base rules.
+        if (active(Modify.HOT_HANDS)
+                && (typeBroken == Material.COPPER_ORE || typeBroken == Material.DEEPSLATE_COPPER_ORE)) {
+            event.setDropItems(false);
+            event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5),
+                    new ItemStack(Material.COPPER_INGOT, oreMultiplier()));
+            event.setExpToDrop(randint(1, 3));
+        }
         if (typeBroken == Material.IRON_ORE || typeBroken == Material.DEEPSLATE_IRON_ORE) {
             event.setDropItems(false);
             int amount = Math.random() < 0.15 ? 2 : 1;
             amount += (plugin.uhcMiningModifier && Math.random() < 0.4) ? 1 : 0;
-            event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5), new ItemStack(Material.IRON_INGOT, amount));
+            event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5),
+                    new ItemStack(Material.IRON_INGOT, amount * oreMultiplier()));
             event.setExpToDrop(randint(1, 2));
         }
         if (typeBroken == Material.GOLD_ORE || typeBroken == Material.DEEPSLATE_GOLD_ORE) {
             event.setDropItems(false);
             int amount = Math.random() < 0.05 ? 2 : 1;
             amount += (plugin.uhcMiningModifier && Math.random() < 0.3) ? 1 : 0;
-            event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5), new ItemStack(Material.GOLD_INGOT, amount));
+            event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5),
+                    new ItemStack(Material.GOLD_INGOT, amount * oreMultiplier()));
             event.setExpToDrop(randint(1, 3));
         }
         if (typeBroken == Material.DIAMOND_ORE || typeBroken == Material.DEEPSLATE_DIAMOND_ORE) {
+            int extra = oreMultiplier() - 1;
             if (plugin.uhcMiningModifier && Math.random() < 0.4) {
-                event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5), new ItemStack(Material.DIAMOND, 1));
+                extra++;
+            }
+            if (extra > 0) {
+                event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5),
+                        new ItemStack(Material.DIAMOND, extra));
             }
         }
         if (typeBroken == Material.NETHER_GOLD_ORE) {
             event.setDropItems(false);
             if (Math.random() < 0.8) {
-                event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5), new ItemStack(Material.GOLD_NUGGET, 1));
+                event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5),
+                        new ItemStack(Material.GOLD_NUGGET, 1 + (oreMultiplier() - 1) * 3));
             }
             event.setExpToDrop(randint(0, 1));
         }
 
-        if (plugin.uhcAllDropStone && (typeBroken == Material.ANDESITE || typeBroken == Material.DIORITE || typeBroken == Material.GRANITE)) {
+        // natural_talent: stone variants always drop their cobblestone form
+        Material replacement = naturalTalentDrop(typeBroken);
+        if (replacement != null) {
             event.setDropItems(false);
-            event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5), new ItemStack(Material.COBBLESTONE, 1));
+            event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5),
+                    new ItemStack(replacement, 1));
         }
 
         if (typeBroken == Material.OAK_LEAVES || typeBroken == Material.DARK_OAK_LEAVES) {
@@ -123,6 +161,18 @@ public class ItemDropListener implements Listener {
                 event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5), new ItemStack(Material.APPLE, 1));
             }
         }
+    }
+
+    private Material naturalTalentDrop(Material broken) {
+        if (!active(Modify.NATURAL_TALENT)) {
+            return null;
+        }
+        return switch (broken) {
+            case ANDESITE, DIORITE, GRANITE, TUFF -> Material.COBBLESTONE;
+            case DEEPSLATE, TUFF_BRICKS, POLISHED_TUFF, CHISELED_TUFF -> Material.COBBLED_DEEPSLATE;
+            case CALCITE, DRIPSTONE_BLOCK -> Material.COBBLESTONE;
+            default -> null;
+        };
     }
 
     @EventHandler()
@@ -147,6 +197,28 @@ public class ItemDropListener implements Listener {
                 event.getDrops().add(new ItemStack(Material.ENDER_PEARL, 1));
             }
         }
+        // hot_hands: animals drop cooked meat
+        if (active(Modify.HOT_HANDS)) {
+            for (int i = 0; i < event.getDrops().size(); i++) {
+                Material smelted = smeltedMeat(event.getDrops().get(i).getType());
+                if (smelted != null) {
+                    event.getDrops().get(i).setType(smelted);
+                }
+            }
+        }
+    }
+
+    private Material smeltedMeat(Material raw) {
+        return switch (raw) {
+            case BEEF -> Material.COOKED_BEEF;
+            case PORKCHOP -> Material.COOKED_PORKCHOP;
+            case CHICKEN -> Material.COOKED_CHICKEN;
+            case MUTTON -> Material.COOKED_MUTTON;
+            case RABBIT -> Material.COOKED_RABBIT;
+            case SALMON -> Material.COOKED_SALMON;
+            case COD -> Material.COOKED_COD;
+            default -> null;
+        };
     }
 
     @EventHandler()

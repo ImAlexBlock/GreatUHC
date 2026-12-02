@@ -17,7 +17,7 @@ package io.github.greatericontop.greatuhc.customitems;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import net.kyori.adventure.text.Component;
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -35,14 +35,15 @@ import java.util.List;
 import java.util.Map;
 
 public class CraftNotifications implements Listener {
-    private static final String HOVER_MSG = """
-            §eThis is a custom craft in UHC.
-            §7Open a crafting table to make this item.
-            You can find the recipe using the knowledge
-            book (in green, on the left).""";
 
     private final List<ShapedRecipe> shapedRecipes;
     private final List<ShapelessRecipe> shapelessRecipes;
+
+    private GreatUHCMain plugin;
+
+    public void setPlugin(GreatUHCMain plugin) {
+        this.plugin = plugin;
+    }
 
     public CraftNotifications() {
         shapedRecipes = new ArrayList<>();
@@ -130,20 +131,20 @@ public class CraftNotifications implements Listener {
         Map<Material, Integer> invMap = generateInventoryMap(inventory);
         for (ShapedRecipe recipe : shapedRecipes) {
             if (shouldCraft(invMap, recipe, materialPickedUp, amountPickedUp)) {
-                player.sendMessage(Component.text("§2[info] §7You have the ingredients to craft ")
+                player.sendMessage(plugin.i18n.tr("craft.notify.craftable")
                         .append(recipe.getResult().displayName())
-                        .append(Component.text("§7."))
-                );
-                player.sendMessage(Component.text("      §8(Hover for more)").hoverEvent(Component.text(HOVER_MSG)));
+                        .append(plugin.i18n.tr("craft.notify.period")));
+                player.sendMessage(plugin.i18n.tr("craft.notify.hover_hint")
+                        .hoverEvent(plugin.i18n.tr("craft.notify.hover")));
             }
         }
         for (ShapelessRecipe recipe : shapelessRecipes) {
             if (shouldCraft(invMap, recipe, materialPickedUp, amountPickedUp)) {
-                player.sendMessage(Component.text("§2[info] §7You have the ingredients to craft ")
+                player.sendMessage(plugin.i18n.tr("craft.notify.craftable")
                         .append(recipe.getResult().displayName())
-                        .append(Component.text("§7."))
-                );
-                player.sendMessage(Component.text("      §8(Hover for more)").hoverEvent(Component.text(HOVER_MSG)));
+                        .append(plugin.i18n.tr("craft.notify.period")));
+                player.sendMessage(plugin.i18n.tr("craft.notify.hover_hint")
+                        .hoverEvent(plugin.i18n.tr("craft.notify.hover")));
             }
         }
     }

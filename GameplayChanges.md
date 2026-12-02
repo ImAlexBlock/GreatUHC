@@ -6,6 +6,37 @@ These are all the changes that GreatUHC implements explained in detail!
 
 - Fixed absorption effect not working if you already have a stronger effect that ran out
 
+### Match flow
+
+- The lobby queue starts a match automatically; `/uhcstart` starts one at any time
+- Every match runs in its own overworld and nether, deleted afterwards
+- Players who disconnect leave a zombie body with their gear; reconnecting restores them
+- Deaths create a loot chest with a countdown instead of scattered items; the chest is destroyed when the countdown ends
+- Eliminated players and bypass holders watch as spectators and keep a "return to lobby" item
+
+### Modifies
+
+Each match shows its modifies at the start. `modes.random` draws every entry independently:
+
+- Hot Hands: ores and animals give smelted drops
+- Better Tools: crafted tools get Efficiency III and Unbreaking I
+- Loot Chest: deaths create a timed loot chest
+- Natural Talent: stone variants drop cobblestone
+- Dynamic Balance: rating based damage multipliers, and rated games
+- Focus Fight: less damage from non-PvP sources
+- Humid: players never catch fire, but lava and fire blocks still hurt
+- Shallows: fishing rods cannot be crafted
+- Lumberjack: breaking one log breaks the whole tree
+- Triple Ore: ores drop three times as much
+- Golden Leaves: any leaf can drop a golden apple
+- No Fall Damage: fall damage is cancelled
+- No Shield: shields cannot be crafted
+- Ancient Combat: attack speed is fixed for everyone
+- Silence Fix: nametags hidden, time frozen at midnight
+- Crazy Enchant: everyone has a huge level and free lapis
+- No Bow: bows cannot be crafted
+- Unbreakable: every crafted item is unbreakable
+
 ### PvP
 
 - Players drop heads on death, which can be eaten

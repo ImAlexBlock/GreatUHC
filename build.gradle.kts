@@ -16,6 +16,12 @@ repositories {
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
     compileOnly("me.clip:placeholderapi:2.11.6")
+
+    // Runtime libraries, downloaded by Paper at startup (see plugin.yml `libraries`).
+    compileOnly("com.zaxxer:HikariCP:6.3.3")
+    compileOnly("org.xerial:sqlite-jdbc:3.54.1.0")
+    compileOnly("com.mysql:mysql-connector-j:9.7.0")
+    compileOnly("org.postgresql:postgresql:42.7.15")
 }
 
 java {

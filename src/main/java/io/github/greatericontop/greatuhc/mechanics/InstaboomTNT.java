@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.mechanics;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.game.GamePhase;
 import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.game.GameManager;
 import org.bukkit.Material;
@@ -34,7 +35,7 @@ public class InstaboomTNT implements Listener {
 
     @EventHandler()
     public void onBlockPlace(BlockPlaceEvent event) {
-        if (plugin.gameManager.getCurrentPhase() != GameManager.GamePhase.DEATHMATCH)  return;
+        if (plugin.gameManager.getCurrentPhase() != GamePhase.DEATHMATCH)  return;
         if (event.getBlockPlaced().getType() != Material.TNT)  return;
         Player player = event.getPlayer();
 //        event.setCancelled(true);

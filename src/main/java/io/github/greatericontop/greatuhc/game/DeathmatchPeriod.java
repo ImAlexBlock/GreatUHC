@@ -19,7 +19,6 @@ package io.github.greatericontop.greatuhc.game;
 
 import io.github.greatericontop.greatuhc.util.GameUtils;
 import io.github.greatericontop.greatuhc.util.OpenSimplex2;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
 import org.bukkit.Location;
@@ -61,14 +60,7 @@ public class DeathmatchPeriod {
         Random random = new Random();
         FileConfiguration config = gameManager.getPlugin().getConfig();
 
-        Bukkit.broadcast(Component.text("§9------------------------------"));
-        Bukkit.broadcast(Component.text(""));
-        Bukkit.broadcast(Component.text("§bDeathmatch has started!"));
-        Bukkit.broadcast(Component.text("§eFight to the death!"));
-        Bukkit.broadcast(Component.text("§7The game will end in 15 minutes."));
-        Bukkit.broadcast(Component.text("§7You'll be able to move in 10 seconds."));
-        Bukkit.broadcast(Component.text(""));
-        Bukkit.broadcast(Component.text("§9------------------------------"));
+        Bukkit.broadcast(gameManager.getPlugin().i18n.tr("game.deathmatch"));
 
         // Re-enable day-night cycle
         overworld.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, true);
@@ -173,15 +165,16 @@ public class DeathmatchPeriod {
 
         // Player initialization & spreading
         double SPREAD_RADIUS = config.getDouble("deathmatch_spread_radius");
-        if (Bukkit.getOnlinePlayers().size() > 32) {
-            Bukkit.broadcastMessage("§cToo many players! Falling back to normal spread algorithm.");
-            String spreadCommand = String.format("spreadplayers %d %d %s %s false @a",
+        java.util.List<Player> alive = gameManager.getAlivePlayers();
+        if (alive.size() > 32) {
+            Bukkit.broadcast(gameManager.getPlugin().i18n.tr("game.spread_fallback"));
+            String spreadCommand = String.format("spreadplayers %d %d %s %s false @a[gamemode=!spectator]",
                     XZ_OFFSET, XZ_OFFSET, 8, (int) SPREAD_RADIUS);
             Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), spreadCommand);
         } else {
             int[] positions = GameUtils.shufflePositions(random);
             int i = 0;
-            for (Player player : Bukkit.getOnlinePlayers()) {
+            for (Player player : alive) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 200, 4));
 
                 int x = (int) Math.round(SPREAD_RADIUS * Math.cos(positions[i]*ANGLE_CONVERSION));

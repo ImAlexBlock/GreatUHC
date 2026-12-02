@@ -17,6 +17,8 @@ package io.github.greatericontop.greatuhc;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.game.GamePhase;
+import io.github.greatericontop.greatuhc.modify.Modify;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
@@ -39,161 +41,211 @@ public class GreatUHCCommand implements CommandExecutor, TabCompleter {
         this.plugin = plugin;
     }
 
-    private Component generateMsg(String modName, boolean state, String command) {
-        return Component
-                .text(String.format("§e%s§7: §f[%s§f]  ", modName, state ? "§2ON" : "§4OFF"))
-                .append(Component.text("§7[toggle]")
-                        .clickEvent(ClickEvent.runCommand(String.format("/greatuhc %s", command)))
-                        .hoverEvent(Component.text("§7Click to toggle this modifier."))
-                );
+    private Component toggleLine(String nameKey, boolean state, String command) {
+        String stateText = plugin.i18n.trPlain(state ? "command.on" : "command.off");
+        return plugin.i18n.tr("command.toggle", plugin.i18n.trPlain(nameKey), stateText)
+                .clickEvent(ClickEvent.runCommand(String.format("/greatuhc %s", command)))
+                .hoverEvent(plugin.i18n.tr("command.toggle_hover"));
+    }
+
+    private Component button(String key, ClickEvent event) {
+        return plugin.i18n.tr(key).clickEvent(event);
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage("§9--------------------------------------------------");
-            sender.sendMessage("§3GreatUHC by greateric");
-            sender.sendMessage("");
-            sender.sendMessage(generateMsg("Double Heads", plugin.uhcDoubleHeads, "double-heads"));
-            sender.sendMessage(generateMsg("Powerful Heads", plugin.uhcPowerfulHeads, "powerful-heads"));
-            sender.sendMessage(generateMsg("Survivalism", plugin.uhcSurvivalism, "survivalism"));
-            sender.sendMessage(generateMsg("Mining Modifier", plugin.uhcMiningModifier, "mining-modifier"));
-            sender.sendMessage(generateMsg("Starting Heads", plugin.uhcStartingHeads, "starting-heads"));
-            sender.sendMessage(generateMsg("Random Ultimate", plugin.uhcRandomUltimate, "random-ultimate"));
-            sender.sendMessage("");
-            sender.sendMessage(generateMsg("All Drop Stone", plugin.uhcAllDropStone, "drop-stone"));
-            sender.sendMessage(generateMsg("Fast Reflexes", plugin.uhcFastReflexes, "fast-reflexes"));
-            sender.sendMessage(generateMsg("Fate Kit", plugin.uhcFateKit, "fate-kit"));
-            sender.sendMessage(generateMsg("Enhanced Kits", plugin.uhcEnhancedKits, "enhanced-kits"));
-            sender.sendMessage(generateMsg("Rated", plugin.uhcRated, "rated"));
-            sender.sendMessage("");
-            sender.sendMessage(generateMsg("Debug Mode", plugin.debugMode, "debug-mode"));
-            sender.sendMessage("");
-            sender.sendMessage(Component.text("§b[Clear Crafts]").clickEvent(ClickEvent.runCommand("/greatuhc crafts")));
-            sender.sendMessage(Component.text("§b[Reload Config]").clickEvent(ClickEvent.runCommand("/greatuhc reload")));
-            sender.sendMessage(Component.text("§b[Extend Clock]").clickEvent(ClickEvent.suggestCommand("/greatuhc extend-clock ")));
-            sender.sendMessage("");
-            sender.sendMessage("§9--------------------------------------------------");
+            sender.sendMessage(plugin.i18n.tr("command.panel_header"));
+            sender.sendMessage(plugin.i18n.tr("command.panel_state",
+                    plugin.gameManager.getCurrentPhase().name(),
+                    String.valueOf(plugin.gameManager.getAliveCount()),
+                    String.valueOf(plugin.gameManager.getQueueManager().queueSize())));
+            sender.sendMessage(plugin.i18n.tr("command.panel_modifies",
+                    plugin.gameManager.getActiveModifies().isEmpty()
+                            ? plugin.i18n.trPlain("command.none")
+                            : plugin.modifyManager.describe(plugin.gameManager.getActiveModifies())));
+            sender.sendMessage(Component.empty());
+            sender.sendMessage(toggleLine("command.name.double_heads", plugin.uhcDoubleHeads, "double-heads"));
+            sender.sendMessage(toggleLine("command.name.powerful_heads", plugin.uhcPowerfulHeads, "powerful-heads"));
+            sender.sendMessage(toggleLine("command.name.mining_modifier", plugin.uhcMiningModifier, "mining-modifier"));
+            sender.sendMessage(toggleLine("command.name.starting_heads", plugin.uhcStartingHeads, "starting-heads"));
+            sender.sendMessage(toggleLine("command.name.random_ultimate", plugin.uhcRandomUltimate, "random-ultimate"));
+            sender.sendMessage(Component.empty());
+            sender.sendMessage(toggleLine("command.name.fast_reflexes", plugin.uhcFastReflexes, "fast-reflexes"));
+            sender.sendMessage(toggleLine("command.name.enhanced_kits", plugin.uhcEnhancedKits, "enhanced-kits"));
+            sender.sendMessage(toggleLine("command.name.debug_mode", plugin.debugMode, "debug-mode"));
+            sender.sendMessage(Component.empty());
+            sender.sendMessage(button("command.button.crafts", ClickEvent.runCommand("/greatuhc crafts")));
+            sender.sendMessage(button("command.button.reload", ClickEvent.runCommand("/greatuhc reload")));
+            sender.sendMessage(button("command.button.extend_clock", ClickEvent.suggestCommand("/greatuhc extend-clock ")));
+            sender.sendMessage(button("command.button.queue_time", ClickEvent.suggestCommand("/greatuhc queue-time ")));
+            sender.sendMessage(button("command.button.stop", ClickEvent.runCommand("/greatuhc stop")));
+            sender.sendMessage(plugin.i18n.tr("command.panel_footer"));
             return true;
         }
-        if (args[0].equals("crafts")) {
-            plugin.craftLimiter.clearCrafts();
-            sender.sendMessage("§aCrafts cleared!");
-            return true;
-        }
-        if (args[0].equals("reload")) {
-            plugin.doReload();
-            sender.sendMessage("§aConfig reloaded!");
-            return true;
-        }
-        if (args[0].equals("extend-clock")) {
-            int seconds;
-            if (args.length == 1) {
-                seconds = 30;
-            } else {
+        switch (args[0]) {
+            case "crafts" -> {
+                plugin.craftLimiter.clearCrafts();
+                sender.sendMessage(plugin.i18n.tr("command.crafts_cleared"));
+                return true;
+            }
+            case "reload" -> {
+                plugin.doReload();
+                sender.sendMessage(plugin.i18n.tr("command.reloaded"));
+                return true;
+            }
+            case "stop" -> {
+                if (!plugin.gameManager.getCurrentPhase().isRunning()) {
+                    sender.sendMessage(plugin.i18n.tr("uhc.not_running"));
+                    return true;
+                }
+                plugin.gameManager.stop();
+                Bukkit.broadcast(plugin.i18n.tr("uhc.stopped"));
+                return true;
+            }
+            case "extend-clock" -> {
+                int seconds = 30;
+                if (args.length > 1) {
+                    try {
+                        seconds = Integer.parseInt(args[1]);
+                    } catch (NumberFormatException e) {
+                        sender.sendMessage(plugin.i18n.tr("generic.invalid_number"));
+                        return true;
+                    }
+                }
+                plugin.gameManager.extend(seconds);
+                Bukkit.broadcast(plugin.i18n.tr("uhc.clock_extended", String.valueOf(seconds)));
+                return true;
+            }
+            case "queue-time" -> {
+                int seconds;
+                if (args.length < 2) {
+                    sender.sendMessage(plugin.i18n.tr("usage.queue_time"));
+                    return true;
+                }
                 try {
                     seconds = Integer.parseInt(args[1]);
                 } catch (NumberFormatException e) {
-                    sender.sendMessage("§cInvalid number!");
+                    sender.sendMessage(plugin.i18n.tr("generic.invalid_number"));
                     return true;
                 }
+                if (plugin.gameManager.getCurrentPhase() != GamePhase.COUNTDOWN) {
+                    sender.sendMessage(plugin.i18n.tr("uhc.no_countdown"));
+                    return true;
+                }
+                plugin.gameManager.setCountdownSeconds(seconds);
+                sender.sendMessage(plugin.i18n.tr("uhc.queue_time_set", String.valueOf(seconds)));
+                return true;
             }
-            plugin.gameManager.extend(seconds);
-            Bukkit.broadcastMessage(String.format("§aThe clock was extended by %d seconds!", seconds));
-            return true;
+            case "double-heads" -> {
+                plugin.uhcDoubleHeads = !plugin.uhcDoubleHeads;
+                return toggleReport(sender, "Double Heads", plugin.uhcDoubleHeads);
+            }
+            case "powerful-heads" -> {
+                plugin.uhcPowerfulHeads = !plugin.uhcPowerfulHeads;
+                return toggleReport(sender, "Powerful Heads", plugin.uhcPowerfulHeads);
+            }
+            case "mining-modifier" -> {
+                plugin.uhcMiningModifier = !plugin.uhcMiningModifier;
+                return toggleReport(sender, "Mining Modifier", plugin.uhcMiningModifier);
+            }
+            case "starting-heads" -> {
+                plugin.uhcStartingHeads = !plugin.uhcStartingHeads;
+                return toggleReport(sender, "Starting Heads", plugin.uhcStartingHeads);
+            }
+            case "random-ultimate" -> {
+                plugin.uhcRandomUltimate = !plugin.uhcRandomUltimate;
+                return toggleReport(sender, "Random Ultimate", plugin.uhcRandomUltimate);
+            }
+            case "fast-reflexes" -> {
+                plugin.uhcFastReflexes = !plugin.uhcFastReflexes;
+                return toggleReport(sender, "Fast Reflexes", plugin.uhcFastReflexes);
+            }
+            case "enhanced-kits" -> {
+                plugin.uhcEnhancedKits = !plugin.uhcEnhancedKits;
+                return toggleReport(sender, "Enhanced Kits", plugin.uhcEnhancedKits);
+            }
+            case "debug-mode" -> {
+                plugin.debugMode = !plugin.debugMode;
+                return toggleReport(sender, "Debug Mode", plugin.debugMode);
+            }
+            case "modifies" -> {
+                if (args.length < 2) {
+                    sender.sendMessage(plugin.i18n.tr("usage.modifies"));
+                    return true;
+                }
+                Modify modify = Modify.byId(args[1]);
+                if (modify == null) {
+                    sender.sendMessage(plugin.i18n.tr("command.unknown_modify",
+                            args[1]));
+                    return true;
+                }
+                sender.sendMessage(plugin.i18n.tr("command.modify_state",
+                        plugin.i18n.trPlain(modify.translationKey()),
+                        plugin.gameManager.isActive(modify)
+                                ? plugin.i18n.trPlain("command.on") : plugin.i18n.trPlain("command.off")));
+                return true;
+            }
+            case "change-rating" -> {
+                if (args.length < 4) {
+                    sender.sendMessage(plugin.i18n.tr("usage.change_rating"));
+                    return true;
+                }
+                OfflinePlayer player = Bukkit.getOfflinePlayer(args[1]);
+                double rating;
+                double rd;
+                try {
+                    rating = Double.parseDouble(args[2]);
+                    rd = Double.parseDouble(args[3]);
+                } catch (NumberFormatException e) {
+                    sender.sendMessage(plugin.i18n.tr("generic.invalid_number"));
+                    return true;
+                }
+                plugin.ratingManager.setRating(player.getUniqueId(), rating);
+                plugin.ratingManager.setRD(player.getUniqueId(), rd);
+                sender.sendMessage(plugin.i18n.tr("command.rating_changed",
+                        String.valueOf(player.getName()),
+                        String.format("%.0f", rating),
+                        String.format("%.0f", rd)));
+                return true;
+            }
+            default -> {
+                return false;
+            }
         }
-        if (args[0].equals("double-heads")) {
-            plugin.uhcDoubleHeads = !plugin.uhcDoubleHeads;
-            sender.sendMessage(String.format("§cDouble Heads §3is now %s", plugin.uhcDoubleHeads ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("powerful-heads")) {
-            plugin.uhcPowerfulHeads = !plugin.uhcPowerfulHeads;
-            sender.sendMessage(String.format("§cPowerful Heads §3is now %s", plugin.uhcPowerfulHeads ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("survivalism")) {
-            plugin.uhcSurvivalism = !plugin.uhcSurvivalism;
-            sender.sendMessage(String.format("§cSurvivalism §3is now %s", plugin.uhcSurvivalism ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("mining-modifier")) {
-            plugin.uhcMiningModifier = !plugin.uhcMiningModifier;
-            sender.sendMessage(String.format("§cMining Modifier §3is now %s", plugin.uhcMiningModifier ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("debug-mode")) {
-            plugin.debugMode = !plugin.debugMode;
-            sender.sendMessage(String.format("§cDebug Mode §3is now %s", plugin.debugMode ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("starting-heads")) {
-            plugin.uhcStartingHeads = !plugin.uhcStartingHeads;
-            sender.sendMessage(String.format("§cStarting Heads §3is now %s", plugin.uhcStartingHeads ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("random-ultimate")) {
-            plugin.uhcRandomUltimate = !plugin.uhcRandomUltimate;
-            sender.sendMessage(String.format("§cRandom Ultimate §3is now %s", plugin.uhcRandomUltimate ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("all-drop-stone")) {
-            plugin.uhcAllDropStone = !plugin.uhcAllDropStone;
-            sender.sendMessage(String.format("§cAll Drop Stone §3is now %s", plugin.uhcAllDropStone ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("fast-reflexes")) {
-            plugin.uhcFastReflexes = !plugin.uhcFastReflexes;
-            sender.sendMessage(String.format("§cFast Reflexes §3is now %s", plugin.uhcFastReflexes ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("fate-kit")) {
-            plugin.uhcFateKit = !plugin.uhcFateKit;
-            sender.sendMessage(String.format("§cFate Kit §3is now %s", plugin.uhcFateKit ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("enhanced-kits")) {
-            plugin.uhcEnhancedKits = !plugin.uhcEnhancedKits;
-            sender.sendMessage(String.format("§cEnhanced Kits §3is now %s", plugin.uhcEnhancedKits ? "§2ON" : "§4OFF"));
-            return true;
-        }
-        if (args[0].equals("rated")) {
-            plugin.uhcRated = !plugin.uhcRated;
-            sender.sendMessage(String.format("§cRated §3is now %s", plugin.uhcRated ? "§2ON" : "§4OFF"));
-            return true;
-        }
+    }
 
-        if (args[0].equals("change-rating")) {
-            // TODO: make this better
-            OfflinePlayer player = Bukkit.getOfflinePlayer(args[1]);
-            double rating = Double.parseDouble(args[2]);
-            double rd = Double.parseDouble(args[3]);
-            plugin.ratingManager.setRating(player.getUniqueId(), rating);
-            plugin.ratingManager.setRD(player.getUniqueId(), rd);
-            sender.sendMessage(String.format("§aChanged %s's rating to %.0f and RD to %.0f!", player.getName(), rating, rd));
-            return true;
-        }
-
-        return false;
+    private boolean toggleReport(CommandSender sender, String name, boolean state) {
+        sender.sendMessage(plugin.i18n.tr("command.toggled",
+                name,
+                state ? plugin.i18n.trPlain("command.on") : plugin.i18n.trPlain("command.off")));
+        return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> mainCommands = Arrays.asList(
-                    "crafts", "reload", "extend-clock",
+                    "crafts", "reload", "extend-clock", "queue-time", "stop", "modifies",
 
-                    "double-heads", "powerful-heads", "survivalism",
-                    "mining-modifier", "starting-heads", "random-ultimate",
+                    "double-heads", "powerful-heads", "mining-modifier", "starting-heads", "random-ultimate",
 
-                    "all-drop-stone", "fast-reflexes", "fate-kit", "enhanced-kits", "rated",
-
-                    "debug-mode", "change-rating"
+                    "fast-reflexes", "enhanced-kits", "debug-mode", "change-rating"
             );
             return StringUtil.copyPartialMatches(args[0], mainCommands, new ArrayList<>(mainCommands.size()));
         }
         if (args.length == 2 && args[0].equals("extend-clock")) {
             return List.of("<seconds>");
+        }
+        if (args.length == 2 && args[0].equals("queue-time")) {
+            return List.of("<seconds>");
+        }
+        if (args.length == 2 && args[0].equals("modifies")) {
+            List<String> ids = new ArrayList<>();
+            for (Modify modify : Modify.values()) {
+                ids.add(modify.id());
+            }
+            return StringUtil.copyPartialMatches(args[1], ids, new ArrayList<>(ids.size()));
         }
         if (args.length >= 2 && args[0].equals("change-rating")) {
             if (args.length == 2) {

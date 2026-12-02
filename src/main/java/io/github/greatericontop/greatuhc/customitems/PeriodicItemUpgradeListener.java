@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.customitems;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.game.GamePhase;
 import io.github.greatericontop.greatuhc.game.GameManager;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
@@ -46,17 +47,17 @@ public class PeriodicItemUpgradeListener implements Listener {
         if (im.getPersistentDataContainer().has(new NamespacedKey("uhc", "apprentice_sword"), PersistentDataType.INTEGER)) {
             int previousLevel = im.getEnchantLevel(Enchantment.SHARPNESS);
             im.removeEnchant(Enchantment.SHARPNESS);
-            if (gameManager.getCurrentPhase() == GameManager.GamePhase.DEATHMATCH) {
+            if (gameManager.getCurrentPhase() == GamePhase.DEATHMATCH) {
                 im.addEnchant(Enchantment.SHARPNESS, 3, true);
                 if (previousLevel != 3) {
                     event.getPlayer().sendMessage("§aYour §cApprentice Sword §areceived Sharpness III");
                 }
-            } else if (gameManager.getCurrentPhase() == GameManager.GamePhase.PVP && gameManager.getTicksLeft() < pvpTime-12000) {
+            } else if (gameManager.getCurrentPhase() == GamePhase.PVP && gameManager.getTicksLeft() < pvpTime-12000) {
                 im.addEnchant(Enchantment.SHARPNESS, 2, true);
                 if (previousLevel != 2) {
                     event.getPlayer().sendMessage("§aYour §cApprentice Sword §areceived Sharpness II");
                 }
-            } else if (gameManager.getCurrentPhase() == GameManager.GamePhase.PVP) {
+            } else if (gameManager.getCurrentPhase() == GamePhase.PVP) {
                 im.addEnchant(Enchantment.SHARPNESS, 1, true);
                 if (previousLevel != 1) {
                     event.getPlayer().sendMessage("§aYour §cApprentice Sword §areceived Sharpness I");
@@ -68,12 +69,12 @@ public class PeriodicItemUpgradeListener implements Listener {
         if (im.getPersistentDataContainer().has(new NamespacedKey("uhc", "apprentice_bow"), PersistentDataType.INTEGER)) {
             int previousLevel = im.getEnchantLevel(Enchantment.POWER);
             im.removeEnchant(Enchantment.POWER);
-            if (gameManager.getCurrentPhase() == GameManager.GamePhase.DEATHMATCH) {
+            if (gameManager.getCurrentPhase() == GamePhase.DEATHMATCH) {
                 im.addEnchant(Enchantment.POWER, 2, true);
                 if (previousLevel != 2) {
                     event.getPlayer().sendMessage("§aYour §cApprentice Bow §areceived Power II");
                 }
-            } else if (gameManager.getCurrentPhase() == GameManager.GamePhase.PVP && gameManager.getTicksLeft() < pvpTime-12000) {
+            } else if (gameManager.getCurrentPhase() == GamePhase.PVP && gameManager.getTicksLeft() < pvpTime-12000) {
                 im.addEnchant(Enchantment.POWER, 1, true);
                 if (previousLevel != 1) {
                     event.getPlayer().sendMessage("§aYour §cApprentice Bow §areceived Power I");

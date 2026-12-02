@@ -31,8 +31,16 @@ public class StartCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        plugin.gameManager.start();
-        sender.sendMessage("§3Starting game!");
+        if (plugin.gameManager.getCurrentPhase().isRunning()) {
+            sender.sendMessage(plugin.i18n.tr("uhc.already_running"));
+            return true;
+        }
+        if (org.bukkit.Bukkit.getOnlinePlayers().isEmpty()) {
+            sender.sendMessage(plugin.i18n.tr("uhc.no_players"));
+            return true;
+        }
+        plugin.gameManager.forceStart();
+        sender.sendMessage(plugin.i18n.tr("uhc.starting"));
         return true;
     }
 

@@ -29,10 +29,15 @@ public class RecipesCommand implements CommandExecutor {
 
     private static final String NAMESPACE = "uhc";
 
+    private final GreatUHCMain plugin;
+    public RecipesCommand(GreatUHCMain plugin) {
+        this.plugin = plugin;
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cPlayers only!");
+            sender.sendMessage(plugin.i18n.tr("generic.players_only"));
             return true;
         }
 
@@ -45,7 +50,7 @@ public class RecipesCommand implements CommandExecutor {
             }
         });
 
-        player.sendMessage("§aAll custom recipes unlocked!");
+        player.sendMessage(plugin.i18n.tr("recipes.unlocked"));
         return true;
     }
 
