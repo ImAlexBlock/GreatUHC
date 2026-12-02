@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.util;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import org.bukkit.Bukkit;
 import org.bukkit.EntityEffect;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -25,10 +26,27 @@ import org.bukkit.entity.LivingEntity;
 public class TrueDamageHelper {
 
     /*
-     * Stolen from WeaponMaster
+     * Ported from WeaponMaster (same author, GPL-3.0).
      */
 
+    /*
+     * True damage that does not fire TrueDamageEvent: border damage, chest of fate, ...
+     */
     public static void dealTrueDamage(LivingEntity target, double amount) {
+        applyTrueDamage(target, amount);
+    }
+
+    /*
+     * True damage from item abilities. Fires TrueDamageEvent so rating handicaps can modify it.
+     */
+    public static void dealTrueDamage(LivingEntity target, double amount, String cause) {
+        TrueDamageEvent event = new TrueDamageEvent(target, amount, cause);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled())  return;
+        applyTrueDamage(event.getTarget(), event.getAmount());
+    }
+
+    private static void applyTrueDamage(LivingEntity target, double amount) {
         double absorptionAmount = target.getAbsorptionAmount();
         double leftAmount = amount - absorptionAmount;
         if (leftAmount <= 0) {

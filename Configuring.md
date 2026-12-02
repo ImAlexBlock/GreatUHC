@@ -49,7 +49,9 @@ I use [AnimatedScoreboard](https://www.spigotmc.org/resources/animatedscoreboard
 
 ### Customizing and/or using a different scoreboard plugin
 
-GreatUHC has the following placeholders (you do need [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/)) that you can use in making your own scoreboards:
+GreatUHC requires [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/).
+GreatUHC will not start if PlaceholderAPI is missing.
+You can use the following placeholders in your own scoreboards:
 
 - `%greatuhc_border_0%` - shows the world border size in the player's current world
 - `%greatuhc_border_my_world%` - shows the world border size in the world "my_world" (you can change the name)

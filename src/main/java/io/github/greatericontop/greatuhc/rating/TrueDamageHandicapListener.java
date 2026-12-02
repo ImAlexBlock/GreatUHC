@@ -17,32 +17,33 @@ package io.github.greatericontop.greatuhc.rating;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import io.github.greatericontop.weaponmaster.api.TrueDamageEvent;
+import io.github.greatericontop.greatuhc.util.TrueDamageEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
-public class WMTrueDamageListener implements Listener {
+/*
+ * Applies rating damage handicaps to item true damage.
+ * Same behaviour as the old WeaponMaster event integration:
+ * Excalibur and Ares are scaled, Death's Scythe is not.
+ */
+public class TrueDamageHandicapListener implements Listener {
 
-    private RatingManager ratingManager;
-    public WMTrueDamageListener(RatingManager ratingManager) {
+    private final RatingManager ratingManager;
+    public TrueDamageHandicapListener(RatingManager ratingManager) {
         this.ratingManager = ratingManager;
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onTrueDamage(TrueDamageEvent event) {
         if (!(event.getTarget() instanceof Player victim))  return;
-        if (event.getCause().equals("wm:scythe")) {
+        if (event.getCause().equals("uhc:scythe")) {
             // Do not change Death's Scythe damage
-            // Mainly Excalibur and Ares
-            // Also GreatUHC's true damage doesn't get affected either since it doesn't call the event
-            //   Things like border damage, chest of fate
             return;
         }
         double damageFactor = ratingManager.handicaps.getOrDefault(victim.getUniqueId(), 1.0);
         event.setAmount(event.getAmount() * damageFactor);
     }
-
 
 }

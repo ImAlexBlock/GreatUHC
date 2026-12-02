@@ -17,14 +17,26 @@ package io.github.greatericontop.greatuhc;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.customitems.AndurilItemListener;
+import io.github.greatericontop.greatuhc.customitems.ArtemisItemListener;
+import io.github.greatericontop.greatuhc.customitems.AresItemListener;
+import io.github.greatericontop.greatuhc.customitems.AssassinsBladeListener;
 import io.github.greatericontop.greatuhc.customitems.CraftLimiter;
 import io.github.greatericontop.greatuhc.customitems.CraftNotifications;
 import io.github.greatericontop.greatuhc.customitems.Crafts;
+import io.github.greatericontop.greatuhc.customitems.DeathScytheItemListener;
+import io.github.greatericontop.greatuhc.customitems.DragonArmorListener;
+import io.github.greatericontop.greatuhc.customitems.DragonSwordListener;
+import io.github.greatericontop.greatuhc.customitems.ExcaliburItemListener;
+import io.github.greatericontop.greatuhc.customitems.ExodusItemListener;
+import io.github.greatericontop.greatuhc.customitems.ExpertSealListener;
 import io.github.greatericontop.greatuhc.customitems.ItemBloodlustListener;
 import io.github.greatericontop.greatuhc.customitems.ItemEnhancementBookListener;
 import io.github.greatericontop.greatuhc.customitems.ItemSugarCookieListener;
 import io.github.greatericontop.greatuhc.customitems.ItemVitalityListener;
 import io.github.greatericontop.greatuhc.customitems.PeriodicItemUpgradeListener;
+import io.github.greatericontop.greatuhc.customitems.ScorpionItemListener;
+import io.github.greatericontop.greatuhc.customitems.WarlockItemListener;
 import io.github.greatericontop.greatuhc.game.GameManager;
 import io.github.greatericontop.greatuhc.game.StartCommand;
 import io.github.greatericontop.greatuhc.game.pregame.KitSelectorGUIListener;
@@ -48,7 +60,7 @@ import io.github.greatericontop.greatuhc.mechanics.WorldBorderDamage;
 import io.github.greatericontop.greatuhc.rating.GameHistoryEntry;
 import io.github.greatericontop.greatuhc.rating.RatingCommand;
 import io.github.greatericontop.greatuhc.rating.RatingManager;
-import io.github.greatericontop.greatuhc.rating.WMTrueDamageListener;
+import io.github.greatericontop.greatuhc.rating.TrueDamageHandicapListener;
 import io.github.greatericontop.greatuhc.worldgentweaks.CustomSugarcane;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -116,6 +128,20 @@ public class GreatUHCMain extends JavaPlugin {
         this.getServer().getPluginManager().registerEvents(new ItemVitalityListener(), this);
         this.getServer().getPluginManager().registerEvents(new PeriodicItemUpgradeListener(gameManager), this);
 
+        // Ultimate item abilities (ported from WeaponMaster)
+        new AndurilItemListener(this).registerRunnable();
+        this.getServer().getPluginManager().registerEvents(new AresItemListener(), this);
+        this.getServer().getPluginManager().registerEvents(new ArtemisItemListener(this), this);
+        this.getServer().getPluginManager().registerEvents(new AssassinsBladeListener(), this);
+        this.getServer().getPluginManager().registerEvents(new DeathScytheItemListener(this), this);
+        this.getServer().getPluginManager().registerEvents(new DragonArmorListener(), this);
+        this.getServer().getPluginManager().registerEvents(new DragonSwordListener(), this);
+        this.getServer().getPluginManager().registerEvents(new ExcaliburItemListener(this), this);
+        this.getServer().getPluginManager().registerEvents(new ExodusItemListener(this), this);
+        this.getServer().getPluginManager().registerEvents(new ExpertSealListener(), this);
+        this.getServer().getPluginManager().registerEvents(new ScorpionItemListener(), this);
+        new WarlockItemListener(this).registerRunnable();
+
         this.getServer().getPluginManager().registerEvents(new AbsorptionEffectFix(this), this);
         this.getServer().getPluginManager().registerEvents(new AntiAnvil(), this);
         this.getServer().getPluginManager().registerEvents(new BreedBabyAnimals(), this);
@@ -140,6 +166,7 @@ public class GreatUHCMain extends JavaPlugin {
 
         ratingManager = new RatingManager(this);
         this.getServer().getPluginManager().registerEvents(ratingManager, this);
+        this.getServer().getPluginManager().registerEvents(new TrueDamageHandicapListener(ratingManager), this);
         ConfigurationSerialization.registerClass( GameHistoryEntry.class, "GameHistoryEntry");
         File ratingFile = new File(this.getDataFolder(), "ratings.yml");
         ratingConfig = YamlConfiguration.loadConfiguration(ratingFile);
@@ -158,17 +185,7 @@ public class GreatUHCMain extends JavaPlugin {
         this.getCommand("uhcrating").setExecutor(ratingCommand);
         this.getCommand("uhcrating").setTabCompleter(ratingCommand);
 
-        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
-            new Placeholders(this).register();
-        } else {
-            this.getLogger().warning("PlaceholderAPI not found, you will lose its functionality");
-        }
-        if (Bukkit.getPluginManager().getPlugin("WeaponMaster") != null) {
-            this.getServer().getPluginManager().registerEvents(new WMTrueDamageListener(ratingManager), this);
-            this.getLogger().info("WeaponMaster true damage event integration enabled. If you get errors, make sure WeaponMaster is up to date.");
-        } else {
-            this.getLogger().warning("WeaponMaster not found, you will lose its functionality");
-        }
+        new Placeholders(this).register();
 
         new BukkitRunnable() {
             public void run() {

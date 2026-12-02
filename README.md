@@ -22,7 +22,8 @@
 
 ## Installation
 
-Download the jar file, place it in the plugins folder, and restart the server.
+Download the jar file, place it in the plugins folder together with [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/), and restart the server.
+GreatUHC will not load if PlaceholderAPI is missing.
 
 ## Setup & Configuring
 
