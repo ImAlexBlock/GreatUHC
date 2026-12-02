@@ -68,7 +68,13 @@ public class CraftLimiter implements Listener {
         this.plugin = plugin;
     }
 
+    /** Admin reset: only the limited-craft counters. The per-match ultimate allowance is not touched. */
     public void clearCrafts() {
+        crafts.clear();
+    }
+
+    /** Full reset, used when a match starts. */
+    public void clearMatch() {
         crafts.clear();
         craftedUltimates.clear();
     }
@@ -158,20 +164,27 @@ public class CraftLimiter implements Listener {
         }
     }
 
-    /** Ultimates are limited per player and per match, and counted for the statistics. */
-    private boolean checkUltimate(String craftKey, CraftItemEvent event) {
+    /** Ultimates are limited per player and per match. Read-only: the craft is recorded once it succeeds. */
+    private boolean ultimateAvailable(String craftKey, CraftItemEvent event) {
         if (!EXTRA_ULTIMATES.contains(craftKey)) {
             return true;
         }
-        UUID uuid = event.getWhoClicked().getUniqueId();
-        Set<String> crafted = craftedUltimates.computeIfAbsent(uuid, id -> new HashSet<>());
-        if (!crafted.add(craftKey)) {
+        Set<String> crafted = craftedUltimates.get(event.getWhoClicked().getUniqueId());
+        if (crafted != null && crafted.contains(craftKey)) {
             event.setCancelled(true);
             event.getWhoClicked().sendMessage(plugin.i18n.tr("craft.ultimate_limit"));
             return false;
         }
-        plugin.statsManager.recordCraft(uuid, true);
         return true;
+    }
+
+    private void recordUltimate(String craftKey, CraftItemEvent event) {
+        if (!EXTRA_ULTIMATES.contains(craftKey)) {
+            return;
+        }
+        UUID uuid = event.getWhoClicked().getUniqueId();
+        craftedUltimates.computeIfAbsent(uuid, id -> new HashSet<>()).add(craftKey);
+        plugin.statsManager.recordCraft(uuid, true);
     }
 
     @SuppressWarnings("DuplicateBranchesInSwitch")
@@ -194,7 +207,7 @@ public class CraftLimiter implements Listener {
             event.getWhoClicked().sendMessage(plugin.i18n.tr("craft.disabled"));
             return;
         }
-        if (!checkUltimate(craftKey, event)) {
+        if (!ultimateAvailable(craftKey, event)) {
             return;
         }
 
@@ -310,7 +323,14 @@ public class CraftLimiter implements Listener {
                 }
             }
             default -> {
+                // Ultimates without their own case still need the single-craft and shift-click guard.
+                if (EXTRA_ULTIMATES.contains(craftKey)) {
+                    handleLimitedCraft(craftKey, event, 1);
+                }
             }
+        }
+        if (!event.isCancelled()) {
+            recordUltimate(craftKey, event);
         }
     }
 

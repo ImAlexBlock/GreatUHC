@@ -173,6 +173,7 @@ modify.no_bow: "<gold>禁用弓"
 modify.unbreakable: "<gold>坚不可摧"
 
 queue.started: "<aqua>队列开始：<white>%s<gray>/<white>%s <aqua>名玩家。游戏将在 <yellow>%s<aqua>后开始。"
+queue.full: "<red>游戏已满（%s 人）。"
 queue.cancelled: "<red>玩家不足，队列已取消。"
 queue.countdown_chat: "<gold>游戏将在 <yellow>%s<gold>后开始！<gray>（%s/%s）"
 queue.countdown_title: "<yellow>%s"

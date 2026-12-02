@@ -36,6 +36,9 @@ import java.util.logging.Level;
  */
 public class Database {
 
+    /** Bumped when the tables change shape. */
+    private static final int SCHEMA_VERSION = 1;
+
     public enum Dialect {
         SQLITE, MYSQL, POSTGRESQL
     }
@@ -200,7 +203,10 @@ public class Database {
             try (Statement versionStatement = connection.createStatement();
                  var rows = versionStatement.executeQuery("SELECT version FROM schema_version")) {
                 if (!rows.next()) {
-                    statement.executeUpdate("INSERT INTO schema_version (version) VALUES (1)");
+                    statement.executeUpdate("INSERT INTO schema_version (version) VALUES (" + SCHEMA_VERSION + ")");
+                } else if (rows.getInt("version") > SCHEMA_VERSION) {
+                    plugin.getLogger().severe("Database schema is newer (" + rows.getInt("version") + ") than this plugin"
+                            + " supports (" + SCHEMA_VERSION + "); upgrade the plugin");
                 }
             }
         } catch (SQLException e) {

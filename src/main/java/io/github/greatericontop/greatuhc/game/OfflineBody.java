@@ -156,15 +156,16 @@ public class OfflineBody implements Listener {
         if (body == null) {
             return false;
         }
+        double health = body.health;
         if (body.zombie != null && !body.zombie.isDead()) {
-            body.restoredHealth = (int) Math.round(body.zombie.getHealth());
+            // Damage taken by the body while the player was offline counts.
+            health = body.zombie.getHealth();
             body.zombie.remove();
         }
-        Location location = body.location;
-        player.teleport(location);
+        player.teleport(body.location);
         var attribute = player.getAttribute(Attribute.MAX_HEALTH);
         double max = attribute == null ? 20.0 : attribute.getValue();
-        player.setHealth(Math.max(1.0, Math.min(body.health, max)));
+        player.setHealth(Math.max(1.0, Math.min(health, max)));
         return true;
     }
 

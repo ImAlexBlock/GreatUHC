@@ -9,7 +9,7 @@ The explanations for each setting are in the file itself.
 ## Language
 
 `language` selects the server-wide language (`zh_CN` or `en_US`).
-The plugin copies `lang/<language>.yml` into its data folder on first start.
+The plugin copies `lang/<language>.yml` into `plugins/GreatUHC/lang/` on first start.
 Edit that copy to change wording; keys missing from it fall back to the bundled English file.
 The client locale is never used.
 
@@ -68,9 +68,9 @@ lobby:
 ```
 
 - The lobby world is used while no match is running, and everyone returns to it when a match ends.
+  Point `lobby.world` at an existing world; when it is missing the plugin falls back to the first loaded world.
 - The return item sends a `Connect` plugin message on the `BungeeCord` channel. Velocity needs
   `bungee-plugin-message-channel = true` in `velocity.toml`.
-- `lobby.world` must be an existing world.
 
 ## Per-match worlds
 
@@ -157,7 +157,7 @@ Admin options:
 Other commands:
 
 - `/uhc stop` - ends the match without a winner
-- `/uhc queue-time <seconds>` - sets the queue timer
+- `/uhc queue-time <seconds>` - sets the timer while the queue is counting down
 - `/uhc crafts` - clears the craft counters
 - `/uhc reload` - reloads config, language and kits
 - `/uhc extend-clock <seconds, positive or negative>` - changes the current phase clock
@@ -189,6 +189,9 @@ You can use the following placeholders in your own scoreboards:
 - `%greatuhc_currentlyfighting%` - shows the health of the player you're currently fighting (if you've hit them in the last several seconds)
 - `%greatuhc_timeleft1%` - shows the name of the next phase (will look like "PvP Enables in" or "Deathmatch in")
 - `%greatuhc_timeleft2%` - shows the actual time until the next phase (will look like "6 minutes" or "28 seconds")
+- `%greatuhc_myrating%` - shows your rating, colored
+- `%greatuhc_myratingcolor%` - the color of your rating
+- `%greatuhc_colorednamedisplay%` - your name in the rating's color
 
 ## Custom world generation (optional)
 

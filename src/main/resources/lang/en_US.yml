@@ -173,6 +173,7 @@ modify.no_bow: "<gold>No Bow"
 modify.unbreakable: "<gold>Unbreakable"
 
 queue.started: "<aqua>Queue started: <white>%s<gray>/<white>%s <aqua>players. The game starts in <yellow>%s<aqua>."
+queue.full: "<red>The game is full (%s players)."
 queue.cancelled: "<red>Not enough players. The queue was cancelled."
 queue.countdown_chat: "<gold>The game starts in <yellow>%s<gold>! <gray>(%s/%s)"
 queue.countdown_title: "<yellow>%s"

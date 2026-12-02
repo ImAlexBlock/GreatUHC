@@ -51,6 +51,9 @@ public class CrazyEnchantListener implements Listener {
 
     @EventHandler()
     public void onClick(InventoryClickEvent event) {
+        if (!plugin.gameManager.isActive(Modify.CRAZY_ENCHANT)) {
+            return;
+        }
         if (event.getInventory().getType() != InventoryType.ENCHANTING) {
             return;
         }
@@ -61,6 +64,9 @@ public class CrazyEnchantListener implements Listener {
 
     @EventHandler()
     public void onDrag(InventoryDragEvent event) {
+        if (!plugin.gameManager.isActive(Modify.CRAZY_ENCHANT)) {
+            return;
+        }
         if (event.getInventory().getType() != InventoryType.ENCHANTING) {
             return;
         }

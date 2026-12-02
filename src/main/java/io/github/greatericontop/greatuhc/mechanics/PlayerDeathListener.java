@@ -33,6 +33,9 @@ public class PlayerDeathListener implements Listener {
     @EventHandler()
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player player = event.getPlayer();
+        if (!plugin.gameManager.isParticipant(player.getUniqueId())) {
+            return;
+        }
         Player killer = player.getKiller();
 
         // The loot chest (or the plain drop fallback) owns the items from here on.

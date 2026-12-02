@@ -11,17 +11,19 @@ These are all the changes that GreatUHC implements explained in detail!
 - The lobby queue starts a match automatically; `/uhcstart` starts one at any time
 - Every match runs in its own overworld and nether, deleted afterwards
 - Players who disconnect leave a zombie body with their gear; reconnecting restores them
-- Deaths create a loot chest with a countdown instead of scattered items; the chest is destroyed when the countdown ends
+- With the `loot_chest` modify active, deaths and expired bodies create a loot chest instead of scattered items;
+  the chest is destroyed when its countdown ends
 - Eliminated players and bypass holders watch as spectators and keep a "return to lobby" item
 
 ### Modifies
 
-Each match shows its modifies at the start. `modes.random` draws every entry independently:
+Each match shows its modifies at the start. With `modifies.mode: random`, every enabled pool entry is rolled
+independently, so any combination can appear:
 
-- Hot Hands: ores and animals give smelted drops
+- Hot Hands: metal ore and raw-meat drops come out smelted
 - Better Tools: crafted tools get Efficiency III and Unbreaking I
 - Loot Chest: deaths create a timed loot chest
-- Natural Talent: stone variants drop cobblestone
+- Natural Talent: listed stone variants drop cobblestone (not with silk touch)
 - Dynamic Balance: rating based damage multipliers, and rated games
 - Focus Fight: less damage from non-PvP sources
 - Humid: players never catch fire, but lava and fire blocks still hurt
@@ -31,11 +33,11 @@ Each match shows its modifies at the start. `modes.random` draws every entry ind
 - Golden Leaves: any leaf can drop a golden apple
 - No Fall Damage: fall damage is cancelled
 - No Shield: shields cannot be crafted
-- Ancient Combat: attack speed is fixed for everyone
+- Ancient Combat: participants' attack speed is fixed
 - Silence Fix: nametags hidden, time frozen at midnight
-- Crazy Enchant: everyone has a huge level and free lapis
+- Crazy Enchant: participants start with a huge level and the enchanting table always holds lapis
 - No Bow: bows cannot be crafted
-- Unbreakable: every crafted item is unbreakable
+- Unbreakable: crafted items are unbreakable
 
 ### PvP
 

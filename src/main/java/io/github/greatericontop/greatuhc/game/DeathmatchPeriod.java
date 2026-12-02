@@ -168,9 +168,7 @@ public class DeathmatchPeriod {
         java.util.List<Player> alive = gameManager.getAlivePlayers();
         if (alive.size() > 32) {
             Bukkit.broadcast(gameManager.getPlugin().i18n.tr("game.spread_fallback"));
-            String spreadCommand = String.format("spreadplayers %d %d %s %s false @a[gamemode=!spectator]",
-                    XZ_OFFSET, XZ_OFFSET, 8, (int) SPREAD_RADIUS);
-            Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), spreadCommand);
+            GameUtils.spread(overworld, XZ_OFFSET, XZ_OFFSET, 8, SPREAD_RADIUS, alive);
         } else {
             int[] positions = GameUtils.shufflePositions(random);
             int i = 0;

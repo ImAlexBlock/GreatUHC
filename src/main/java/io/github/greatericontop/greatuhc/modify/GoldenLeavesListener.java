@@ -44,6 +44,9 @@ public class GoldenLeavesListener implements Listener {
 
     @EventHandler()
     public void onPlace(BlockPlaceEvent event) {
+        if (!plugin.gameManager.isActive(Modify.GOLDEN_LEAVES)) {
+            return;
+        }
         if (event.getBlockPlaced().getType().name().endsWith("_LEAVES")) {
             placedLeaves.add(key(event.getBlockPlaced().getLocation()));
         }
@@ -51,13 +54,14 @@ public class GoldenLeavesListener implements Listener {
 
     @EventHandler()
     public void onBreak(BlockBreakEvent event) {
-        if (!plugin.gameManager.isActive(Modify.GOLDEN_LEAVES)) {
-            return;
-        }
         if (!event.getBlock().getType().name().endsWith("_LEAVES")) {
             return;
         }
+        // Always release the entry, otherwise leaves remembered in an earlier match leak.
         if (placedLeaves.remove(key(event.getBlock().getLocation()))) {
+            return;
+        }
+        if (!plugin.gameManager.isActive(Modify.GOLDEN_LEAVES)) {
             return;
         }
         if (Math.random() < plugin.modifyManager.goldenLeavesChance()) {

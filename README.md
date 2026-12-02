@@ -17,7 +17,7 @@
 
 `/uhcstart` - starts a match immediately, ignoring the queue
 
-`/uhctop [kills|wins|rating|games]` - shows the leaderboard
+`/uhctop [kills|wins|rating|games|deaths|damage_dealt|mobs_killed|ores_mined]` - shows the leaderboard (default: wins)
 
 `/uhcrating [player]` - shows a rating and the recent matches
 

@@ -10,7 +10,7 @@ The goal is for the damage adjustment to make everyone have an equal chance of w
 ## How to use
 
 Ratings apply when the `dynamic_balance` modify is active.
-It is part of `modifies.default_enabled`, so games are rated by default; remove it from the list to disable ratings.
+It is part of `modifies.default_enabled`, so it is active in both `modifies.mode` values by default; remove it from that list to disable ratings.
 
 Ratings live in the database (`uhc_stats.rating`, `uhc_stats.rating_rd`), not in a YAML file.
 A `ratings.yml` from an older version is imported once on startup and renamed to `ratings.yml.migrated`.

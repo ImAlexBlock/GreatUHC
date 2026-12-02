@@ -58,7 +58,7 @@ public class GracePeriod {
         nether.getWorldBorder().setCenter(0.0, 0.0);
         nether.getWorldBorder().setDamageAmount(0.0);
 
-        plugin.craftLimiter.clearCrafts();
+        plugin.craftLimiter.clearMatch();
 
         // Modifiers
         ItemStack randomUltimate = null;
@@ -112,11 +112,10 @@ public class GracePeriod {
             }
         }
 
-        // We just use the command here. There's no real reason for implementing it manually.
-        String spreadCommand = String.format("spreadplayers 0 0 %s %s false @a[gamemode=!spectator]",
-                plugin.getConfig().getString("main_spread_min"),
-                plugin.getConfig().getString("main_spread_max"));
-        Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), spreadCommand);
+        GameUtils.spread(overworld, 0, 0,
+                plugin.getConfig().getDouble("main_spread_min"),
+                plugin.getConfig().getDouble("main_spread_max"),
+                gameManager.getAlivePlayers());
 
         // Don't let players move for 10 seconds (slowness doesn't work due to the momentum gained by jumping)
         GameUtils.freezePlayers(plugin, 200);

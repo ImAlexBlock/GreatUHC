@@ -50,7 +50,6 @@ public class StatsManager {
     private final List<UUID> deathOrder = new ArrayList<>();
 
     private boolean matchActive = false;
-    private int currentMatchId = -1;
     private long matchStartedMillis;
     private String matchModifies = "";
 
@@ -116,7 +115,6 @@ public class StatsManager {
     public void beginMatch(int matchId, Collection<UUID> participants, Collection<String> modifies) {
         current.clear();
         deathOrder.clear();
-        currentMatchId = matchId;
         matchStartedMillis = System.currentTimeMillis();
         matchModifies = String.join(",", modifies);
         matchActive = true;
@@ -245,7 +243,8 @@ public class StatsManager {
             record.damageTaken += stats.damageTaken;
             record.playTicks += stats.playTicks;
             record.name = safeName(stats.uuid);
-            snapshot.add(record);
+            // The storage thread must not read records that a later match keeps mutating.
+            snapshot.add(copyOf(record));
         }
 
         long started = matchStartedMillis;
@@ -261,20 +260,35 @@ public class StatsManager {
                             Map<UUID, MatchStats> results, List<PlayerRecord> snapshot) {
         try (Connection connection = database.connection()) {
             connection.setAutoCommit(false);
-            long matchId;
-            try (PreparedStatement insert = connection.prepareStatement("""
+            String insertMatch = """
                     INSERT INTO uhc_match (started, ended, players, winner_uuid, modifies, duration_ticks)
-                    VALUES (?, ?, ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS)) {
-                insert.setLong(1, started);
-                insert.setLong(2, System.currentTimeMillis());
-                insert.setInt(3, results.size());
-                insert.setString(4, winner == null ? null : winner.toString());
-                insert.setString(5, modifies);
-                insert.setInt(6, durationTicks);
-                insert.executeUpdate();
-                try (ResultSet keys = insert.getGeneratedKeys()) {
-                    matchId = keys.next() ? keys.getLong(1) : currentMatchId;
+                    VALUES (?, ?, ?, ?, ?, ?)""";
+            long matchId = -1L;
+            if (database.getDialect() == Database.Dialect.POSTGRESQL) {
+                // PostgreSQL only returns the key through RETURNING.
+                try (PreparedStatement insert = connection.prepareStatement(insertMatch + " RETURNING id")) {
+                    bindMatch(insert, started, results.size(), winner, modifies, durationTicks);
+                    try (ResultSet keys = insert.executeQuery()) {
+                        if (keys.next()) {
+                            matchId = keys.getLong(1);
+                        }
+                    }
                 }
+            } else {
+                try (PreparedStatement insert = connection.prepareStatement(insertMatch, Statement.RETURN_GENERATED_KEYS)) {
+                    bindMatch(insert, started, results.size(), winner, modifies, durationTicks);
+                    insert.executeUpdate();
+                    try (ResultSet keys = insert.getGeneratedKeys()) {
+                        if (keys.next()) {
+                            matchId = keys.getLong(1);
+                        }
+                    }
+                }
+            }
+            if (matchId < 0) {
+                connection.rollback();
+                plugin.getLogger().severe("Could not obtain the match id, the match was not stored");
+                return;
             }
             try (PreparedStatement insert = connection.prepareStatement("""
                     INSERT INTO uhc_match_player
@@ -307,12 +321,26 @@ public class StatsManager {
         }
     }
 
+    private void bindMatch(PreparedStatement insert, long started, int players, UUID winner,
+                           String modifies, int durationTicks) throws SQLException {
+        insert.setLong(1, started);
+        insert.setLong(2, System.currentTimeMillis());
+        insert.setInt(3, players);
+        insert.setString(4, winner == null ? null : winner.toString());
+        insert.setString(5, modifies);
+        insert.setInt(6, durationTicks);
+    }
+
     /** Writes every cached player row again. Called on shutdown and by the periodic save. */
     public void flush() {
         if (cache.isEmpty()) {
             return;
         }
-        List<PlayerRecord> snapshot = new ArrayList<>(cache.values());
+        // Copy the fields on the calling (main) thread; the storage thread must never read live records.
+        List<PlayerRecord> snapshot = new ArrayList<>(cache.size());
+        for (PlayerRecord record : cache.values()) {
+            snapshot.add(copyOf(record));
+        }
         database.run(() -> {
             try (Connection connection = database.connection()) {
                 connection.setAutoCommit(false);
@@ -449,7 +477,17 @@ public class StatsManager {
                 plugin.getLogger().log(Level.SEVERE, "Could not query the leaderboard", e);
             }
             List<TopEntry> result = entries;
-            Bukkit.getScheduler().runTask(plugin, () -> callback.accept(result));
+            if (!plugin.isEnabled()) {
+                return;
+            }
+            if (!plugin.isEnabled()) {
+                return;
+            }
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (plugin.isEnabled()) {
+                    callback.accept(result);
+                }
+            });
         });
     }
 
@@ -510,11 +548,36 @@ public class StatsManager {
                 result.add(new HistoryRow(entry.matchId(), entry.won(), entry.ratingBefore(), entry.ratingDelta(),
                         entry.placement(), opponents.getOrDefault(entry.matchId(), List.of())));
             }
-            Bukkit.getScheduler().runTask(plugin, () -> callback.accept(result));
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (plugin.isEnabled()) {
+                    callback.accept(result);
+                }
+            });
         });
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private static PlayerRecord copyOf(PlayerRecord source) {
+        PlayerRecord copy = new PlayerRecord(source.uuid, source.name);
+        copy.games = source.games;
+        copy.wins = source.wins;
+        copy.kills = source.kills;
+        copy.deaths = source.deaths;
+        copy.damageDealt = source.damageDealt;
+        copy.damageTaken = source.damageTaken;
+        copy.goldenHeadsEaten = source.goldenHeadsEaten;
+        copy.ultimatesCrafted = source.ultimatesCrafted;
+        copy.extraUltimatesCrafted = source.extraUltimatesCrafted;
+        copy.mobsKilled = source.mobsKilled;
+        copy.oresMined = source.oresMined;
+        copy.rating = source.rating;
+        copy.ratingRd = source.ratingRd;
+        copy.peakRating = source.peakRating;
+        copy.lastRdDecay = source.lastRdDecay;
+        copy.playTicks = source.playTicks;
+        return copy;
+    }
 
     private String safeName(UUID uuid) {
         String name = Bukkit.getOfflinePlayer(uuid).getName();

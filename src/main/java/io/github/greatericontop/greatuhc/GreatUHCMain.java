@@ -112,6 +112,10 @@ public class GreatUHCMain extends JavaPlugin {
 
     private GoldenLeavesListener goldenLeaves = null;
 
+    public GoldenLeavesListener getGoldenLeaves() {
+        return goldenLeaves;
+    }
+
     public void debugMsg(Player player, String str, Object... args) {
         if (debugMode) {
             player.sendMessage(i18n.tr("command.debug", String.format(str, args)));

@@ -101,6 +101,8 @@ public class GameManager {
     }
 
     private final Set<UUID> participants = new LinkedHashSet<>();
+    /** Immutable copy of {@link #participants}, safe to read from the async pre-login thread. */
+    private volatile Set<UUID> participantSnapshot = Set.of();
     private final Set<UUID> eliminated = new HashSet<>();
     private final EnumSet<Modify> activeModifies = EnumSet.noneOf(Modify.class);
     private final BossBar bossBar;
@@ -250,7 +252,10 @@ public class GameManager {
             matchWorldManager.create(matchId);
         } catch (RuntimeException e) {
             plugin.getLogger().severe("Could not create the match worlds: " + e.getMessage());
+            // The overworld may already exist; drop everything before going back to the lobby.
+            matchWorldManager.delete();
             currentPhase = GamePhase.WAITING;
+            queueManager.reset();
             return false;
         }
 
@@ -259,6 +264,7 @@ public class GameManager {
         for (Player player : starters) {
             participants.add(player.getUniqueId());
         }
+        publishParticipants();
         activeModifies.clear();
         activeModifies.addAll(plugin.modifyManager.draw());
         matchElapsedTicks = 0;
@@ -268,7 +274,7 @@ public class GameManager {
         ticksLeft = plugin.getConfig().getInt("pre_game_time", 900);
         phaseDuration = ticksLeft;
 
-        plugin.craftLimiter.clearCrafts();
+        plugin.craftLimiter.clearMatch();
         plugin.ratingManager.clearHandicaps();
         plugin.deathmatchBlockDespawn.reset();
         plugin.lootChests.clearAll();
@@ -364,6 +370,11 @@ public class GameManager {
         return deltas;
     }
 
+    /** The bossbar is a long-lived object, so departed players must be detached from it. */
+    public void removeBossBarViewer(Player player) {
+        bossBar.removeViewer(player);
+    }
+
     private void startFireworks() {
         new BukkitRunnable() {
             int runs = 0;
@@ -404,10 +415,14 @@ public class GameManager {
         }
         plugin.lootChests.clearAll();
         offlineBodies.clearAll();
+        if (plugin.getGoldenLeaves() != null) {
+            plugin.getGoldenLeaves().clear();
+        }
         matchWorldManager.delete();
         plugin.modifyManager.clearMatch();
 
         participants.clear();
+        publishParticipants();
         eliminated.clear();
         activeModifies.clear();
         ratedPlayers = null;
@@ -500,6 +515,15 @@ public class GameManager {
         return participants.contains(uuid);
     }
 
+    /** Thread-safe participant check for asynchronous callers. */
+    public boolean isParticipantAsync(UUID uuid) {
+        return participantSnapshot.contains(uuid);
+    }
+
+    private void publishParticipants() {
+        participantSnapshot = Set.copyOf(participants);
+    }
+
     public boolean isEliminated(UUID uuid) {
         return eliminated.contains(uuid);
     }
@@ -529,13 +553,22 @@ public class GameManager {
     /** Puts a reconnecting participant back into the match. */
     public void handleRejoin(Player player) {
         UUID uuid = player.getUniqueId();
-        if (currentPhase == GamePhase.STARTING) {
-            player.setGameMode(GameMode.SURVIVAL);
-            player.teleport(preGameLocation());
+        if (isEliminated(uuid)) {
+            // The body died or expired: the loot is gone, so the saved inventory must not come back.
+            player.getInventory().clear();
+            player.setGameMode(GameMode.SPECTATOR);
+            lobbyManager.giveReturnItem(player);
             return;
         }
-        if (isEliminated(uuid) || !offlineBodies.restore(player)) {
-            // The body died or expired: the loot is gone, so the saved inventory must not come back.
+        boolean hadBody = offlineBodies.restore(player);
+        if (currentPhase == GamePhase.STARTING) {
+            player.setGameMode(GameMode.SURVIVAL);
+            if (!hadBody) {
+                player.teleport(preGameLocation());
+            }
+            return;
+        }
+        if (!hadBody) {
             player.getInventory().clear();
             player.setGameMode(GameMode.SPECTATOR);
             lobbyManager.giveReturnItem(player);

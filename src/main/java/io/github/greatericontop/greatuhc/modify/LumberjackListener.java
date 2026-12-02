@@ -41,8 +41,13 @@ public class LumberjackListener implements Listener {
         this.plugin = plugin;
     }
 
-    @EventHandler()
+    // MONITOR: the tree break must not run when another plugin cancelled the original break, so this handler
+    // has to see the final cancellation state.
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
     public void onBlockBreak(BlockBreakEvent event) {
+        if (event.isCancelled()) {
+            return;
+        }
         if (!plugin.gameManager.isActive(Modify.LUMBERJACK)) {
             return;
         }
@@ -80,6 +85,10 @@ public class LumberjackListener implements Listener {
                 neighbour.breakNaturally(tool);
                 if (tool.getType().getMaxDurability() > 0) {
                     tool.damage(1, player);
+                    if (tool.getAmount() <= 0 || tool.getType().isAir()) {
+                        // The tool broke: stop chopping instead of continuing with an empty hand.
+                        return;
+                    }
                 }
                 placed++;
                 queue.add(neighbour);

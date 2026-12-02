@@ -31,6 +31,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public class ItemDropListener implements Listener {
@@ -137,8 +139,22 @@ public class ItemDropListener implements Listener {
             event.setExpToDrop(randint(0, 1));
         }
 
-        // natural_talent: stone variants always drop their cobblestone form
-        Material replacement = naturalTalentDrop(typeBroken);
+        // triple_ore for the ores whose drops are still vanilla
+        if (active(Modify.TRIPLE_ORE) && isOre(typeBroken) && !isMetalOre(typeBroken)) {
+            ItemStack tool = player.getInventory().getItemInMainHand();
+            List<ItemStack> vanilla = new ArrayList<>(event.getBlock().getDrops(tool, player));
+            if (!vanilla.isEmpty()) {
+                event.setDropItems(false);
+                for (ItemStack stack : vanilla) {
+                    event.getBlock().getWorld().dropItemNaturally(
+                            event.getBlock().getLocation().add(0.5, 0.5, 0.5),
+                            new ItemStack(stack.getType(), stack.getAmount() * oreMultiplier()));
+                }
+            }
+        }
+
+        // natural_talent: stone variants drop their cobblestone form, except with silk touch
+        Material replacement = hasSilkTouch(player) ? null : naturalTalentDrop(typeBroken);
         if (replacement != null) {
             event.setDropItems(false);
             event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5),
@@ -161,6 +177,20 @@ public class ItemDropListener implements Listener {
                 event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation().add(0.5, 0.5, 0.5), new ItemStack(Material.APPLE, 1));
             }
         }
+    }
+
+    /** Ores whose drops this listener already replaces, so triple_ore is applied there. */
+    private boolean isMetalOre(Material material) {
+        return switch (material) {
+            case IRON_ORE, DEEPSLATE_IRON_ORE, GOLD_ORE, DEEPSLATE_GOLD_ORE, COPPER_ORE, DEEPSLATE_COPPER_ORE,
+                 DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE, NETHER_GOLD_ORE -> true;
+            default -> false;
+        };
+    }
+
+    private boolean hasSilkTouch(Player player) {
+        ItemStack tool = player.getInventory().getItemInMainHand();
+        return tool.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.SILK_TOUCH) > 0;
     }
 
     private Material naturalTalentDrop(Material broken) {

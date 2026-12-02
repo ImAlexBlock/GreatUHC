@@ -36,20 +36,40 @@ import java.util.UUID;
  */
 public class ConnectionListener implements Listener {
 
+    /** Logins between pre-login and join still occupy a queue slot; entries expire so a cancel cannot leak one. */
+    private static final long RESERVATION_MILLIS = 15_000L;
+
     private final GreatUHCMain plugin;
+    private final java.util.Map<UUID, Long> reservations = new java.util.concurrent.ConcurrentHashMap<>();
 
     public ConnectionListener(GreatUHCMain plugin) {
         this.plugin = plugin;
     }
 
+    private int queueOccupancy() {
+        long cutoff = System.currentTimeMillis() - RESERVATION_MILLIS;
+        reservations.entrySet().removeIf(entry -> entry.getValue() < cutoff);
+        return Bukkit.getOnlinePlayers().size() + reservations.size();
+    }
+
     @EventHandler()
     public void onPreLogin(AsyncPlayerPreLoginEvent event) {
         GamePhase phase = plugin.gameManager.getCurrentPhase();
+        UUID uuid = event.getUniqueId();
+        if (phase == GamePhase.WAITING || phase == GamePhase.COUNTDOWN) {
+            int max = plugin.gameManager.getQueueManager().maxPlayers();
+            if (queueOccupancy() >= max && !Bukkit.getOfflinePlayer(uuid).isOp()) {
+                event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+                        plugin.i18n.tr("queue.full", max));
+                return;
+            }
+            reservations.put(uuid, System.currentTimeMillis());
+            return;
+        }
         if (!phase.isRunning()) {
             return;
         }
-        UUID uuid = event.getUniqueId();
-        if (plugin.gameManager.isParticipant(uuid)) {
+        if (plugin.gameManager.isParticipantAsync(uuid)) {
             return;
         }
         // Operators may join at any time; the permission is checked again after the login completes.
@@ -62,6 +82,7 @@ public class ConnectionListener implements Listener {
     @EventHandler()
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        reservations.remove(player.getUniqueId());
         plugin.statsManager.upsertName(player.getUniqueId(), player.getName());
         GamePhase phase = plugin.gameManager.getCurrentPhase();
 
@@ -93,6 +114,8 @@ public class ConnectionListener implements Listener {
     @EventHandler()
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        reservations.remove(player.getUniqueId());
+        plugin.gameManager.removeBossBarViewer(player);
         GamePhase phase = plugin.gameManager.getCurrentPhase();
         plugin.gameManager.getOfflineBodies().onQuit(player);
         if (phase == GamePhase.WAITING || phase == GamePhase.COUNTDOWN) {

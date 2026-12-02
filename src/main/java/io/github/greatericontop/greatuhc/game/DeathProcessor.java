@@ -79,6 +79,13 @@ public class DeathProcessor {
     }
 
     private void eliminate(UUID uuid, String name, List<ItemStack> drops, Location location, Player killer) {
+        if (!plugin.gameManager.isParticipant(uuid)) {
+            // Spectators and bypass players are not part of the match: no elimination, no statistics.
+            for (ItemStack stack : drops) {
+                location.getWorld().dropItemNaturally(location, stack);
+            }
+            return;
+        }
         plugin.statsManager.recordDeath(uuid);
         if (killer != null && plugin.gameManager.isParticipant(killer.getUniqueId())) {
             plugin.statsManager.recordKill(killer.getUniqueId());

@@ -188,6 +188,10 @@ public class UHCCustomDamage implements Listener {
         if (!plugin.gameManager.getCurrentPhase().isMatch()) {
             return;
         }
+        if (event.getDamage() > 1000.0) {
+            // TrueDamageHelper finishes a kill with an absurd damage value; never count that as dealt/taken damage.
+            return;
+        }
         if (event.getEntity() instanceof Player victim && plugin.gameManager.isParticipant(victim.getUniqueId())) {
             plugin.statsManager.addDamageTaken(victim.getUniqueId(), event.getFinalDamage());
         }
