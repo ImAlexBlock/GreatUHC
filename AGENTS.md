@@ -1,6 +1,5 @@
 # Repository Guidelines
 
-GreatUHC: a Paper 1.18.2 Minecraft plugin that runs a UHC (Ultra Hardcore) minigame — pre-game kit selection, grace period, PvP, deathmatch — with custom kits/crafts, ported ultimate-item abilities, vanilla mechanics overrides, world-border damage, and an optional Glicko-style rating system. Java 16, Maven, no tests, no CI.
 GreatUHC: a Paper 1.21.11 Minecraft plugin that runs a UHC (Ultra Hardcore) minigame — pre-game kit selection, grace period, PvP, deathmatch — with custom kits/crafts, ported ultimate-item abilities, vanilla mechanics overrides, world-border damage, and an optional Glicko-style rating system. Java 21, Gradle, no tests, no CI.
 
 ## Project Overview
@@ -36,7 +35,6 @@ Key facts an editor must respect:
 - Everything runs on the main thread. There is no `runTaskAsynchronously` anywhere; the deathmatch arena generator and sugarcane pass are synchronous in-tick work. Do not introduce async Bukkit access; if you need async, marshal back with the scheduler.
 - Persistence is YAML only: `config.yml` (Bukkit config API) and `ratings.yml` (raw `YamlConfiguration` held in `plugin.ratingConfig`, saved by `saveAll()` every 2400 ticks and on disable). No database, no JSON.
 - **PlaceholderAPI is a hard dependency** (`plugin.yml` `depend`). The server refuses to load GreatUHC without it; `Placeholders` registers unconditionally in `onEnable()`.
-- No other plugin dependency. WeaponMaster's item abilities were ported into `customitems/` (see below); do not reintroduce its Maven artifact or `softdepend` entry.
 - No other plugin dependency. WeaponMaster's item abilities were ported into `customitems/` (see below); do not reintroduce its dependency or `softdepend` entry.
 
 ## Key Directories
@@ -126,7 +124,6 @@ Deploy: drop the jar into a Paper 1.21.11 server's `plugins/` folder and restart
 
 ## Runtime/Tooling Preferences
 
-- Runtime: **Paper 1.18.2** (`api-version: 1.18`), **JDK 17**. Required: PlaceholderAPI (hard dependency). Required worlds: `world` and `world_nether` (rename via `config.yml` if different). Optional: AnimatedScoreboard.
 - Build: **Gradle wrapper only**, Kotlin DSL. Output jar contains only plugin classes and resources — all dependencies are `compileOnly`, nothing is shaded or relocated.
 - Runtime: **Paper 1.21.11** (`api-version: 1.21`), **JDK 21**. Required: PlaceholderAPI (hard dependency). Required worlds: `world` and `world_nether` (rename via `config.yml` if different). Optional: AnimatedScoreboard.
 - Clean clone builds without local artifacts: every dependency resolves from Maven repositories. WeaponMaster is no longer used.
@@ -135,7 +132,6 @@ Deploy: drop the jar into a Paper 1.21.11 server's `plugins/` folder and restart
 
 ## Testing & QA
 
-  1. `mvn package`, drop the jar next to PlaceholderAPI, restart, confirm `GreatUHC finished setting up!` and `Successfully registered internal expansion: GreatUHC` in the log.
 - **There are no automated tests and no test framework.** `src/test/` does not exist; `build.gradle.kts` declares no test dependencies. `./gradlew test` is a no-op.
 - Verification is manual, in-game, on a running Paper 1.21.11 server (`./gradlew runServer`). Minimum smoke path:
   1. `./gradlew runServer`, confirm `GreatUHC finished setting up!` and `Successfully registered internal expansion: GreatUHC` in the console.
