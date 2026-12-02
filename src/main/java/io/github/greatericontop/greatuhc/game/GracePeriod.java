@@ -78,23 +78,23 @@ public class GracePeriod {
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             player.getInventory().clear();
-            player.getAttribute(Attribute.GENERIC_MAX_HEALTH).setBaseValue(40.0);
+            player.getAttribute(Attribute.MAX_HEALTH).setBaseValue(40.0);
             if (gameManager.getPlugin().uhcFastReflexes) {
-                player.getAttribute(Attribute.GENERIC_ATTACK_SPEED).setBaseValue(99.0);
+                player.getAttribute(Attribute.ATTACK_SPEED).setBaseValue(99.0);
             } else {
-                player.getAttribute(Attribute.GENERIC_ATTACK_SPEED).setBaseValue(4.0);
+                player.getAttribute(Attribute.ATTACK_SPEED).setBaseValue(4.0);
             }
 
             for (PotionEffect effect : player.getActivePotionEffects()) {
                 player.removePotionEffect(effect.getType());
             }
             player.addPotionEffect(new PotionEffect(PotionEffectType.SATURATION, 18_000, 0));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 18_000, 0));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 18_000, 0));
             player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 18_000, 0));
             player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 18_000, 3));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 200, 4));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 200, 4));
             player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 200, 4));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_DIGGING, 200, 1));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.MINING_FATIGUE, 200, 1));
 
             gameManager.getPreGameManager().giveKitTo(player, gameManager.getPlugin().uhcEnhancedKits);
             if (randomUltimate != null) {

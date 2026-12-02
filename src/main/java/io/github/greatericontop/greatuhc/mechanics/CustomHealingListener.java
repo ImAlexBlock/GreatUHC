@@ -57,7 +57,7 @@ public class CustomHealingListener implements Listener {
             SkullMeta im = (SkullMeta) head.getItemMeta();
             im.setOwningPlayer(victim);
             im.setDisplayName(String.format("§c%s§7's §bHead §e§lRIGHT CLICK", victim.getName()));
-            im.addEnchant(Enchantment.LUCK, 1, true);
+            im.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
             head.setItemMeta(im);
             victim.getWorld().dropItemNaturally(victim.getLocation(), head);
         }
@@ -90,7 +90,7 @@ public class CustomHealingListener implements Listener {
         }
         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 500, 1));
         if (plugin.uhcPowerfulHeads) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 400, 0));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 400, 0));
         }
         item.setAmount(item.getAmount() - 1);
         headEatCooldown.put(player.getUniqueId(), true);

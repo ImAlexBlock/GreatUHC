@@ -141,13 +141,13 @@ public class UHCCustomDamage implements Listener {
         // buff protection
         int totalProtectionLevel = 0;
         ItemStack helmet = player.getInventory().getHelmet();
-        totalProtectionLevel += helmet != null ? helmet.getEnchantmentLevel(Enchantment.PROTECTION_ENVIRONMENTAL) : 0;
+        totalProtectionLevel += helmet != null ? helmet.getEnchantmentLevel(Enchantment.PROTECTION) : 0;
         ItemStack chestplate = player.getInventory().getChestplate();
-        totalProtectionLevel += chestplate != null ? chestplate.getEnchantmentLevel(Enchantment.PROTECTION_ENVIRONMENTAL) : 0;
+        totalProtectionLevel += chestplate != null ? chestplate.getEnchantmentLevel(Enchantment.PROTECTION) : 0;
         ItemStack leggings = player.getInventory().getLeggings();
-        totalProtectionLevel += leggings != null ? leggings.getEnchantmentLevel(Enchantment.PROTECTION_ENVIRONMENTAL) : 0;
+        totalProtectionLevel += leggings != null ? leggings.getEnchantmentLevel(Enchantment.PROTECTION) : 0;
         ItemStack boots = player.getInventory().getBoots();
-        totalProtectionLevel += boots != null ? boots.getEnchantmentLevel(Enchantment.PROTECTION_ENVIRONMENTAL) : 0;
+        totalProtectionLevel += boots != null ? boots.getEnchantmentLevel(Enchantment.PROTECTION) : 0;
         if (totalProtectionLevel > 0) {
             totalProtectionLevel = Math.min(totalProtectionLevel, 18); // arbitrary threshold
             double damageMultiplier = Math.pow(0.9825, totalProtectionLevel); // multiplicative reduction makes high levels less overpowered
@@ -164,7 +164,7 @@ public class UHCCustomDamage implements Listener {
         if (event.isCancelled())  return;
 
         ItemStack attackingItem = player.getInventory().getItemInMainHand();
-        int sharpnessLevel = attackingItem.getEnchantmentLevel(Enchantment.DAMAGE_ALL);
+        int sharpnessLevel = attackingItem.getEnchantmentLevel(Enchantment.SHARPNESS);
         if (sharpnessLevel > 0) {
             // add 0.75 damage per sharpness level (now 1.25 each - the first level starts at 1, so we subtract 0.5)
             // this isn't perfect as EntityDamageByEntityEvent isn't called ALWAYS

@@ -63,7 +63,7 @@ public class Crafts implements Listener {
     }
     private static void quickPick() {
         ItemStack quickPick = new ItemStack(Material.IRON_PICKAXE, 1);
-        quickPick.addEnchantment(Enchantment.DIG_SPEED, 1);
+        quickPick.addEnchantment(Enchantment.EFFICIENCY, 1);
         ShapedRecipe quickPickRecipe = new ShapedRecipe(new NamespacedKey("uhc", "quick_pick"), quickPick);
         quickPickRecipe.shape("III", "CsC", " s ");
         quickPickRecipe.setIngredient('I', Material.IRON_INGOT);
@@ -83,7 +83,7 @@ public class Crafts implements Listener {
         ItemStack sharpBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) sharpBook.getItemMeta();
         im.setDisplayName("§cBook of Sharpening");
-        im.addStoredEnchant(Enchantment.DAMAGE_ALL, 1, false);
+        im.addStoredEnchant(Enchantment.SHARPNESS, 1, false);
         sharpBook.setItemMeta(im);
         ShapedRecipe sharpBookRecipe = new ShapedRecipe(new NamespacedKey("uhc", "sharp_book"), sharpBook);
         sharpBookRecipe.shape("f  ", " pp", " pS");
@@ -94,10 +94,10 @@ public class Crafts implements Listener {
     }
     private static void apprenticeHelmet() {
         ItemStack apprenticeHelmet = new ItemStack(Material.IRON_HELMET, 1);
-        apprenticeHelmet.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, 1);
-        apprenticeHelmet.addUnsafeEnchantment(Enchantment.PROTECTION_EXPLOSIONS, 1);
-        apprenticeHelmet.addUnsafeEnchantment(Enchantment.PROTECTION_PROJECTILE, 1);
-        apprenticeHelmet.addUnsafeEnchantment(Enchantment.PROTECTION_FIRE, 1);
+        apprenticeHelmet.addUnsafeEnchantment(Enchantment.PROTECTION, 1);
+        apprenticeHelmet.addUnsafeEnchantment(Enchantment.BLAST_PROTECTION, 1);
+        apprenticeHelmet.addUnsafeEnchantment(Enchantment.PROJECTILE_PROTECTION, 1);
+        apprenticeHelmet.addUnsafeEnchantment(Enchantment.FIRE_PROTECTION, 1);
         ShapedRecipe apprenticeHelmetRecipe = new ShapedRecipe(new NamespacedKey("uhc", "apprentice_helmet"), apprenticeHelmet);
         apprenticeHelmetRecipe.shape("iii", "iRi");
         apprenticeHelmetRecipe.setIngredient('i', Material.IRON_INGOT);
@@ -107,10 +107,10 @@ public class Crafts implements Listener {
     private static void tarnhelm() {
         ItemStack tarnhelm = new ItemStack(Material.DIAMOND_HELMET, 1);
         ItemMeta im = tarnhelm.getItemMeta();
-        im.addEnchant(Enchantment.PROTECTION_ENVIRONMENTAL, 2, true);
-        im.addEnchant(Enchantment.PROTECTION_EXPLOSIONS, 1, true);
-        im.addEnchant(Enchantment.PROTECTION_PROJECTILE, 1, true);
-        im.addEnchant(Enchantment.PROTECTION_FIRE, 1, true);
+        im.addEnchant(Enchantment.PROTECTION, 2, true);
+        im.addEnchant(Enchantment.BLAST_PROTECTION, 1, true);
+        im.addEnchant(Enchantment.PROJECTILE_PROTECTION, 1, true);
+        im.addEnchant(Enchantment.FIRE_PROTECTION, 1, true);
         im.setDisplayName("§bTarnhelm");
         tarnhelm.setItemMeta(im);
         ShapedRecipe tarnhelmRecipe = new ShapedRecipe(new NamespacedKey("uhc", "tarnhelm"), tarnhelm);
@@ -132,8 +132,8 @@ public class Crafts implements Listener {
     private static void netherBlessing() {
         ItemStack netherBlessing = new ItemStack(Material.ENCHANTED_BOOK, 1);
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) netherBlessing.getItemMeta();
-        im.addStoredEnchant(Enchantment.PROTECTION_ENVIRONMENTAL, 2, false);
-        im.addStoredEnchant(Enchantment.DURABILITY, 2, false);
+        im.addStoredEnchant(Enchantment.PROTECTION, 2, false);
+        im.addStoredEnchant(Enchantment.UNBREAKING, 2, false);
         im.addStoredEnchant(Enchantment.THORNS, 1, false);
         im.setDisplayName("§4Nether Blessing");
         netherBlessing.setItemMeta(im);
@@ -147,7 +147,7 @@ public class Crafts implements Listener {
         ItemStack protectionBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) protectionBook.getItemMeta();
         im.setDisplayName("§cBook of Protection");
-        im.addStoredEnchant(Enchantment.PROTECTION_ENVIRONMENTAL, 1, false);
+        im.addStoredEnchant(Enchantment.PROTECTION, 1, false);
         protectionBook.setItemMeta(im);
         ShapedRecipe protectionBookRecipe = new ShapedRecipe(new NamespacedKey("uhc", "protection_book"), protectionBook);
         protectionBookRecipe.shape("pp", "pI");
@@ -159,7 +159,7 @@ public class Crafts implements Listener {
         ItemStack holyWater = new ItemStack(Material.POTION, 1);
         PotionMeta im = (PotionMeta) holyWater.getItemMeta();
         im.setDisplayName("§7Holy Water");
-        im.addCustomEffect(new PotionEffect(PotionEffectType.HEAL, 1, 2), true);
+        im.addCustomEffect(new PotionEffect(PotionEffectType.INSTANT_HEALTH, 1, 2), true);
         im.setColor(Color.fromRGB(0xfc2524)); // instant health color
         holyWater.setItemMeta(im);
         ShapedRecipe holyWaterRecipe = new ShapedRecipe(new NamespacedKey("uhc", "holy_water"), holyWater);
@@ -191,7 +191,7 @@ public class Crafts implements Listener {
         ItemStack philosopherPickaxe = new ItemStack(Material.DIAMOND_PICKAXE, 1);
         Damageable im = (Damageable) philosopherPickaxe.getItemMeta();
         im.setDisplayName("§ePhilosopher Pickaxe");
-        im.addEnchant(Enchantment.LOOT_BONUS_BLOCKS, 2, true);
+        im.addEnchant(Enchantment.FORTUNE, 2, true);
         im.setDamage(1561 - 3);
         AntiAnvil.disallowAnvil(im);
         philosopherPickaxe.setItemMeta(im);
@@ -239,7 +239,7 @@ public class Crafts implements Listener {
         ItemStack powerBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) powerBook.getItemMeta();
         im.setDisplayName("§cBook of Power");
-        im.addStoredEnchant(Enchantment.ARROW_DAMAGE, 1, true);
+        im.addStoredEnchant(Enchantment.POWER, 1, true);
         powerBook.setItemMeta(im);
         ShapedRecipe bookOfPowerRecipe = new ShapedRecipe(new NamespacedKey("uhc", "power_book"), powerBook);
         bookOfPowerRecipe.shape("B  ", " pp", " pB");
@@ -261,7 +261,7 @@ public class Crafts implements Listener {
         im18.setLore(List.of("§7Tempt Fate and get a powerful", "§7blessing or curse."));
         im18.addCustomEffect(new PotionEffect(PotionEffectType.ABSORPTION, 2400, 8), true); // 18 hearts
         im18.addCustomEffect(new PotionEffect(PotionEffectType.SPEED, 900, 1), true);
-        im18.addCustomEffect(new PotionEffect(PotionEffectType.JUMP, 900, 4), true);
+        im18.addCustomEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 900, 4), true);
         im18.setColor(Color.fromRGB(0x349c00)); // luck color
         chestOfFate.setItemMeta(im18);
         ShapedRecipe chestOfFateRecipe = new ShapedRecipe(new NamespacedKey("uhc", "chest_of_fate"), chestOfFate);
@@ -274,7 +274,7 @@ public class Crafts implements Listener {
         ItemStack cupidsBow = new ItemStack(Material.BOW, 1);
         ItemMeta im = cupidsBow.getItemMeta();
         im.setDisplayName("§cCupid's Bow");
-        im.addEnchant(Enchantment.ARROW_FIRE, 1, false);
+        im.addEnchant(Enchantment.FLAME, 1, false);
         AntiAnvil.disallowAnvil(im);
         cupidsBow.setItemMeta(im);
         ShapedRecipe cupidsBowRecipe = new ShapedRecipe(new NamespacedKey("uhc", "cupids_bow"), cupidsBow);
@@ -313,7 +313,7 @@ public class Crafts implements Listener {
                 "§7Roll the dice of god, and see!",
                 "§7Get a random ultimate item."
         ));
-        im.addEnchant(Enchantment.LUCK, 1, true);
+        im.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
         diceOfGod.setItemMeta(im);
         ShapedRecipe diceOfGodRecipe = new ShapedRecipe(new NamespacedKey("uhc", "dice_of_god"), diceOfGod);
         diceOfGodRecipe.shape("mJm", "mHm", "mmm");
@@ -365,7 +365,7 @@ public class Crafts implements Listener {
     private static void sugarCookie() {
         ItemStack sugarCookie = new ItemStack(Material.COOKIE, 1);
         ItemMeta im = sugarCookie.getItemMeta();
-        im.addEnchant(Enchantment.LUCK, 1, true);
+        im.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
         im.setDisplayName("§eSugar Cookie");
         im.setLore(List.of(
                 "Sugary",
@@ -402,7 +402,7 @@ public class Crafts implements Listener {
         ItemStack toughnessPotion = new ItemStack(Material.POTION, 1);
         PotionMeta im = (PotionMeta) toughnessPotion.getItemMeta();
         im.setDisplayName("§bPotion of Toughness");
-        im.addCustomEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 2100, 0), true);
+        im.addCustomEffect(new PotionEffect(PotionEffectType.RESISTANCE, 2100, 0), true);
         im.setColor(Color.fromRGB(0x7eb2ca)); // speed color
         toughnessPotion.setItemMeta(im);
         ShapedRecipe toughnessPotionRecipe = new ShapedRecipe(new NamespacedKey("uhc", "toughness_potion"), toughnessPotion);
@@ -468,7 +468,7 @@ public class Crafts implements Listener {
         im.setLore(List.of(
                 "§eRandom piece of netherite armor!"
         ));
-        im.addEnchant(Enchantment.PROTECTION_ENVIRONMENTAL, 3, false);
+        im.addEnchant(Enchantment.PROTECTION, 3, false);
         fusion.setItemMeta(im);
         ShapelessRecipe fusionRecipe = new ShapelessRecipe(new NamespacedKey("uhc", "fusion_armor"), fusion);
         fusionRecipe.addIngredient(new RecipeChoice.MaterialChoice(Material.DIAMOND_HELMET, Material.DIAMOND_CHESTPLATE, Material.DIAMOND_LEGGINGS, Material.DIAMOND_BOOTS));
@@ -498,7 +498,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackExodus() {
         ItemStack exodus = new ItemStack(Material.DIAMOND_HELMET, 1);
         ItemMeta im = exodus.getItemMeta();
-        im.addEnchant(Enchantment.DURABILITY, 3, false);
+        im.addEnchant(Enchantment.UNBREAKING, 3, false);
         im.setDisplayName("§cExodus");
         im.setLore(List.of("id: EXODUS", "§bGives you regeneration every time you hit something!"));
         AntiAnvil.disallowAnvil(im);
@@ -516,9 +516,9 @@ public class Crafts implements Listener {
     private static ItemStack itemStackSevenLeagueBoots() {
         ItemStack sevenLeagueBoots = new ItemStack(Material.DIAMOND_BOOTS, 1);
         ItemMeta im = sevenLeagueBoots.getItemMeta();
-        im.addEnchant(Enchantment.PROTECTION_ENVIRONMENTAL, 3, false);
-        im.addEnchant(Enchantment.PROTECTION_FALL, 3, false);
-        im.addEnchant(Enchantment.DURABILITY, 2, false);
+        im.addEnchant(Enchantment.PROTECTION, 3, false);
+        im.addEnchant(Enchantment.FEATHER_FALLING, 3, false);
+        im.addEnchant(Enchantment.UNBREAKING, 2, false);
         im.setDisplayName("§eSeven League Boots");
         sevenLeagueBoots.setItemMeta(im);
         return sevenLeagueBoots;
@@ -526,12 +526,12 @@ public class Crafts implements Listener {
     private static ItemStack itemStackHermesBoots() {
         ItemStack hermesBoots = new ItemStack(Material.DIAMOND_BOOTS, 1);
         ItemMeta im = hermesBoots.getItemMeta();
-        im.addEnchant(Enchantment.PROTECTION_ENVIRONMENTAL, 1, false);
-        im.addEnchant(Enchantment.DURABILITY, 1, false);
+        im.addEnchant(Enchantment.PROTECTION, 1, false);
+        im.addEnchant(Enchantment.UNBREAKING, 1, false);
         im.setDisplayName("§6Hermes Boots");
-        im.addAttributeModifier(Attribute.GENERIC_ARMOR, new AttributeModifier(UUID.randomUUID(), "UHC", 3, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlot.FEET));
-        im.addAttributeModifier(Attribute.GENERIC_ARMOR_TOUGHNESS, new AttributeModifier(UUID.randomUUID(), "UHC", 2, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlot.FEET));
-        im.addAttributeModifier(Attribute.GENERIC_MOVEMENT_SPEED, new AttributeModifier(UUID.randomUUID(), "UHC", 0.1, AttributeModifier.Operation.ADD_SCALAR, EquipmentSlot.FEET));
+        im.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(UUID.randomUUID(), "UHC", 3, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlot.FEET));
+        im.addAttributeModifier(Attribute.ARMOR_TOUGHNESS, new AttributeModifier(UUID.randomUUID(), "UHC", 2, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlot.FEET));
+        im.addAttributeModifier(Attribute.MOVEMENT_SPEED, new AttributeModifier(UUID.randomUUID(), "UHC", 0.1, AttributeModifier.Operation.ADD_SCALAR, EquipmentSlot.FEET));
         hermesBoots.setItemMeta(im);
         return hermesBoots;
     }
@@ -546,9 +546,9 @@ public class Crafts implements Listener {
     private static ItemStack itemStackHideOfLeviathan() {
         ItemStack hideOfLeviathan = new ItemStack(Material.DIAMOND_LEGGINGS, 1);
         ItemMeta im = hideOfLeviathan.getItemMeta();
-        im.addEnchant(Enchantment.PROTECTION_ENVIRONMENTAL, 4, true);
-        im.addEnchant(Enchantment.OXYGEN, 3, true);
-        im.addEnchant(Enchantment.DURABILITY, 1, true);
+        im.addEnchant(Enchantment.PROTECTION, 4, true);
+        im.addEnchant(Enchantment.RESPIRATION, 3, true);
+        im.addEnchant(Enchantment.UNBREAKING, 1, true);
         im.setDisplayName("§9Hide of Leviathan");
         hideOfLeviathan.setItemMeta(im);
         return hideOfLeviathan;
@@ -556,7 +556,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackDragonArmor() {
         ItemStack dragonArmor = new ItemStack(Material.DIAMOND_CHESTPLATE, 1);
         ItemMeta im = dragonArmor.getItemMeta();
-        im.addEnchant(Enchantment.PROTECTION_ENVIRONMENTAL, 3, false);
+        im.addEnchant(Enchantment.PROTECTION, 3, false);
         im.setDisplayName("§5Dragon Armor");
         im.setLore(List.of("id: DRAGON_ARMOR", "§bReduces damage taken by 5%", "§bIncreases damage dealt by 2%"));
         dragonArmor.setItemMeta(im);
@@ -565,7 +565,7 @@ public class Crafts implements Listener {
     private static ItemStack itemStackAnduril() {
         ItemStack anduril = new ItemStack(Material.IRON_SWORD, 1);
         ItemMeta im = anduril.getItemMeta();
-        im.addEnchant(Enchantment.DAMAGE_ALL, 1, false);
+        im.addEnchant(Enchantment.SHARPNESS, 1, false);
         im.setDisplayName("§aAnduril");
         im.setLore(List.of("id: ANDURIL", "§bPermanent Speed I", "§bPermanent Resistance I"));
         AntiAnvil.disallowAnvil(im);
@@ -595,7 +595,7 @@ public class Crafts implements Listener {
         im.setDisplayName("§cDeus Ex Machina");
         im.setLore(List.of("§7Grants invincibility!", "§cCrafting costs half your health!"));
         im.setColor(Color.fromRGB(0x775d64)); // turtle master color
-        im.addCustomEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 240, 4), true);
+        im.addCustomEffect(new PotionEffect(PotionEffectType.RESISTANCE, 240, 4), true);
         deusExMachina.setItemMeta(im);
         return deusExMachina;
     }
@@ -604,7 +604,7 @@ public class Crafts implements Listener {
         ItemMeta im = artemisBow.getItemMeta();
         im.setDisplayName("§5Artemis Bow");
         im.setLore(List.of("id: ARTEMIS_BOW", "§bArrows shot from this bow", "§bwill always hit their target!"));
-        im.addEnchant(Enchantment.DURABILITY, 1, true);
+        im.addEnchant(Enchantment.UNBREAKING, 1, true);
         AntiAnvil.disallowAnvil(im);
         artemisBow.setItemMeta(im);
         return artemisBow;
@@ -622,11 +622,11 @@ public class Crafts implements Listener {
         ItemStack bookOfThoth = new ItemStack(Material.ENCHANTED_BOOK, 1);
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) bookOfThoth.getItemMeta();
         im.setDisplayName("§cBook of Thoth");
-        im.addStoredEnchant(Enchantment.DAMAGE_ALL, 2, true);
+        im.addStoredEnchant(Enchantment.SHARPNESS, 2, true);
         im.addStoredEnchant(Enchantment.FIRE_ASPECT, 1, true);
-        im.addStoredEnchant(Enchantment.ARROW_DAMAGE, 2, true);
-        im.addStoredEnchant(Enchantment.ARROW_KNOCKBACK, 1, true);
-        im.addStoredEnchant(Enchantment.PROTECTION_ENVIRONMENTAL, 3, true);
+        im.addStoredEnchant(Enchantment.POWER, 2, true);
+        im.addStoredEnchant(Enchantment.PUNCH, 1, true);
+        im.addStoredEnchant(Enchantment.PROTECTION, 3, true);
         bookOfThoth.setItemMeta(im);
         return bookOfThoth;
     }
@@ -635,7 +635,7 @@ public class Crafts implements Listener {
         ItemMeta im = shoesOfVidar.getItemMeta();
         im.setDisplayName("§9Shoes of Vidar");
         im.addEnchant(Enchantment.DEPTH_STRIDER, 2, false);
-        im.addEnchant(Enchantment.DURABILITY, 2, false);
+        im.addEnchant(Enchantment.UNBREAKING, 2, false);
         shoesOfVidar.setItemMeta(im);
         return shoesOfVidar;
     }
@@ -644,7 +644,7 @@ public class Crafts implements Listener {
         ItemMeta im = warlockPants.getItemMeta();
         im.setDisplayName("§7Warlock Pants");
         im.setLore(Arrays.asList("id: WARLOCK_PANTS", "§bPermanent §cStrength §bwhile wearing!"));
-        im.addEnchant(Enchantment.PROTECTION_ENVIRONMENTAL, 1, false);
+        im.addEnchant(Enchantment.PROTECTION, 1, false);
         AntiAnvil.disallowAnvil(im);
         warlockPants.setItemMeta(im);
         return warlockPants;
@@ -688,7 +688,7 @@ public class Crafts implements Listener {
         PotionMeta im = (PotionMeta) flask.getItemMeta();
         im.setDisplayName("§4Flask of Ichor");
         im.setColor(Color.fromRGB(0x440a09)); // instant damage color
-        im.addCustomEffect(new PotionEffect(PotionEffectType.HARM, 1, 3), true);
+        im.addCustomEffect(new PotionEffect(PotionEffectType.INSTANT_DAMAGE, 1, 3), true);
         flask.setItemMeta(im);
         return flask;
     }

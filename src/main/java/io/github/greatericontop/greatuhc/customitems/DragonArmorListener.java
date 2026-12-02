@@ -67,10 +67,10 @@ public class DragonArmorListener implements Listener {
         if (isDragonArmor(inventory.getLeggings()))  damageProtection -= PROTECTION_EACH;
         if (isDragonArmor(inventory.getBoots()))  damageProtection -= PROTECTION_EACH;
         if (hasFullSet(inventory)) {
-            int a = inventory.getHelmet().getEnchantmentLevel(Enchantment.PROTECTION_ENVIRONMENTAL);
-            int b = inventory.getChestplate().getEnchantmentLevel(Enchantment.PROTECTION_ENVIRONMENTAL);
-            int c = inventory.getLeggings().getEnchantmentLevel(Enchantment.PROTECTION_ENVIRONMENTAL);
-            int d = inventory.getBoots().getEnchantmentLevel(Enchantment.PROTECTION_ENVIRONMENTAL);
+            int a = inventory.getHelmet().getEnchantmentLevel(Enchantment.PROTECTION);
+            int b = inventory.getChestplate().getEnchantmentLevel(Enchantment.PROTECTION);
+            int c = inventory.getLeggings().getEnchantmentLevel(Enchantment.PROTECTION);
+            int d = inventory.getBoots().getEnchantmentLevel(Enchantment.PROTECTION);
             damageProtection -= (a + b + c + d) * PROTECTION_ENCHANT;
         }
         if (damageProtection >= 0.999)  return;

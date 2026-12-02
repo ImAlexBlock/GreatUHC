@@ -1,10 +1,11 @@
 # Repository Guidelines
 
 GreatUHC: a Paper 1.18.2 Minecraft plugin that runs a UHC (Ultra Hardcore) minigame — pre-game kit selection, grace period, PvP, deathmatch — with custom kits/crafts, ported ultimate-item abilities, vanilla mechanics overrides, world-border damage, and an optional Glicko-style rating system. Java 16, Maven, no tests, no CI.
+GreatUHC: a Paper 1.21.11 Minecraft plugin that runs a UHC (Ultra Hardcore) minigame — pre-game kit selection, grace period, PvP, deathmatch — with custom kits/crafts, ported ultimate-item abilities, vanilla mechanics overrides, world-border damage, and an optional Glicko-style rating system. Java 21, Gradle, no tests, no CI.
 
 ## Project Overview
 
-- Single plugin artifact `io.github.greatericontop:GreatUHC` (`pom.xml`), version injected into `plugin.yml` via resource filtering.
+- Single plugin artifact `io.github.greatericontop:GreatUHC` (`build.gradle.kts`), version injected into `plugin.yml` via Gradle resource expansion.
 - Gameplay is one linear state machine driven by a 1-tick clock plus ~20 event listeners that patch vanilla behaviour.
 - Docs are user-facing only (`README.md`, `Configuring.md`, `KitsAndCrafts.md`, `GameplayChanges.md`, `RatingSystem.md`); `CompileItYourself.md` is the build guide.
 
@@ -36,6 +37,7 @@ Key facts an editor must respect:
 - Persistence is YAML only: `config.yml` (Bukkit config API) and `ratings.yml` (raw `YamlConfiguration` held in `plugin.ratingConfig`, saved by `saveAll()` every 2400 ticks and on disable). No database, no JSON.
 - **PlaceholderAPI is a hard dependency** (`plugin.yml` `depend`). The server refuses to load GreatUHC without it; `Placeholders` registers unconditionally in `onEnable()`.
 - No other plugin dependency. WeaponMaster's item abilities were ported into `customitems/` (see below); do not reintroduce its Maven artifact or `softdepend` entry.
+- No other plugin dependency. WeaponMaster's item abilities were ported into `customitems/` (see below); do not reintroduce its dependency or `softdepend` entry.
 
 ## Key Directories
 
@@ -67,17 +69,20 @@ assets/                    doc screenshots only — never shipped
 
 ## Development Commands
 
-No Maven wrapper; `mvn` must be on `PATH` (not installed on the current workstation as of this writing).
+Uses the Gradle wrapper (Gradle 9.9.3). JDK 21 toolchain; no local installs beyond a JDK.
 
 ```bash
-mvn package        # → target/GreatUHC-<version>.jar
-mvn                # defaultGoal is `clean compile package`
-mvn compile        # fastest compile-only check
+./gradlew build        # → build/libs/GreatUHC-<version>.jar
+./gradlew compileJava  # fastest compile-only check
+./gradlew runServer    # Paper 1.21.11 + PlaceholderAPI dev server (run/)
 ```
 
 PlaceholderAPI is resolved from `https://repo.extendedclip.com/releases/` (pinned 2.11.6, `provided`). The old `content/repositories/placeholderapi` path is dead; do not restore it.
+`runServer` comes from the `xyz.jpenilla.run-paper` plugin. It downloads Paper 1.21.11 and PlaceholderAPI 2.11.6 into `run/`, installs the built plugin jar, and auto-accepts the EULA. Run directory contents (`run/`) are gitignored.
 
-Deploy: drop the jar into a Paper 1.18.2 server's `plugins/` folder and restart. No CI, no lint, no test task, no dev-server harness exists.
+PlaceholderAPI is resolved from `https://repo.extendedclip.com/releases/` (pinned 2.11.6, `compileOnly`). The old `content/repositories/placeholderapi` path is dead; do not restore it.
+
+Deploy: drop the jar into a Paper 1.21.11 server's `plugins/` folder and restart. No CI, no lint, no test sources.
 
 ## Code Conventions & Common Patterns
 
@@ -93,14 +98,15 @@ Deploy: drop the jar into a Paper 1.18.2 server's `plugins/` folder and restart.
 - **Config pattern:** no DTOs. Read keys directly (`plugin.getConfig().getInt("pvp_time")`, dotted paths); managers that cache values expose `reloadFromConfig()` and are called from `GreatUHCMain.doReload()`. New keys need defaults in `config.yml` with a comment, plus a code-level default for safety.
 - **Messages:** no i18n files. Hardcoded `§` colour codes; `&` codes only for the configurable `game_shortener.message` (translated with `ChatColor.translateAlternateColorCodes`). Adventure `Component` for click/hover UI and titles, `Bukkit.broadcastMessage(String)` for plain broadcasts.
 - **State maps:** player-scoped state is `HashMap<UUID, …>`/`HashSet<UUID>` fields on the owning listener or manager. Clean up on quit/death in the relevant listener.
-- **Java level:** 16, but treat 17 as the toolchain — records, text blocks, switch arrows, and `instanceof` patterns are already in use. Paper API is required (Adventure is not in Spigot 1.18).
+- **Java level:** 21 (`build.gradle.kts` toolchain, Paper 1.21 requirement). Records, text blocks, switch arrows, and pattern matching are all available; Paper API is required (Adventure).
 - Avoid: async Bukkit calls, new global singletons, config objects, message bundles, tests-less structural refactors of `Crafts`/`CraftLimiter` (single 1000-line registry by design).
 
 ## Important Files
 
 | File | Why it matters |
 |---|---|
-| `pom.xml` | Build, versions, `provided` deps, resource filtering |
+| `build.gradle.kts` | Build, versions, `compileOnly` deps, resource expansion, `runServer` |
+| `settings.gradle.kts`, `gradlew`, `gradle/wrapper/` | Gradle project + wrapper (Gradle 9.9.3) |
 | `src/main/resources/plugin.yml` | Main class, commands, permissions, `softdepend`; `version` is `'${project.version}'` — never hardcode |
 | `src/main/resources/config.yml` | All tunables (phase ticks, borders, deathmatch terrain, spread, border damage, rating hyperparameters) |
 | `GreatUHCMain.java` | Wiring, modifier flags, `saveAll()`, `doReload()` |
@@ -120,18 +126,19 @@ Deploy: drop the jar into a Paper 1.18.2 server's `plugins/` folder and restart.
 
 ## Runtime/Tooling Preferences
 
-- Build: **Maven only** (no Gradle, no wrapper). Output jar contains only plugin classes and resources — all three dependencies are `provided`, nothing is shaded or relocated.
 - Runtime: **Paper 1.18.2** (`api-version: 1.18`), **JDK 17**. Required: PlaceholderAPI (hard dependency). Required worlds: `world` and `world_nether` (rename via `config.yml` if different). Optional: AnimatedScoreboard.
-- Compile toolchain: JDK 17 recommended for reading Paper 1.18.2 class files, despite `source/target 16`.
+- Build: **Gradle wrapper only**, Kotlin DSL. Output jar contains only plugin classes and resources — all dependencies are `compileOnly`, nothing is shaded or relocated.
+- Runtime: **Paper 1.21.11** (`api-version: 1.21`), **JDK 21**. Required: PlaceholderAPI (hard dependency). Required worlds: `world` and `world_nether` (rename via `config.yml` if different). Optional: AnimatedScoreboard.
 - Clean clone builds without local artifacts: every dependency resolves from Maven repositories. WeaponMaster is no longer used.
 - No formatting/lint enforcement configured (no `.editorconfig`, checkstyle, spotless). Match surrounding style; the codebase is 4-space indented with two-space `return` guard clauses and blank-line padding.
 - Keep `KitsAndCrafts.md`, `GameplayChanges.md`, and `Configuring.md` in sync when you add player-visible kits, mechanics, commands, or config keys.
 
 ## Testing & QA
 
-- **There are no automated tests and no test framework.** `src/test/` does not exist; `pom.xml` has zero test dependencies and no Surefire/JaCoCo config. `mvn test` is a no-op.
-- Verification is manual, in-game, on a running Paper 1.18.2 server. Minimum smoke path:
   1. `mvn package`, drop the jar next to PlaceholderAPI, restart, confirm `GreatUHC finished setting up!` and `Successfully registered internal expansion: GreatUHC` in the log.
+- **There are no automated tests and no test framework.** `src/test/` does not exist; `build.gradle.kts` declares no test dependencies. `./gradlew test` is a no-op.
+- Verification is manual, in-game, on a running Paper 1.21.11 server (`./gradlew runServer`). Minimum smoke path:
+  1. `./gradlew runServer`, confirm `GreatUHC finished setting up!` and `Successfully registered internal expansion: GreatUHC` in the console.
   2. `/uhcstart` → observe PRE_GAME → GRACE_PERIOD → PVP → DEATHMATCH transitions.
   3. `/uhc` toggles the modifier you touched; `/uhc extend-clock <seconds>` jumps phases; `/uhc debug-mode` enables `plugin.debugMsg(player, …)` tracing.
   4. `/uhcrating` and `/uhcrecipes` for the secondary commands; `%greatuhc_*%` placeholders via the `setup_files/globalscoreboard.yml` scoreboard.

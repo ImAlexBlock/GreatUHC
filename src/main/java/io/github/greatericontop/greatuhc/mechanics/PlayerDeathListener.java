@@ -54,7 +54,7 @@ public class PlayerDeathListener implements Listener {
         Player killer = event.getPlayer().getKiller();
         if (killer != null) {
             killer.sendMessage(String.format("§aYou killed §f%s§a!", player.getName()));
-            killer.addPotionEffect(new PotionEffect(PotionEffectType.INCREASE_DAMAGE, 100, 0));
+            killer.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 100, 0));
         }
 
         if (plugin.uhcRated) {

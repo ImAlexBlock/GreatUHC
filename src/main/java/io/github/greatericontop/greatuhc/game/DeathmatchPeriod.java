@@ -182,7 +182,7 @@ public class DeathmatchPeriod {
             int[] positions = GameUtils.shufflePositions(random);
             int i = 0;
             for (Player player : Bukkit.getOnlinePlayers()) {
-                player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 200, 4));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 200, 4));
 
                 int x = (int) Math.round(SPREAD_RADIUS * Math.cos(positions[i]*ANGLE_CONVERSION));
                 int z = (int) Math.round(SPREAD_RADIUS * Math.sin(positions[i]*ANGLE_CONVERSION));

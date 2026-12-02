@@ -76,10 +76,10 @@ public class ItemBloodlustListener implements Listener {
             } else {
                 necessarySharpnessLevel = 0;
             }
-            if (im.getEnchantLevel(Enchantment.DAMAGE_ALL) != necessarySharpnessLevel) {
-                im.removeEnchant(Enchantment.DAMAGE_ALL);
+            if (im.getEnchantLevel(Enchantment.SHARPNESS) != necessarySharpnessLevel) {
+                im.removeEnchant(Enchantment.SHARPNESS);
                 //if (necessarySharpnessLevel != 0) {
-                    im.addEnchant(Enchantment.DAMAGE_ALL, necessarySharpnessLevel, false);
+                    im.addEnchant(Enchantment.SHARPNESS, necessarySharpnessLevel, false);
                 //}
                 player.sendMessage("§aYour §cBloodlust §awas upgraded!");
                 player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);

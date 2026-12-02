@@ -1,6 +1,12 @@
 # Compiling Instructions
 
-This plugin depends on PlaceholderAPI at compile time.
-Maven downloads it from the PlaceholderAPI repository, so no manual setup is needed.
+This project uses the Gradle wrapper.
+You need JDK 21 or newer.
 
-Run `mvn package` in the root directory of the project.
+```bash
+./gradlew build        # jar goes to build/libs/
+./gradlew runServer    # start a Paper 1.21.11 test server
+```
+
+`runServer` downloads Paper and PlaceholderAPI into `run/`.
+It accepts the EULA automatically.

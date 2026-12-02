@@ -70,7 +70,7 @@ public class ItemVitalityListener implements Listener {
                     entity.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 240, 0));
                 } else {
                     // Other
-                    entity.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 300, 0));
+                    entity.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 300, 0));
                     entity.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 240, 0));
                 }
             }

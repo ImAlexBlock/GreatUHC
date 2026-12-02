@@ -44,7 +44,7 @@ public class AndurilItemListener implements Listener {
             public void run() {
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     if (!ItemIdUtil.hasId(player.getInventory().getItemInMainHand(), "id: ANDURIL"))  continue;
-                    player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, EFFECT_TICKS, 0, true));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, EFFECT_TICKS, 0, true));
                     player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, EFFECT_TICKS, 0, true));
                 }
             }

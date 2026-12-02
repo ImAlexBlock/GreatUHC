@@ -36,7 +36,7 @@ public class ItemSugarCookieListener implements Listener {
         if (im.getLore().get(0).equals("Sugary")) {
             Player player = event.getPlayer();
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 400, 1));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 400, 3));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 400, 3));
             player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
         }
     }

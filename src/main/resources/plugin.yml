@@ -1,7 +1,7 @@
 name: GreatUHC
-version: '${project.version}'
+version: '${version}'
 main: io.github.greatericontop.greatuhc.GreatUHCMain
-api-version: 1.18
+api-version: 1.21
 authors: [greateric]
 
 depend: [PlaceholderAPI]

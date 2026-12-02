@@ -90,14 +90,14 @@ public class PreGameManager {
                 case 3 -> leatherBoots = new ItemStack(Material.IRON_BOOTS, 1);
             }
         }
-        leatherHelmet.addEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, 1);
-        leatherHelmet.addEnchantment(Enchantment.DURABILITY, 1);
-        leatherChestplate.addEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, 1);
-        leatherChestplate.addEnchantment(Enchantment.DURABILITY, 1);
-        leatherLeggings.addEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, 1);
-        leatherLeggings.addEnchantment(Enchantment.DURABILITY, 1);
-        leatherBoots.addEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, 1);
-        leatherBoots.addEnchantment(Enchantment.DURABILITY, 1);
+        leatherHelmet.addEnchantment(Enchantment.PROTECTION, 1);
+        leatherHelmet.addEnchantment(Enchantment.UNBREAKING, 1);
+        leatherChestplate.addEnchantment(Enchantment.PROTECTION, 1);
+        leatherChestplate.addEnchantment(Enchantment.UNBREAKING, 1);
+        leatherLeggings.addEnchantment(Enchantment.PROTECTION, 1);
+        leatherLeggings.addEnchantment(Enchantment.UNBREAKING, 1);
+        leatherBoots.addEnchantment(Enchantment.PROTECTION, 1);
+        leatherBoots.addEnchantment(Enchantment.UNBREAKING, 1);
         player.getInventory().addItem(leatherHelmet, leatherChestplate, leatherLeggings, leatherBoots);
     }
     private void giveStoneGearTo(Player player, boolean isEnhanced) {
@@ -113,13 +113,13 @@ public class PreGameManager {
                 case 3 -> shovel = new ItemStack(Material.IRON_SHOVEL);
             }
         }
-        sword.addEnchantment(Enchantment.DURABILITY, 1);
-        pick.addEnchantment(Enchantment.DIG_SPEED, 2);
-        pick.addEnchantment(Enchantment.DURABILITY, 1);
-        axe.addEnchantment(Enchantment.DIG_SPEED, 2);
-        axe.addEnchantment(Enchantment.DURABILITY, 1);
-        shovel.addEnchantment(Enchantment.DIG_SPEED, 2);
-        shovel.addEnchantment(Enchantment.DURABILITY, 1);
+        sword.addEnchantment(Enchantment.UNBREAKING, 1);
+        pick.addEnchantment(Enchantment.EFFICIENCY, 2);
+        pick.addEnchantment(Enchantment.UNBREAKING, 1);
+        axe.addEnchantment(Enchantment.EFFICIENCY, 2);
+        axe.addEnchantment(Enchantment.UNBREAKING, 1);
+        shovel.addEnchantment(Enchantment.EFFICIENCY, 2);
+        shovel.addEnchantment(Enchantment.UNBREAKING, 1);
         player.getInventory().addItem(sword, pick, axe, shovel);
     }
     private void giveEcologistTo(Player player, boolean isEnhanced) {
@@ -128,7 +128,7 @@ public class PreGameManager {
         ItemStack apple = new ItemStack(Material.APPLE, 3);
         ItemStack sugarCane = new ItemStack(Material.SUGAR_CANE, 3);
         ItemStack stonePickaxe = new ItemStack(Material.STONE_PICKAXE);
-        stonePickaxe.addEnchantment(Enchantment.DIG_SPEED, 1);
+        stonePickaxe.addEnchantment(Enchantment.EFFICIENCY, 1);
         player.getInventory().addItem(lilyPad, oakLog, apple, sugarCane, stonePickaxe);
         if (isEnhanced) {
             double d = random.nextDouble();
@@ -148,7 +148,7 @@ public class PreGameManager {
         ItemStack sugarCane = new ItemStack(Material.SUGAR_CANE, 12);
         ItemStack experienceBottle = new ItemStack(Material.EXPERIENCE_BOTTLE, 30);
         ItemStack stonePickaxe = new ItemStack(Material.STONE_PICKAXE);
-        stonePickaxe.addEnchantment(Enchantment.DIG_SPEED, 1);
+        stonePickaxe.addEnchantment(Enchantment.EFFICIENCY, 1);
         player.getInventory().addItem(leather, sugarCane, experienceBottle, stonePickaxe);
         if (isEnhanced) {
             switch (random.nextInt(3)) {
@@ -158,9 +158,9 @@ public class PreGameManager {
                     ItemStack enchantedBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
                     EnchantmentStorageMeta im = (EnchantmentStorageMeta) enchantedBook.getItemMeta();
                     Enchantment[] enchants = {
-                            Enchantment.DAMAGE_ALL, Enchantment.KNOCKBACK, Enchantment.SWEEPING_EDGE,
-                            Enchantment.PROTECTION_ENVIRONMENTAL, Enchantment.PROTECTION_PROJECTILE,
-                            Enchantment.ARROW_DAMAGE, Enchantment.ARROW_KNOCKBACK};
+                            Enchantment.SHARPNESS, Enchantment.KNOCKBACK, Enchantment.SWEEPING_EDGE,
+                            Enchantment.PROTECTION, Enchantment.PROJECTILE_PROTECTION,
+                            Enchantment.POWER, Enchantment.PUNCH};
                     im.addStoredEnchant(enchants[random.nextInt(enchants.length)], 1, true);
                     enchantedBook.setItemMeta(im);
                     player.getInventory().addItem(enchantedBook);
@@ -172,7 +172,7 @@ public class PreGameManager {
         ItemStack string = new ItemStack(Material.STRING, 3);
         ItemStack feather = new ItemStack(Material.FEATHER, 7);
         ItemStack shovel = new ItemStack(Material.STONE_SHOVEL);
-        shovel.addEnchantment(Enchantment.DIG_SPEED, 1);
+        shovel.addEnchantment(Enchantment.EFFICIENCY, 1);
         player.getInventory().addItem(string, feather, shovel);
         if (isEnhanced) {
             switch (random.nextInt(3)) {
@@ -264,14 +264,14 @@ public class PreGameManager {
             ItemMeta im = kitSelector.getItemMeta();
             im.setDisplayName("§6Kit Selector");
             im.setLore(List.of("Kit Selector"));
-            im.addEnchant(Enchantment.LUCK, 1, true);
+            im.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
             kitSelector.setItemMeta(im);
             ItemStack sword = new ItemStack(Material.NETHERITE_SWORD, 1);
             ItemStack craftingTable = new ItemStack(Material.CRAFTING_TABLE, 1);
             player.getInventory().addItem(kitSelector, sword, craftingTable);
 
             // extra effects for pre-game fighting
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 999999, 4));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 999999, 4));
             player.addPotionEffect(new PotionEffect(PotionEffectType.SATURATION, 999999, 0));
             player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 999999, 4));
 

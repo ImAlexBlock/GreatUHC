@@ -44,7 +44,7 @@ public class WarlockItemListener implements Listener {
             public void run() {
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     if (!ItemIdUtil.hasId(player.getInventory().getLeggings(), "id: WARLOCK_PANTS"))  continue;
-                    player.addPotionEffect(new PotionEffect(PotionEffectType.INCREASE_DAMAGE, EFFECT_TICKS, 0, true));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, EFFECT_TICKS, 0, true));
                 }
             }
         }.runTaskTimer(plugin, 100L, EFFECT_EVERY);

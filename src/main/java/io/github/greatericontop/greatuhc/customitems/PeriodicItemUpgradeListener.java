@@ -44,20 +44,20 @@ public class PeriodicItemUpgradeListener implements Listener {
         int pvpTime = gameManager.getPlugin().getConfig().getInt("pvp_time");
 
         if (im.getPersistentDataContainer().has(new NamespacedKey("uhc", "apprentice_sword"), PersistentDataType.INTEGER)) {
-            int previousLevel = im.getEnchantLevel(Enchantment.DAMAGE_ALL);
-            im.removeEnchant(Enchantment.DAMAGE_ALL);
+            int previousLevel = im.getEnchantLevel(Enchantment.SHARPNESS);
+            im.removeEnchant(Enchantment.SHARPNESS);
             if (gameManager.getCurrentPhase() == GameManager.GamePhase.DEATHMATCH) {
-                im.addEnchant(Enchantment.DAMAGE_ALL, 3, true);
+                im.addEnchant(Enchantment.SHARPNESS, 3, true);
                 if (previousLevel != 3) {
                     event.getPlayer().sendMessage("§aYour §cApprentice Sword §areceived Sharpness III");
                 }
             } else if (gameManager.getCurrentPhase() == GameManager.GamePhase.PVP && gameManager.getTicksLeft() < pvpTime-12000) {
-                im.addEnchant(Enchantment.DAMAGE_ALL, 2, true);
+                im.addEnchant(Enchantment.SHARPNESS, 2, true);
                 if (previousLevel != 2) {
                     event.getPlayer().sendMessage("§aYour §cApprentice Sword §areceived Sharpness II");
                 }
             } else if (gameManager.getCurrentPhase() == GameManager.GamePhase.PVP) {
-                im.addEnchant(Enchantment.DAMAGE_ALL, 1, true);
+                im.addEnchant(Enchantment.SHARPNESS, 1, true);
                 if (previousLevel != 1) {
                     event.getPlayer().sendMessage("§aYour §cApprentice Sword §areceived Sharpness I");
                 }
@@ -66,15 +66,15 @@ public class PeriodicItemUpgradeListener implements Listener {
         }
 
         if (im.getPersistentDataContainer().has(new NamespacedKey("uhc", "apprentice_bow"), PersistentDataType.INTEGER)) {
-            int previousLevel = im.getEnchantLevel(Enchantment.ARROW_DAMAGE);
-            im.removeEnchant(Enchantment.ARROW_DAMAGE);
+            int previousLevel = im.getEnchantLevel(Enchantment.POWER);
+            im.removeEnchant(Enchantment.POWER);
             if (gameManager.getCurrentPhase() == GameManager.GamePhase.DEATHMATCH) {
-                im.addEnchant(Enchantment.ARROW_DAMAGE, 2, true);
+                im.addEnchant(Enchantment.POWER, 2, true);
                 if (previousLevel != 2) {
                     event.getPlayer().sendMessage("§aYour §cApprentice Bow §areceived Power II");
                 }
             } else if (gameManager.getCurrentPhase() == GameManager.GamePhase.PVP && gameManager.getTicksLeft() < pvpTime-12000) {
-                im.addEnchant(Enchantment.ARROW_DAMAGE, 1, true);
+                im.addEnchant(Enchantment.POWER, 1, true);
                 if (previousLevel != 1) {
                     event.getPlayer().sendMessage("§aYour §cApprentice Bow §areceived Power I");
                 }
