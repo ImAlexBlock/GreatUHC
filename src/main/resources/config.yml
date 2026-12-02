@@ -1,74 +1,101 @@
-# GREATUHC CONFIG
+# GREATUHC CONFIG / GREATUHC 配置文件
 
 
+# 服务器统一语言，可选 zh_CN、en_US。
+# 首次启动时会把对应的 lang/<language>.yml 复制到插件目录。
 # Server-wide language. Available: zh_CN, en_US
 # The matching lang/<language>.yml is copied into the plugin folder on first start.
 language: zh_CN
 
 
+# 以下时间单位都是 TICK（20 tick = 1 秒）。
 # These times are in TICKS
+# 开局前的准备时间（默认 900t/45s）。
 # Time before game starts (default 900t/45s)
 pre_game_time: 900
+# 保护期时长（默认 18000t/15m）。
 # Time for grace period (default 18000t/15m)
 grace_period_time: 18000
+# PVP 阶段时长（默认 30000t/25m）。
 # Time for PVP (default 30000t/25m)
 pvp_time: 30000
+# 死斗阶段时长（默认 18000t/15m）。
 # Time for deathmatch (default 18000t/15m)
 deathmatch_time: 18000
+# 结束阶段时长，之后全员回大厅（默认 300t/15s）。
 # Time spent in the ending phase before returning to the lobby (default 300t/15s)
 ending_time: 300
 
 
+# 自动队列：等待人数足够后自动开局。
 # Automatic queue. The game starts by itself once enough players are waiting.
 queue:
+  # 开始倒计时所需的玩家数。
   # Players needed to start the countdown
   min_players: 2
+  # 单局允许的最大玩家数。
   # Players allowed in one match
   max_players: 100
+  # 第二名玩家加入时的等待时间（秒）。
   # Wait time (SECONDS) applied when the second player joins
   base_wait_seconds: 600
+  # 之后每多一名玩家减少的等待时间（秒）。
   # Wait time (SECONDS) removed for every additional player
   reduce_per_join_seconds: 60
+  # 因新玩家加入而减少时，倒计时不会低于该值（秒）。
   # The timer never drops below this value (SECONDS) because of a join
   min_wait_after_reduce_seconds: 60
+  # 人满时倒计时降到该值（秒）。
   # The timer drops to this value (SECONDS) when the match becomes full
   start_at_max_players_seconds: 10
 
 
+# 大厅设置。
 # Lobby settings
 lobby:
+  # 大厅所在世界。
   # Town world used for the lobby
   world: world
+  # 大厅出生点：[x, y, z]。
   # Lobby spawn point: [x, y, z]
   spawn: [0.5, 100.0, 0.5]
+  # 把玩家送回大厅服的道具。
   # Item that sends the player back to the lobby server
   return_item:
     enabled: true
     material: COMPASS
+    # 背包槽位（0-8 为快捷栏）。
     # Inventory slot (0-8 are the hotbar)
     slot: 8
+    # BungeeCord/Velocity "Connect" 插件消息中的服务器名。
     # Server name used by the BungeeCord/Velocity "Connect" plugin message
     target_server: lobby
 
 
+# 掉线玩家会在原地留下身体，便于重连。
 # Disconnected players leave a body behind so they can reconnect
 disconnect:
+  # 玩家可重连的秒数，超时后身体被移除（秒）。
   # Seconds a player has to come back before the body is removed (SECONDS)
   reconnect_seconds: 120
 
 
+# 玩家死亡时生成的战利品箱。
 # Chests created on player death
 loot_chest:
+  # 箱子及其内容被销毁前的秒数（秒）。
   # Seconds until the chest and its contents are destroyed (SECONDS)
   expire_seconds: 180
 
 
+# 玩家统计与评分存储。
 # Player statistics and rating storage
 database:
-  # sqlite | mysql | postgresql
+  # 可选值 / Values: sqlite | mysql | postgresql
   type: sqlite
   sqlite_file: "greatuhc.db"
   host: 127.0.0.1
+  # MySQL 默认 3306，PostgreSQL 默认 5432。
   # MySQL defaults to 3306, PostgreSQL to 5432
   port: 3306
   name: greatuhc
@@ -77,8 +104,11 @@ database:
   pool_size: 4
 
 
+# 游戏词条（类似 Hypixel 的 game modifiers）。
 # Game modifies (Hypixel-style "game modifiers")
 modifies:
+  # default：只启用 :default_enabled:。
+  # random：在 :default_enabled: 之外，每个通过概率判定的随机词条都会独立生效。
   # default: apply only :default_enabled:
   # random: apply :default_enabled: plus every random modify that passes its chance roll
   mode: random
@@ -104,11 +134,14 @@ modifies:
     unbreakable:    { enabled: true, chance: 0.1 }
 
 
+# 职业选择器中提供的职业；未选择的玩家会随机获得一个已启用职业。
 # Kits offered in the kit selector. Unselected players get a random enabled kit.
 kits:
   enabled: [ARMORER, STONE_GEAR, ENCHANTER, FIRE_LORD]
 
 
+# 自定义合成。键名是 "uhc" 命名空间下的配方键。
+# 这里没有列出的键一律视为启用。
 # Custom crafts. Keys are the recipe keys in the "uhc" namespace.
 # Any key missing here is treated as enabled.
 crafts:
@@ -170,28 +203,38 @@ crafts:
     warlock_pants: true
 
 
+# 剩余玩家过少时缩短死斗前的倒计时。
 # Decreases time before deathmatch if few players are left
 game_shortener:
+  # 剩余多少玩家时触发。
   # How many players need to be left to trigger
   players_left: 4
+  # 如果当前剩余时间更多，则缩短到该值（tick）。
   # Decrease timer to this value if above (in ticks)
   decrease_to: 6000
+  # 发送的消息（支持 & 颜色代码）。
   # Message to send
   message: "&c&lOnly 4 players left! Timer to deathmatch has been reduced to 5 minutes!"
 
 
+# 主世界/下界/死斗边界初始大小。注意这是总长度而非半径，例如 1600.0 表示 -800 到 +800。
 # Starting main border sizes for overworld/nether/deathmatch
 # Note that this is the total size, not the radius, e.g., 1600.0 means -800 to +800
 overworld_main_border_start: 1600.0
 nether_main_border_start: 400.0
 deathmatch_border_start: 140.0
+# 主世界/下界/死斗边界收缩后的大小。
 # Ending border sizes for overworld/nether/deathmatch
 overworld_main_border_end: 400.0
 nether_main_border_end: 100.0
 deathmatch_border_end: 20.0
+# 主边界收缩耗时（秒，不是 tick）。
 # Time to shrink for the main border
 # This is in SECONDS, not TICKS!
 main_border_shrink_time: 1500
+# 死斗开始 :deathmatch_border_shrink_after: tick 后边界开始收缩，
+# 再用 :deathmatch_border_shrink_time: 秒完全收缩。
+# 默认：死斗开始 1200t/1m 后收缩，耗时 600s/10m。
 # The deathmatch border shrinks after :deathmatch_border_shrink_after: TICKS
 # And then takes :deathmatch_border_shrink_time: SECONDS after that to fully shrink
 # Default: start shrinking 1200t/1m after deathmatch, taking 600s/10m to fully shrink
@@ -199,29 +242,41 @@ deathmatch_border_shrink_after: 1200
 deathmatch_border_shrink_time: 600
 
 
+# 死斗地形生成配置：用简单噪声生成死斗场地，可以随意调整这些数值。
 # Deathmatch world generation config
 # Simple noise generation is used to build the deathmatch terrain
 # Feel free to play around with these values
 deathmatch_gen:
+  # 方块生成范围为 -r 到 r（整数）。
   # Blocks will be generated between -r and r (int)
   radius: 90
+  # 计算噪声前 X、Z 都除以该值（小数）。
   # X and Z are both divided by this value before calculating the noise (double)
   xz_noise_scale: 35.0
+  # 超过该距离后地形开始升高（整数），建议设置在当前边界附近。
   # Past this point the terrain begins to grow taller (int)
   # Recommended to put this at/near the starting border
   extra_distance_threshold: 70
+  # 方块材质选择噪声尺度（见 xz_noise_scale）（小数）。
   # Block selection noise scale (see xz_noise_scale) (double)
   block_selection_noise_scale: 30.0
+  # 金字塔内每个方块变成钻石矿的概率（小数）。
   # Chance of each block in the pyramid to be a diamond (double)
   diamond_chance: 0.013
+  # 死斗地形生成的起始 y 坐标（整数）。
   # Starting y-level of deathmatch terrain generation (int)
   deathmatch_world_height: 307
+  # 金字塔高度（整数）。注意 :deathmatch_world_height: + :pyramid_height: 不能超过世界高度 319。
   # Height of the pyramid (int)
   # Note: :deathmatch_world_height: + :pyramid_height: <= max world height (319)
   pyramid_height: 12
+  # 地形最大高度变化量（整数），会叠加到 :deathmatch_world_height: 上。
   # Maximum height of the deathmatch terrain (int)
   # This is the amount of height variation in the terrain (this is added to :deathmatch_world_height:)
   terrain_height: 5
+  # 噪声附加值：<:extra_a: * d**1.4 + :extra_b: * d>，其中 d 从 0 到 1 表示离地图边缘
+  # （:extra_distance_threshold: 到 :radius:）的接近程度。
+  # 默认值用于避免侧面（升高过快）和顶部（升得过高）露出基岩。（小数）
   # The value <:extra_a: * d**1.4 + :extra_b: * d>, where d from 0 to 1 represents how close we are to the edge
   # of the map (:extra_distance_threshold: to :radius:), is added to the noise value.
   # The defaults were chosen to prevent bedrock from showing on the sides (from ascending too fast) and/or at the
@@ -231,69 +286,95 @@ deathmatch_gen:
   extra_b: 0.63
 
 
+# 开局分散：两名玩家之间的最小距离，以及围绕中心的最大半径。
 # Minimum distance between two players, and the maximum radius around the center,
 # for the spread at the beginning of the game
 main_spread_min: 150
 main_spread_max: 650
+# 所有玩家与中心保持完全相同的距离。
 # All players are spread out EXACTLY this distance from the center
 deathmatch_spread_radius: 64.0
 
 
+# 保护期内，如果玩家受到环境伤害（非弹射物或怪物造成），
+# 其周围 XZ 1.5 格、Y 3 格内的其他玩家会受到相同伤害。
+# 这样可以减少"堵住对方使其无法脱身"的陷阱。
 # If a player takes environmental (not from a projectile or mob) damage during the grace period, then all other players
 # within 1.5 blocks XZ and 3 blocks Y of the player will take the same damage
 # This discourages traps where the victim can't get out because the other player is in their face
 grace_period_extra_protection: true
 
 
+# 可选的世界生成调整，开启后游戏体验更好。
 # Optional world generation tweaks
 # In my opinion, enabling these allows for a better game experience
 world_gen_tweaks:
+  # 取代原版甘蔗生成，改为更均匀的分布，避免只在特定生物群系才有大量甘蔗。
+  # 对每个与水相邻的方块按该概率生成甘蔗；设为 0.0 则使用原版逻辑。
   # Replaces sugarcane generation with a more uniform distribution, instead of getting a lot when you're in certain
   # biomes and nearly none in others.
   # Spawn a sugar cane with this chance at every block that is adjacent to water; set to 0.0 to use vanilla
   custom_sugarcane_freq: 0.009
 
 
+# 死斗阶段玩家放置的方块会在这么多 tick 后自动消失。
 # Blocks placed by players during deathmatch will automatically despawn after this number of ticks
 deathmatch_blocks_despawn_after: 100
 
 
+# 世界边界伤害配置。
 # Configuration for world border damage
 border_damage:
+  # 每 :damage_every: tick 造成 :damage_amount: 点真实伤害，默认每 15 tick 一颗心。
+  # 注意：该设置需要重启服务器，重载插件无效。
   # Deal :damage_amount: amount of true damage every :damage_every: ticks.
   # By default, 1 heart every 15 ticks.
   # Note that for this setting you have to restart the server (reloading the plugin does not work)!
   damage_amount: 2.0
   damage_every: 15
+  # 玩家在边界内侧 :buffer: 格以内时仍会受到伤害。
   # Players will still take damage if they are within :buffer: blocks *inside* of the border but close to the edge.
   buffer: 1.5
+  # 如果边界已经收缩到 :deathmatch_border_end:，则忽略该缓冲。
   # If the border has already shrunk to :deathmatch_border_end:, then the buffer is ignored.
   ignore_buffer_when_border_stops: true
 
 
+# 评分系统参数。
 # Options to tweak the rating system
 rating_settings:
+  # 默认分数（显示分数会更低）。
   # Default rating (note that the displayed rating is lower)
   default_rating: 1500.0
+  # 默认 RD（评分偏差），越高则初始对局分数变化越大。
   # Default rating deviation, higher makes ratings update more at the beginning
   default_rd: 350.0
+  # RD 下限，保证分数仍可变化。
   # Minimum RD can go, so player ratings can still update
   min_rd: 60.0
+  # RD 每高于 :established_rating_threshold: 1 点，显示分数就减少 :display_multiplier:。
   # For every 1 RD above :established_rating_threshold:, decrease the displayed rating by :display_multiplier:
   established_rating_threshold: 100.0
   display_multiplier: 4.0
+  # Beta 决定每局分数变化幅度：高 beta 分的玩家胜率应高 e 倍。
+  # 默认 173.7178 表示 400 分差对应 10 倍胜率。
   # Beta controls how much ratings change after each game
   # Specifically, if you are beta points higher, you should have a 2.718x higher chance to win. The default of
   # 173.7178 is so a 400 point difference is expected to correspond to a 10x difference in win probability
   beta: 173.7178
+  # :c: 控制 RD 随时间的增长速率：
+  # 每 :rd_decay_epoch_time: 毫秒，RD 非线性增长 :rd_decay_c:。
+  # 默认值下，RD 在 6 个月内从 65 增至 118。
   # The :c: parameter controls how fast RD increases over time.
   # RDs increase (nonlinearly) by :rd_decay_c: every :rd_decay_epoch_time: milliseconds.
   # In the default values, RD increases from 65 -> 118 in 6 months.
   rd_decay_c: 1.5
   rd_decay_epoch_time: 3600000
+  # 200 分差会让伤害按指数乘以该系数。
   # A 200 point difference in rating causes damage to be multiplied (exponentially) by this much
   damage_multiplier: 1.15
 
 
+# 建议保持开启。
 # You should probably have this enabled
 winner_check: true
