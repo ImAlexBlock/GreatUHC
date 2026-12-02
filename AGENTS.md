@@ -75,7 +75,6 @@ Uses the Gradle wrapper (Gradle 9.9.3). JDK 21 toolchain; no local installs beyo
 ./gradlew runServer    # Paper 1.21.11 + PlaceholderAPI dev server (run/)
 ```
 
-PlaceholderAPI is resolved from `https://repo.extendedclip.com/releases/` (pinned 2.11.6, `provided`). The old `content/repositories/placeholderapi` path is dead; do not restore it.
 `runServer` comes from the `xyz.jpenilla.run-paper` plugin. It downloads Paper 1.21.11 and PlaceholderAPI 2.11.6 into `run/`, installs the built plugin jar, and auto-accepts the EULA. Run directory contents (`run/`) are gitignored.
 
 PlaceholderAPI is resolved from `https://repo.extendedclip.com/releases/` (pinned 2.11.6, `compileOnly`). The old `content/repositories/placeholderapi` path is dead; do not restore it.
