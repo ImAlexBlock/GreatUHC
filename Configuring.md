@@ -188,9 +188,8 @@ The default is `wins`.
 
 ## Scoreboard
 
-The built-in card sidebar is on by default; no extra plugin is needed.
-It draws a match card, a world card and a personal card, and switches to a lobby card
-between matches. Toggle it with `scoreboard.enabled` in `config.yml`.
+The built-in compact sidebar is on by default; no extra plugin is needed.
+It draws one compact line per value and switches layouts between the lobby and a match. Toggle it with `scoreboard.enabled` in `config.yml`.
 
 The text lives in `lang/<language>.yml` under the `sidebar.*` keys.
 Preview a layout from the console with `/uhc debug sidebar [lobby|match|spectator|ending]`.

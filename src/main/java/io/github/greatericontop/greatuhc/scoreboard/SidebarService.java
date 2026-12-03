@@ -48,11 +48,14 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * Built-in card sidebar. Each player owns a private scoreboard, so the personal cards can differ per player.
+ * Built-in compact sidebar. Each player owns a private scoreboard, so personal rows can differ per player.
  *
- * <p>Layouts are keyed by phase and role. A layout is rebuilt only when its key changes; values are refreshed
- * in place through {@link Score#numberFormat(NumberFormat)}, which keeps the right column free-form text
- * instead of a number.
+ * <p>Every row is one line: {@code label » value}. The right column stays blank, which keeps the sidebar as
+ * wide as its longest row instead of pushing values to the screen edge. Text is set through
+ * {@link Score#customName(Component)}, a Paper feature that renders a component instead of the entry string.
+ *
+ * <p>Box-drawing characters are never used: the default font draws {@code ─} and {@code │} one pixel wide
+ * and adds letter spacing, so lines come out as separated stubs.
  */
 public class SidebarService implements Listener {
 
@@ -61,11 +64,12 @@ public class SidebarService implements Listener {
     private static final long UPDATE_PERIOD_TICKS = 10L;
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
 
+    private static final TextColor SEPARATOR = TextColor.color(0x4A5568);
     private static final TextColor VALUE = TextColor.color(0xF2F2F2);
     private static final TextColor SAFE = TextColor.color(0x8FE388);
     private static final TextColor WARN = TextColor.color(0xFFC857);
     private static final TextColor DANGER = TextColor.color(0xFF5F5F);
-    private static final TextColor MUTED = TextColor.color(0x9AA0A6);
+    private static final TextColor MUTED = TextColor.color(0x6B7280);
 
     private final GreatUHCMain plugin;
     private final Map<UUID, Board> boards = new HashMap<>();
@@ -123,13 +127,10 @@ public class SidebarService implements Listener {
             player.setScoreboard(board.scoreboard);
         }
         for (Row row : board.rows) {
-            if (row.value == null) {
-                continue;
-            }
-            Component value = row.value.apply(player);
-            if (!value.equals(row.last)) {
-                row.last = value;
-                row.score.numberFormat(NumberFormat.fixed(value));
+            Component line = row.line(player);
+            if (!line.equals(row.last)) {
+                row.last = line;
+                row.score.customName(line);
             }
         }
     }
@@ -165,11 +166,14 @@ public class SidebarService implements Listener {
             Spec spec = specs.get(i);
             Score score = objective.getScore("line" + i);
             score.setScore(specs.size() - i);
-            score.customName(spec.label);
+            score.numberFormat(NumberFormat.blank());
             if (spec.value == null) {
-                score.numberFormat(NumberFormat.blank());
+                score.customName(Component.space());
+                continue;
             }
-            board.rows.add(new Row(score, spec.value));
+            Component label = plugin.i18n.tr(spec.labelKey);
+            score.customName(line(label, spec.value.apply(null)));
+            board.rows.add(new Row(score, label, spec.value));
         }
         return board;
     }
@@ -178,52 +182,38 @@ public class SidebarService implements Listener {
         List<Spec> specs = new ArrayList<>();
         switch (key) {
             case "lobby" -> {
-                specs.add(header("sidebar.card.lobby"));
-                specs.add(row("sidebar.row.online", player -> value(String.valueOf(Bukkit.getOnlinePlayers().size()))));
-                specs.add(row("sidebar.row.starts_in", player -> startsIn()));
-                specs.add(header("sidebar.card.you"));
-                specs.add(row("sidebar.row.rating", this::rating));
+                specs.add(new Spec("sidebar.label.online", player -> value(String.valueOf(Bukkit.getOnlinePlayers().size()))));
+                specs.add(new Spec("sidebar.label.starts_in", player -> startsIn()));
+                specs.add(Spec.blank());
+                specs.add(new Spec("sidebar.label.rating", this::rating));
             }
             case "ending" -> {
-                specs.add(header("sidebar.card.result"));
-                specs.add(row("sidebar.row.winner", player -> winner()));
-                specs.add(header("sidebar.card.you"));
-                specs.add(row("sidebar.row.rating", this::rating));
+                specs.add(new Spec("sidebar.label.winner", player -> winner()));
+                specs.add(Spec.blank());
+                specs.add(new Spec("sidebar.label.rating", this::rating));
             }
             case "spectator" -> {
-                specs.add(header("sidebar.card.match"));
-                specs.add(row("sidebar.row.phase", player -> phase()));
-                specs.add(row("sidebar.row.time", player -> time()));
-                specs.add(header("sidebar.card.world"));
-                specs.add(row("sidebar.row.border", player -> border()));
-                specs.add(row("sidebar.row.alive", player -> alive()));
+                specs.add(new Spec("sidebar.label.phase", player -> phase()));
+                specs.add(new Spec("sidebar.label.time", player -> time()));
+                specs.add(new Spec("sidebar.label.alive", player -> alive()));
+                specs.add(new Spec("sidebar.label.border", player -> border()));
             }
             default -> {
-                specs.add(header("sidebar.card.match"));
-                specs.add(row("sidebar.row.phase", player -> phase()));
-                specs.add(row("sidebar.row.time", player -> time()));
-                specs.add(header("sidebar.card.world"));
-                specs.add(row("sidebar.row.border", player -> border()));
-                specs.add(row("sidebar.row.alive", player -> alive()));
-                specs.add(header("sidebar.card.you"));
-                specs.add(row("sidebar.row.kills", this::kills));
-                specs.add(row("sidebar.row.rating", this::rating));
+                specs.add(new Spec("sidebar.label.phase", player -> phase()));
+                specs.add(new Spec("sidebar.label.time", player -> time()));
+                specs.add(new Spec("sidebar.label.alive", player -> alive()));
+                specs.add(new Spec("sidebar.label.border", player -> border()));
+                specs.add(Spec.blank());
+                specs.add(new Spec("sidebar.label.kills", this::kills));
+                specs.add(new Spec("sidebar.label.rating", this::rating));
             }
         }
-        specs.add(footer());
         return specs;
     }
 
-    private Spec header(String key) {
-        return new Spec(plugin.i18n.tr(key), null);
-    }
-
-    private Spec footer() {
-        return new Spec(plugin.i18n.tr("sidebar.footer"), null);
-    }
-
-    private Spec row(String key, Function<Player, Component> value) {
-        return new Spec(plugin.i18n.tr(key), value);
+    /** One row: grey label, {@code »}, coloured value. */
+    private Component line(Component label, Component value) {
+        return label.append(Component.text(" \u00BB ", SEPARATOR)).append(value);
     }
 
     // ------------------------------------------------------------------- values
@@ -275,13 +265,15 @@ public class SidebarService implements Listener {
         }
         int radius = (int) (world.getWorldBorder().getSize() / 2);
         TextColor color = radius <= 30 ? DANGER : radius <= 100 ? WARN : VALUE;
-        return value("±" + radius, color);
+        return value("\u00B1" + radius, color);
     }
 
     private Component alive() {
-        int alive = plugin.gameManager.getAliveCount();
+        GameManager gameManager = plugin.gameManager;
+        int alive = gameManager.getAliveCount();
+        int total = gameManager.getParticipants().size();
         TextColor color = alive <= 5 ? DANGER : alive <= 15 ? WARN : VALUE;
-        return value(String.valueOf(alive), color);
+        return value(alive + " / " + total, color);
     }
 
     private Component kills(Player player) {
@@ -318,30 +310,37 @@ public class SidebarService implements Listener {
         List<String> lines = new ArrayList<>();
         lines.add(LEGACY.serialize(plugin.i18n.tr("sidebar.title")));
         for (Spec spec : specs(layout)) {
-            String label = LEGACY.serialize(spec.label);
             if (spec.value == null) {
-                lines.add(label);
+                lines.add("");
                 continue;
             }
-            String value = LEGACY.serialize(spec.value.apply(player));
-            lines.add(label + "  " + value);
+            lines.add(LEGACY.serialize(line(plugin.i18n.tr(spec.labelKey), spec.value.apply(player))));
         }
         return lines;
     }
 
     // -------------------------------------------------------------------- types
 
-    private record Spec(Component label, Function<Player, Component> value) {
+    private record Spec(String labelKey, Function<Player, Component> value) {
+        private static Spec blank() {
+            return new Spec(null, null);
+        }
     }
 
     private static final class Row {
         private final Score score;
+        private final Component label;
         private final Function<Player, Component> value;
         private Component last = null;
 
-        private Row(Score score, Function<Player, Component> value) {
+        private Row(Score score, Component label, Function<Player, Component> value) {
             this.score = score;
+            this.label = label;
             this.value = value;
+        }
+
+        private Component line(Player player) {
+            return label.append(Component.text(" \u00BB ", SEPARATOR)).append(value.apply(player));
         }
     }
 

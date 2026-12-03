@@ -125,7 +125,7 @@ Deploy: drop the jar into a Paper 1.21.11 server's `plugins/` folder and restart
 ## Runtime/Tooling Preferences
 
 - Build: **Gradle wrapper only**, Kotlin DSL. Output jar contains only plugin classes and resources — all dependencies are `compileOnly`, nothing is shaded or relocated.
-- Runtime: **Paper 1.21.11** (`api-version: 1.21`), **JDK 21**. Required: PlaceholderAPI (hard dependency). Required worlds: `world` and `world_nether` (rename via `config.yml` if different). Built-in card sidebar by default (`scoreboard.enabled`); AnimatedScoreboard only as an alternative with the sidebar off.
+- Runtime: **Paper 1.21.11** (`api-version: 1.21`), **JDK 21**. Required: PlaceholderAPI (hard dependency). Required worlds: `world` and `world_nether` (rename via `config.yml` if different). Built-in compact sidebar by default (`scoreboard.enabled`); AnimatedScoreboard only as an alternative with the sidebar off.
 - Clean clone builds without local artifacts: every dependency resolves from Maven repositories. WeaponMaster is no longer used.
 - No formatting/lint enforcement configured (no `.editorconfig`, checkstyle, spotless). Match surrounding style; the codebase is 4-space indented with two-space `return` guard clauses and blank-line padding.
 - Keep `KitsAndCrafts.md`, `GameplayChanges.md`, and `Configuring.md` in sync when you add player-visible kits, mechanics, commands, or config keys.
