@@ -108,19 +108,22 @@ public class DeathmatchPeriod {
                 int height = (int) (TERRAIN_HEIGHT * noise) + 1; // height will be from 1 to :TERRAIN_HEIGHT:
                 for (int y = 0; y <= (MAX_WORLD_HEIGHT - DEATHMATCH_WORLD_HEIGHT); y++) {
                     Material mat;
-                    if (y == height) {
-                        // place top blocks depending on the noise value
-                        // one of: mossy/cobblestone/stone; or grass; or sand/sandstone
+                    if (y == 0) {
+                        mat = Material.BEDROCK;
+                    } else if (y == height) {
+                        // Place the randomized surface block.
                         double noiseTop = OpenSimplex2.noise2(seedTop, x/BLOCK_SEL_SCALE, z/BLOCK_SEL_SCALE) * 0.5 + 0.5;
-                        if (noiseTop < 0.4 || (Math.random() < 0.5 && noiseTop < 0.5)) { // 45% (+/- 5%)
+                        if (noiseTop < 0.4 || (Math.random() < 0.5 && noiseTop < 0.5)) {
                             mat = stoneTopMaterials[random.nextInt(stoneTopMaterials.length)];
-                        } else if (noiseTop < 0.75 || (Math.random() < 0.5 && noiseTop < 0.85)) { // 35%, appears between the other 2
+                        } else if (noiseTop < 0.75 || (Math.random() < 0.5 && noiseTop < 0.85)) {
                             mat = Material.GRASS_BLOCK;
-                        } else { // 20%
+                        } else {
                             mat = sandTopMaterials[random.nextInt(sandTopMaterials.length)];
                         }
+                    } else if (y < height) {
+                        mat = Material.STONE;
                     } else {
-                        mat = y <= height ? Material.BEDROCK : Material.AIR;
+                        mat = Material.AIR;
                     }
                     overworld.getBlockAt(x + XZ_OFFSET, y + DEATHMATCH_WORLD_HEIGHT, z + XZ_OFFSET).setType(mat, false);
                 }
