@@ -21,6 +21,7 @@ import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.customitems.ItemIdUtil;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.Material;
 import org.bukkit.event.block.BlockPlaceEvent;
 
 /**
@@ -37,6 +38,10 @@ public class CustomItemPlaceGuard implements Listener {
 
     @EventHandler()
     public void onPlace(BlockPlaceEvent event) {
+        // Heads are eaten, never placed: CustomHealingListener cancels that click itself, so leave it alone.
+        if (event.getItemInHand().getType() == Material.PLAYER_HEAD) {
+            return;
+        }
         if (!ItemIdUtil.isCustomItem(event.getItemInHand())) {
             return;
         }
