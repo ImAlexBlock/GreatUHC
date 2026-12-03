@@ -84,6 +84,7 @@ public class ConnectionListener implements Listener {
         Player player = event.getPlayer();
         reservations.remove(player.getUniqueId());
         plugin.statsManager.upsertName(player.getUniqueId(), player.getName());
+        plugin.gameManager.showBossBar(player);
         GamePhase phase = plugin.gameManager.getCurrentPhase();
 
         if (phase == GamePhase.WAITING || phase == GamePhase.COUNTDOWN) {
@@ -107,7 +108,7 @@ public class ConnectionListener implements Listener {
         if (world != null) {
             player.teleport(world.getSpawnLocation());
         }
-        plugin.gameManager.getLobbyManager().giveReturnItem(player);
+        plugin.spectatorMenu.refresh(player);
         player.sendMessage(plugin.i18n.tr("join.spectator"));
     }
 

@@ -62,7 +62,6 @@ public class ItemBloodlustListener implements Listener {
                 plugin.getServer().getScheduler().runTaskLater(plugin, () -> bloodlustInvincibilityFrameMap.remove(player.getUniqueId()), 10L);
             }
             double newTotal = im.getPersistentDataContainer().get(BLOODLUST_DAMAGE, PersistentDataType.DOUBLE) + adjustedDamage;
-            player.sendMessage("§7newTotal  " + newTotal);
             im.getPersistentDataContainer().set(BLOODLUST_DAMAGE, PersistentDataType.DOUBLE, newTotal);
             int necessarySharpnessLevel;
             if (newTotal >= 800) {
@@ -81,7 +80,7 @@ public class ItemBloodlustListener implements Listener {
                 //if (necessarySharpnessLevel != 0) {
                     im.addEnchant(Enchantment.SHARPNESS, necessarySharpnessLevel, false);
                 //}
-                player.sendMessage("§aYour §cBloodlust §awas upgraded!");
+                player.sendMessage(plugin.i18n.trPlain("item.bloodlust.upgraded"));
                 player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
             }
             player.getInventory().getItemInMainHand().setItemMeta(im);

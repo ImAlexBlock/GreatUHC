@@ -33,6 +33,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.util.logging.Level;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -65,11 +66,11 @@ public class PreGameManager {
             try {
                 kits.add(Kit.valueOf(raw.toUpperCase()));
             } catch (IllegalArgumentException e) {
-                plugin.getLogger().warning("Unknown kit in kits.enabled: " + raw);
+                plugin.console(Level.WARNING, plugin.i18n.trText("console.kit_unknown", raw));
             }
         }
         if (kits.isEmpty()) {
-            plugin.getLogger().warning("No kits enabled, falling back to ARMORER");
+            plugin.console(Level.WARNING, plugin.i18n.trText("console.kits_empty"));
             kits.add(Kit.ARMORER);
         }
         enabledKits = List.copyOf(kits);
@@ -93,6 +94,12 @@ public class PreGameManager {
             return randomEnabledKit();
         }
         return kit;
+    }
+
+    /** The kit this player explicitly chose this match, or null when none was chosen. */
+    public Kit getChosenKit(UUID player) {
+        Kit kit = playerKits.get(player);
+        return kit != null && isEnabled(kit) ? kit : null;
     }
 
     public void setPlayerKit(UUID player, Kit kit) {
@@ -252,7 +259,7 @@ public class PreGameManager {
         ItemStack superXPBottles = new ItemStack(Material.EXPERIENCE_BOTTLE, 32);
         ItemMeta im = superXPBottles.getItemMeta();
         im.displayName(plugin.i18n.tr("item.super_xp_bottle"));
-        im.lore(List.of(net.kyori.adventure.text.Component.text("id: SUPER_XP_BOTTLE")));
+        io.github.greatericontop.greatuhc.customitems.ItemIdUtil.setId(im, "SUPER_XP_BOTTLE");
         superXPBottles.setItemMeta(im);
         player.getInventory().addItem(
                 new ItemStack(Material.MOSSY_COBBLESTONE, isEnhanced ? 126 : 63),
@@ -276,7 +283,6 @@ public class PreGameManager {
     public static void startPreGame(GameManager gameManager) {
         GreatUHCMain plugin = gameManager.getPlugin();
         World overworld = gameManager.getOverworld();
-        gameManager.getPreGameManager().resetKits();
 
         Bukkit.broadcast(plugin.i18n.tr("game.starting",
                 String.valueOf(plugin.getConfig().getInt("pre_game_time", 900) / 20)));

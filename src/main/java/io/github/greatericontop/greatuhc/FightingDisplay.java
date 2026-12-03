@@ -54,7 +54,8 @@ public class FightingDisplay implements Listener {
             expiry.remove(player);
             return null;
         }
-        return String.format("§e%s §f- §c%.0f §fHP", target.getDisplayName(), target.getHealth()+target.getAbsorptionAmount());
+        return plugin.i18n.trPlain("hud.fighting", target.getDisplayName(),
+                String.format("%.0f", target.getHealth() + target.getAbsorptionAmount()));
     }
 
     private void doFightingDisplay(Player attacker, Player victim) {

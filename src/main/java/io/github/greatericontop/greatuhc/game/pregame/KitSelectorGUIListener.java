@@ -24,12 +24,15 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.event.block.Action;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -66,6 +69,9 @@ public class KitSelectorGUIListener implements Listener {
         if (event.getHand() != EquipmentSlot.HAND) {
             return;
         }
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
         ItemStack heldItem = event.getPlayer().getInventory().getItemInMainHand();
         ItemMeta im = heldItem.getItemMeta();
         if (im == null) {
@@ -77,11 +83,16 @@ public class KitSelectorGUIListener implements Listener {
         }
     }
 
-    private ItemStack kitIcon(PreGameManager.Kit kit) {
+    private ItemStack kitIcon(PreGameManager.Kit kit, PreGameManager.Kit selected) {
         ItemStack stack = new ItemStack(KIT_ICONS[kit.ordinal()], 1);
         ItemMeta im = stack.getItemMeta();
         im.displayName(plugin.i18n.tr("kit." + kit.name().toLowerCase() + ".name"));
         im.lore(plugin.i18n.trList("kit." + kit.name().toLowerCase() + ".lore"));
+        if (kit == selected) {
+            // Glint marks the chosen kit; the enchant itself stays hidden.
+            im.addEnchant(Enchantment.UNBREAKING, 1, true);
+            im.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+        }
         stack.setItemMeta(im);
         return stack;
     }
@@ -90,8 +101,9 @@ public class KitSelectorGUIListener implements Listener {
         List<PreGameManager.Kit> kits = manager.getEnabledKits();
         int rows = Math.max(1, Math.min(6, (kits.size() + 8) / 9));
         Inventory gui = Bukkit.createInventory(player, rows * 9, title());
+        PreGameManager.Kit selected = manager.getChosenKit(player.getUniqueId());
         for (int slot = 0; slot < kits.size(); slot++) {
-            gui.setItem(slot, kitIcon(kits.get(slot)));
+            gui.setItem(slot, kitIcon(kits.get(slot), selected));
         }
         player.openInventory(gui);
     }
@@ -111,19 +123,22 @@ public class KitSelectorGUIListener implements Listener {
             return;
         }
         Player player = (Player) event.getWhoClicked();
-        manager.setPlayerKit(player.getUniqueId(), kits.get(slot));
+        PreGameManager.Kit clicked = kits.get(slot);
+        if (clicked == manager.getChosenKit(player.getUniqueId())) {
+            return; // already selected: no message, no sound
+        }
+        manager.setPlayerKit(player.getUniqueId(), clicked);
         player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
         player.sendMessage(plugin.i18n.tr("kit.selected",
-                plugin.i18n.trPlain("kit." + kits.get(slot).name().toLowerCase() + ".name")));
+                plugin.i18n.trPlain("kit." + clicked.name().toLowerCase() + ".name")));
+        openKitSelector(player);
     }
 
     /** Item the player uses to open the selector. */
     public static ItemStack buildSelectorItem(GreatUHCMain plugin) {
         ItemStack stack = new ItemStack(Material.DIAMOND, 1);
         ItemMeta im = stack.getItemMeta();
-        im.displayName(plugin.i18n.tr("kit.selector_item"));
-        List<Component> lore = new ArrayList<>(plugin.i18n.trList("kit.selector_item_lore"));
-        im.lore(lore);
+        im.displayName(plugin.i18n.itemName("kit.selector_item", "kit.selector_hint"));
         im.getPersistentDataContainer().set(new NamespacedKey("uhc", "kit_selector"), PersistentDataType.BYTE, (byte) 1);
         stack.setItemMeta(im);
         return stack;

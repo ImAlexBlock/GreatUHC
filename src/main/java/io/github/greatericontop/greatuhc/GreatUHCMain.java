@@ -38,9 +38,11 @@ import io.github.greatericontop.greatuhc.customitems.PeriodicItemUpgradeListener
 import io.github.greatericontop.greatuhc.customitems.ScorpionItemListener;
 import io.github.greatericontop.greatuhc.customitems.WarlockItemListener;
 import io.github.greatericontop.greatuhc.game.ConnectionListener;
+import io.github.greatericontop.greatuhc.game.ConfigGUI;
+import io.github.greatericontop.greatuhc.game.DebugCraftChest;
 import io.github.greatericontop.greatuhc.game.DeathProcessor;
 import io.github.greatericontop.greatuhc.game.GameManager;
-import io.github.greatericontop.greatuhc.game.StartCommand;
+import io.github.greatericontop.greatuhc.game.SpectatorMenu;
 import io.github.greatericontop.greatuhc.game.pregame.KitSelectorGUIListener;
 import io.github.greatericontop.greatuhc.game.pregame.PreGameManager;
 import io.github.greatericontop.greatuhc.i18n.I18n;
@@ -102,6 +104,10 @@ public class GreatUHCMain extends JavaPlugin {
 
     public CraftLimiter craftLimiter = null;
     public CraftNotifications craftNotifications = null;
+    public DebugCraftChest debugCrafts = null;
+    public ConfigGUI configGui = null;
+    public SpectatorMenu spectatorMenu = null;
+    public KitSelectorGUIListener kitSelectorListener = null;
     public FightingDisplay fightingDisplay = null;
     public GameManager gameManager = null;
 
@@ -122,6 +128,17 @@ public class GreatUHCMain extends JavaPlugin {
         }
     }
 
+    /**
+     * One console line with the plugin tag. Paper writes console-sender output to logs/latest.log too,
+     * so this never duplicates a getLogger() line.
+     */
+    public void console(Level level, String message) {
+        String tag = level == Level.WARNING ? "\u00a7e\u8b66\u544a"
+                : level == Level.SEVERE ? "\u00a7c\u9519\u8bef"
+                : "\u00a7a\u4fe1\u606f";
+        Bukkit.getConsoleSender().sendMessage("\u00a78[\u00a7bGreatUHC\u00a78] " + tag + " \u00a7f" + message);
+    }
+
     @Override
     public void onEnable() {
 
@@ -136,7 +153,9 @@ public class GreatUHCMain extends JavaPlugin {
         try {
             database.connect();
         } catch (RuntimeException e) {
-            getLogger().log(Level.SEVERE, "Could not connect to the database", e);
+            String consoleMessage = i18n.trText("console.db_connect_failed");
+            console(Level.SEVERE, consoleMessage);
+            getLogger().log(Level.SEVERE, consoleMessage, e);
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -149,16 +168,28 @@ public class GreatUHCMain extends JavaPlugin {
         lootChests = new LootChestListener(this);
 
         PreGameManager preGameManager = new PreGameManager(this);
-        this.getServer().getPluginManager().registerEvents(new KitSelectorGUIListener(this, preGameManager), this);
+        kitSelectorListener = new KitSelectorGUIListener(this, preGameManager);
+        this.getServer().getPluginManager().registerEvents(kitSelectorListener, this);
         gameManager = new GameManager(this, preGameManager);
         gameManager.registerRunnable();
+        // Players already online at enable (a /reload) never fire a join event, so attach them here.
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            gameManager.showBossBar(player);
+        }
         gameManager.getMatchWorldManager().deleteStaleWorlds();
         this.getServer().getPluginManager().registerEvents(gameManager.getLobbyManager(), this);
         gameManager.getLobbyManager().registerChannel();
+        gameManager.getLobbyManager().prepareLobby();
         this.getServer().getPluginManager().registerEvents(new ConnectionListener(this), this);
         this.getServer().getPluginManager().registerEvents(gameManager.getOfflineBodies(), this);
         lootChests.registerRunnable();
         this.getServer().getPluginManager().registerEvents(lootChests, this);
+        debugCrafts = new DebugCraftChest(this);
+        this.getServer().getPluginManager().registerEvents(debugCrafts, this);
+        configGui = new ConfigGUI(this);
+        this.getServer().getPluginManager().registerEvents(configGui, this);
+        spectatorMenu = new SpectatorMenu(this);
+        this.getServer().getPluginManager().registerEvents(spectatorMenu, this);
 
         this.getServer().getPluginManager().registerEvents(new Crafts(), this);
         craftLimiter = new CraftLimiter(this);
@@ -168,27 +199,27 @@ public class GreatUHCMain extends JavaPlugin {
         this.getServer().getPluginManager().registerEvents(craftNotifications, this);
 
         this.getServer().getPluginManager().registerEvents(new ItemBloodlustListener(this), this);
-        this.getServer().getPluginManager().registerEvents(new ItemEnhancementBookListener(), this);
+        this.getServer().getPluginManager().registerEvents(new ItemEnhancementBookListener(this), this);
         this.getServer().getPluginManager().registerEvents(new ItemSugarCookieListener(), this);
         this.getServer().getPluginManager().registerEvents(new ItemVitalityListener(), this);
         this.getServer().getPluginManager().registerEvents(new PeriodicItemUpgradeListener(gameManager), this);
 
         // Ultimate item abilities (ported from WeaponMaster)
         new AndurilItemListener(this).registerRunnable();
-        this.getServer().getPluginManager().registerEvents(new AresItemListener(), this);
+        this.getServer().getPluginManager().registerEvents(new AresItemListener(this), this);
         this.getServer().getPluginManager().registerEvents(new ArtemisItemListener(this), this);
         this.getServer().getPluginManager().registerEvents(new AssassinsBladeListener(), this);
         this.getServer().getPluginManager().registerEvents(new DeathScytheItemListener(this), this);
         this.getServer().getPluginManager().registerEvents(new DragonArmorListener(), this);
-        this.getServer().getPluginManager().registerEvents(new DragonSwordListener(), this);
+        this.getServer().getPluginManager().registerEvents(new DragonSwordListener(this), this);
         this.getServer().getPluginManager().registerEvents(new ExcaliburItemListener(this), this);
         this.getServer().getPluginManager().registerEvents(new ExodusItemListener(this), this);
-        this.getServer().getPluginManager().registerEvents(new ExpertSealListener(), this);
-        this.getServer().getPluginManager().registerEvents(new ScorpionItemListener(), this);
+        this.getServer().getPluginManager().registerEvents(new ExpertSealListener(this), this);
+        this.getServer().getPluginManager().registerEvents(new ScorpionItemListener(this), this);
         new WarlockItemListener(this).registerRunnable();
 
         this.getServer().getPluginManager().registerEvents(new AbsorptionEffectFix(this), this);
-        this.getServer().getPluginManager().registerEvents(new AntiAnvil(), this);
+        this.getServer().getPluginManager().registerEvents(new AntiAnvil(this), this);
         this.getServer().getPluginManager().registerEvents(new BreedBabyAnimals(), this);
         this.getServer().getPluginManager().registerEvents(new CustomHealingListener(this), this);
         this.getServer().getPluginManager().registerEvents(new DiamondSpreading(), this);
@@ -199,7 +230,7 @@ public class GreatUHCMain extends JavaPlugin {
         this.getServer().getPluginManager().registerEvents(new InstaboomTNT(this), this);
         this.getServer().getPluginManager().registerEvents(new ItemDropListener(this), this);
         this.getServer().getPluginManager().registerEvents(new MobSpawning(), this);
-        this.getServer().getPluginManager().registerEvents(new OldPVP(), this);
+        this.getServer().getPluginManager().registerEvents(new OldPVP(this), this);
         this.getServer().getPluginManager().registerEvents(new PlayerDeathListener(this), this);
         this.getServer().getPluginManager().registerEvents(new ScuffedNoEndermanTeleport(), this);
         this.getServer().getPluginManager().registerEvents(new UHCCustomDamage(this), this);
@@ -230,7 +261,7 @@ public class GreatUHCMain extends JavaPlugin {
         this.getCommand("greatuhc").setExecutor(greatUHCCommand);
         this.getCommand("greatuhc").setTabCompleter(greatUHCCommand);
         this.getCommand("uhcrecipes").setExecutor(new RecipesCommand(this));
-        this.getCommand("uhcstart").setExecutor(new StartCommand(this));
+        this.getCommand("uhcstart").setExecutor(greatUHCCommand);
         RatingCommand ratingCommand = new RatingCommand(this);
         this.getCommand("uhcrating").setExecutor(ratingCommand);
         this.getCommand("uhcrating").setTabCompleter(ratingCommand);
@@ -245,13 +276,13 @@ public class GreatUHCMain extends JavaPlugin {
                 Crafts.registerCrafts(); // need to wait a few ticks because this needs to run AFTER other plugins initialize
                 craftNotifications.initializeCraftLists();
                 craftLimiter.init();
-                getLogger().info("Crafts ready!");
+                console(Level.INFO, i18n.trText("console.crafts_ready"));
             }
         }.runTaskLater(this, 10L);
 
         Bukkit.getScheduler().runTaskTimer(this, this::saveAll, 2400L, 2400L);
 
-        this.getLogger().info("GreatUHC finished setting up!");
+        this.console(Level.INFO, i18n.trText("console.ready"));
     }
 
     @Override
@@ -280,14 +311,14 @@ public class GreatUHCMain extends JavaPlugin {
         YamlConfiguration config = YamlConfiguration.loadConfiguration(legacy);
         int imported = statsManager.importLegacy(config);
         if (imported == 0) {
-            getLogger().warning("ratings.yml exists but the database already has ratings; leaving the file untouched");
+            console(Level.WARNING, i18n.trText("console.ratings_already_present"));
             return;
         }
         File migrated = new File(getDataFolder(), "ratings.yml.migrated");
         if (legacy.renameTo(migrated)) {
-            getLogger().info("Imported " + imported + " ratings into the database and renamed ratings.yml");
+            console(Level.INFO, i18n.trText("console.ratings_imported", imported));
         } else {
-            getLogger().warning("Imported " + imported + " ratings but could not rename ratings.yml");
+            console(Level.WARNING, i18n.trText("console.ratings_imported_no_rename", imported));
         }
     }
 

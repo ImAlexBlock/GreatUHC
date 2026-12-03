@@ -45,9 +45,9 @@ import org.bukkit.potion.PotionType;
 import org.bukkit.profile.PlayerProfile;
 import org.bukkit.profile.PlayerTextures;
 
+import java.util.logging.Level;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
@@ -179,7 +179,8 @@ public class Crafts implements Listener {
         ItemStack undeadBow = new ItemStack(Material.BOW, 1);
         ItemMeta im = undeadBow.getItemMeta();
         im.displayName(itemName("item.undead_bow.name", "§aUndead Bow"));
-        im.setLore(List.of("Undead", "§7Arrows deal more damage."));
+        im.setLore(lore("item.undead_bow.lore"));
+        ItemIdUtil.setId(im, "UNDEAD_BOW");
         undeadBow.setItemMeta(im);
         ShapedRecipe undeadBowRecipe = new ShapedRecipe(new NamespacedKey("uhc", "undead_bow"), undeadBow);
         undeadBowRecipe.shape(" tS", "tBS", " tS");
@@ -259,7 +260,7 @@ public class Crafts implements Listener {
         ItemStack chestOfFate = new ItemStack(Material.POTION, 1);
         PotionMeta im18 = (PotionMeta) chestOfFate.getItemMeta();
         im18.displayName(itemName("item.chest_of_fate.name", "§2Chest of Fate"));
-        im18.setLore(List.of("§7Tempt Fate and get a powerful", "§7blessing or curse."));
+        im18.setLore(lore("item.chest_of_fate.lore"));
         im18.addCustomEffect(new PotionEffect(PotionEffectType.ABSORPTION, 2400, 8), true); // 18 hearts
         im18.addCustomEffect(new PotionEffect(PotionEffectType.SPEED, 900, 1), true);
         im18.addCustomEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 900, 4), true);
@@ -290,12 +291,7 @@ public class Crafts implements Listener {
         ItemStack apprenticeSword = new ItemStack(Material.IRON_SWORD, 1);
         ItemMeta im = apprenticeSword.getItemMeta();
         im.displayName(itemName("item.apprentice_sword.name", "§aApprentice Sword"));
-        im.setLore(List.of(
-                "§bGains Sharpness §cI §bafter grace period",
-                "§bGains Sharpness §cII §b10 minutes after grace period",
-                "§bGains Sharpness §cIII §bduring Deathmatch",
-                "§7If necessary, left or right click to update this item"
-        ));
+        im.setLore(lore("item.apprentice_sword.lore"));
         im.getPersistentDataContainer().set(new NamespacedKey("uhc", "apprentice_sword"), PersistentDataType.INTEGER, 1);
         AntiAnvil.disallowAnvil(im);
         apprenticeSword.setItemMeta(im);
@@ -309,11 +305,7 @@ public class Crafts implements Listener {
         ItemStack diceOfGod = new ItemStack(Material.END_PORTAL_FRAME, 1);
         ItemMeta im = diceOfGod.getItemMeta();
         im.displayName(itemName("item.dice_of_god.name", "§aDice of God"));
-        im.setLore(List.of(
-                "§eDo you have what it takes?",
-                "§7Roll the dice of god, and see!",
-                "§7Get a random ultimate item."
-        ));
+        im.setLore(lore("item.dice_of_god.lore"));
         im.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
         diceOfGod.setItemMeta(im);
         ShapedRecipe diceOfGodRecipe = new ShapedRecipe(new NamespacedKey("uhc", "dice_of_god"), diceOfGod);
@@ -368,11 +360,8 @@ public class Crafts implements Listener {
         ItemMeta im = sugarCookie.getItemMeta();
         im.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
         im.displayName(itemName("item.sugar_cookie.name", "§eSugar Cookie"));
-        im.setLore(List.of(
-                "Sugary",
-                "§7Eating gives you §aSpeed II §7and",
-                "§aJump Boost IV §7for §b20 §7seconds."
-        ));
+        im.setLore(lore("item.sugar_cookie.lore"));
+        ItemIdUtil.setId(im, "SUGAR_COOKIE");
         sugarCookie.setItemMeta(im);
         ShapedRecipe sugarCookieRecipe = new ShapedRecipe(new NamespacedKey("uhc", "sugar_cookie"), sugarCookie);
         sugarCookieRecipe.shape("SCS", "CsC", "SCS");
@@ -385,10 +374,7 @@ public class Crafts implements Listener {
         ItemStack apprenticeBow = new ItemStack(Material.BOW, 1);
         ItemMeta im = apprenticeBow.getItemMeta();
         im.displayName(itemName("item.apprentice_bow.name", "§aApprentice Bow"));
-        im.setLore(List.of(
-                "§bGains Power §c1 §b10 minutes after grace period",
-                "§bGains Power §c2 §bduring Deathmatch"
-        ));
+        im.setLore(lore("item.apprentice_bow.lore"));
         im.getPersistentDataContainer().set(new NamespacedKey("uhc", "apprentice_bow"), PersistentDataType.INTEGER, 1);
         AntiAnvil.disallowAnvil(im);
         apprenticeBow.setItemMeta(im);
@@ -433,10 +419,7 @@ public class Crafts implements Listener {
         ItemStack fateTemptation = new ItemStack(Material.REDSTONE, 1);
         ItemMeta im = fateTemptation.getItemMeta();
         im.displayName(itemName("item.fate_s_temptation.name", "§6Fate's Temptation"));
-        im.setLore(List.of(
-                "§7You'll be blessed with random items to help you",
-                "§7along the road to victory."
-        ));
+        im.setLore(lore("item.fate_s_temptation.lore"));
         fateTemptation.setItemMeta(im);
         ShapedRecipe fateTemptationRecipe = new ShapedRecipe(new NamespacedKey("uhc", "fate_temptation"), fateTemptation);
         fateTemptationRecipe.shape("rRr", "gCg", "rRr");
@@ -466,9 +449,7 @@ public class Crafts implements Listener {
         ItemStack fusion = new ItemStack(Material.NETHERITE_CHESTPLATE, 1);
         ItemMeta im = fusion.getItemMeta();
         im.displayName(itemName("item.fusion_armor.name", "§bFusion Armor"));
-        im.setLore(List.of(
-                "§eRandom piece of netherite armor!"
-        ));
+        im.setLore(lore("item.fusion_armor.lore"));
         im.addEnchant(Enchantment.PROTECTION, 3, false);
         fusion.setItemMeta(im);
         ShapelessRecipe fusionRecipe = new ShapelessRecipe(new NamespacedKey("uhc", "fusion_armor"), fusion);
@@ -483,7 +464,8 @@ public class Crafts implements Listener {
         ItemStack dragonSword = new ItemStack(Material.DIAMOND_SWORD, 1);
         ItemMeta im = dragonSword.getItemMeta();
         im.displayName(itemName("item.dragon_sword.name", "§aDragon Sword"));
-        im.setLore(List.of("id: DRAGON_SWORD", "§bChance to deal up to", "§c+80% §bdamage!", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"));
+        im.setLore(lore("item.dragon_sword.lore"));
+        ItemIdUtil.setId(im, "DRAGON_SWORD");
         dragonSword.setItemMeta(im);
         return dragonSword;
     }
@@ -491,7 +473,8 @@ public class Crafts implements Listener {
         ItemStack excalibur = new ItemStack(Material.DIAMOND_SWORD, 1);
         ItemMeta im = excalibur.getItemMeta();
         im.displayName(itemName("item.excalibur.name", "§bExcalibur"));
-        im.setLore(List.of("id: EXCALIBUR", "§bExplodes on hit for", "§b1.5 hearts of true damage!", "§76 second cooldown"));
+        im.setLore(lore("item.excalibur.lore"));
+        ItemIdUtil.setId(im, "EXCALIBUR");
         AntiAnvil.disallowAnvil(im);
         excalibur.setItemMeta(im);
         return excalibur;
@@ -501,7 +484,8 @@ public class Crafts implements Listener {
         ItemMeta im = exodus.getItemMeta();
         im.addEnchant(Enchantment.UNBREAKING, 3, false);
         im.displayName(itemName("item.exodus.name", "§cExodus"));
-        im.setLore(List.of("id: EXODUS", "§bGives you regeneration every time you hit something!"));
+        im.setLore(lore("item.exodus.lore"));
+        ItemIdUtil.setId(im, "EXODUS");
         AntiAnvil.disallowAnvil(im);
         exodus.setItemMeta(im);
         return exodus;
@@ -510,7 +494,8 @@ public class Crafts implements Listener {
         ItemStack assassinBlade = new ItemStack(Material.IRON_SWORD, 1);
         ItemMeta im = assassinBlade.getItemMeta();
         im.displayName(itemName("item.assassin_s_blade.name", "§bAssassin's Blade"));
-        im.setLore(List.of("id: ASSASSINS_BLADE", "§bBack hits do +40% damage!"));
+        im.setLore(lore("item.assassin_s_blade.lore"));
+        ItemIdUtil.setId(im, "ASSASSINS_BLADE");
         assassinBlade.setItemMeta(im);
         return assassinBlade;
     }
@@ -540,7 +525,8 @@ public class Crafts implements Listener {
         ItemStack corn = new ItemStack(Material.GOLDEN_CARROT, 3);
         ItemMeta im = corn.getItemMeta();
         im.displayName(itemName("item.cornucopia.name", "§6Cornucopia"));
-        im.setLore(List.of("Corn", "§7Gives Regeneration and Saturation."));
+        im.setLore(lore("item.cornucopia.lore"));
+        ItemIdUtil.setId(im, "CORNUCOPIA");
         corn.setItemMeta(im);
         return corn;
     }
@@ -559,7 +545,8 @@ public class Crafts implements Listener {
         ItemMeta im = dragonArmor.getItemMeta();
         im.addEnchant(Enchantment.PROTECTION, 3, false);
         im.displayName(itemName("item.dragon_armor.name", "§5Dragon Armor"));
-        im.setLore(List.of("id: DRAGON_ARMOR", "§bReduces damage taken by 5%", "§bIncreases damage dealt by 2%"));
+        im.setLore(lore("item.dragon_armor.lore"));
+        ItemIdUtil.setId(im, "DRAGON_ARMOR");
         dragonArmor.setItemMeta(im);
         return dragonArmor;
     }
@@ -568,7 +555,8 @@ public class Crafts implements Listener {
         ItemMeta im = anduril.getItemMeta();
         im.addEnchant(Enchantment.SHARPNESS, 1, false);
         im.displayName(itemName("item.anduril.name", "§aAnduril"));
-        im.setLore(List.of("id: ANDURIL", "§bPermanent Speed I", "§bPermanent Resistance I"));
+        im.setLore(lore("item.anduril.lore"));
+        ItemIdUtil.setId(im, "ANDURIL");
         AntiAnvil.disallowAnvil(im);
         anduril.setItemMeta(im);
         return anduril;
@@ -578,7 +566,8 @@ public class Crafts implements Listener {
         EnchantmentStorageMeta im = (EnchantmentStorageMeta) enhancementBook.getItemMeta();
         im.addStoredEnchant(Enchantment.MENDING, 1, false);
         im.displayName(itemName("item.enhancement_book.name", "§6Enhancement Book"));
-        im.setLore(List.of("Enhancement Book", "§7Use this in an anvil to", "§7level 30 enchant it."));
+        im.setLore(lore("item.enhancement_book.lore"));
+        ItemIdUtil.setId(im, "ENHANCEMENT_BOOK");
         enhancementBook.setItemMeta(im);
         return enhancementBook;
     }
@@ -586,7 +575,8 @@ public class Crafts implements Listener {
         ItemStack expertSeal = new ItemStack(Material.NETHER_STAR, 3);
         ItemMeta im = expertSeal.getItemMeta();
         im.displayName(itemName("item.expert_seal.name", "§6Expert Seal"));
-        im.setLore(List.of("id: EXPERT_SEAL", "§eMove this over another item", "§eto upgrade its enchantments."));
+        im.setLore(lore("item.expert_seal.lore"));
+        ItemIdUtil.setId(im, "EXPERT_SEAL");
         expertSeal.setItemMeta(im);
         return expertSeal;
     }
@@ -594,7 +584,7 @@ public class Crafts implements Listener {
         ItemStack deusExMachina = new ItemStack(Material.POTION, 1);
         PotionMeta im = (PotionMeta) deusExMachina.getItemMeta();
         im.displayName(itemName("item.deus_ex_machina.name", "§cDeus Ex Machina"));
-        im.setLore(List.of("§7Grants invincibility!", "§cCrafting costs half your health!"));
+        im.setLore(lore("item.deus_ex_machina.lore"));
         im.setColor(Color.fromRGB(0x775d64)); // turtle master color
         im.addCustomEffect(new PotionEffect(PotionEffectType.RESISTANCE, 240, 4), true);
         deusExMachina.setItemMeta(im);
@@ -604,7 +594,8 @@ public class Crafts implements Listener {
         ItemStack artemisBow = new ItemStack(Material.BOW, 1);
         ItemMeta im = artemisBow.getItemMeta();
         im.displayName(itemName("item.artemis_bow.name", "§5Artemis Bow"));
-        im.setLore(List.of("id: ARTEMIS_BOW", "§bArrows shot from this bow", "§bwill always hit their target!"));
+        im.setLore(lore("item.artemis_bow.lore"));
+        ItemIdUtil.setId(im, "ARTEMIS_BOW");
         im.addEnchant(Enchantment.UNBREAKING, 1, true);
         AntiAnvil.disallowAnvil(im);
         artemisBow.setItemMeta(im);
@@ -614,8 +605,8 @@ public class Crafts implements Listener {
         ItemStack deathScythe = new ItemStack(Material.IRON_HOE, 1);
         ItemMeta im = deathScythe.getItemMeta();
         im.displayName(itemName("item.death_s_scythe.name", "§cDeath's Scythe"));
-        im.setLore(List.of("id: DEATH_SCYTHE",
-                "§bDeals increasing true damage to your enemies!", "§bGain §cStrength §bbased on the damage dealt."));
+        im.setLore(lore("item.death_s_scythe.lore"));
+        ItemIdUtil.setId(im, "DEATH_SCYTHE");
         deathScythe.setItemMeta(im);
         return deathScythe;
     }
@@ -644,7 +635,8 @@ public class Crafts implements Listener {
         ItemStack warlockPants = new ItemStack(Material.DIAMOND_LEGGINGS, 1);
         ItemMeta im = warlockPants.getItemMeta();
         im.displayName(itemName("item.warlock_pants.name", "§7Warlock Pants"));
-        im.setLore(Arrays.asList("id: WARLOCK_PANTS", "§bPermanent §cStrength §bwhile wearing!"));
+        im.setLore(lore("item.warlock_pants.lore"));
+        ItemIdUtil.setId(im, "WARLOCK_PANTS");
         im.addEnchant(Enchantment.PROTECTION, 1, false);
         AntiAnvil.disallowAnvil(im);
         warlockPants.setItemMeta(im);
@@ -654,17 +646,8 @@ public class Crafts implements Listener {
         ItemStack vitalityPotion = new ItemStack(Material.SPLASH_POTION, 1);
         PotionMeta im = (PotionMeta) vitalityPotion.getItemMeta();
         im.displayName(itemName("item.vitality_potion.name", "§aVitality Potion"));
-        im.setLore(List.of(
-                "Vital",
-                "§7For you:",
-                "§9Speed I (0:15)",
-                "§9Regeneration I (0:12)",
-                "§7For others:",
-                "§cSlowness I (0:15)",
-                "§cPoison I (0:12)",
-                "§7Anyone in range will receive §b100%",
-                "§7duration of the effects"
-        ));
+        im.setLore(lore("item.vitality_potion.lore"));
+        ItemIdUtil.setId(im, "VITALITY_POTION");
         im.setColor(Color.fromRGB(0xff0000));
         vitalityPotion.setItemMeta(im);
         return vitalityPotion;
@@ -673,12 +656,7 @@ public class Crafts implements Listener {
         ItemStack bloodlust = new ItemStack(Material.DIAMOND_SWORD, 1);
         ItemMeta im = bloodlust.getItemMeta();
         im.displayName(itemName("item.bloodlust.name", "§cBloodlust"));
-        im.setLore(List.of(
-                "§3Gains Sharpness §cI §3after §b100 §3damage.",
-                "§3Gains Sharpness §cII §3after §b250 §3damage.",
-                "§3Gains Sharpness §cIII §3after §b450 §3damage.",
-                "§3Gains Sharpness §cIV §3after §b800 §3damage."
-        ));
+        im.setLore(lore("item.bloodlust.lore"));
         im.getPersistentDataContainer().set(new NamespacedKey("uhc", "bloodlust_damage"), PersistentDataType.DOUBLE, 0.0);
         AntiAnvil.disallowAnvil(im);
         bloodlust.setItemMeta(im);
@@ -697,12 +675,8 @@ public class Crafts implements Listener {
         ItemStack scorpion = new ItemStack(Material.BOW, 1);
         ItemMeta im = scorpion.getItemMeta();
         im.displayName(itemName("item.scorpion_bow.name", "§2Scorpion Bow"));
-        im.setLore(List.of(
-                "id: SCORPION_BOW",
-                "",
-                "§3Targets shot are poisoned for",
-                "§b6 §3seconds."
-        ));
+        im.setLore(lore("item.scorpion_bow.lore"));
+        ItemIdUtil.setId(im, "SCORPION_BOW");
         AntiAnvil.disallowAnvil(im);
         scorpion.setItemMeta(im);
         return scorpion;
@@ -711,11 +685,8 @@ public class Crafts implements Listener {
         ItemStack ares = new ItemStack(Material.BOW, 1);
         ItemMeta im = ares.getItemMeta();
         im.displayName(itemName("item.ares.name", "§eAres"));
-        im.setLore(List.of(
-                "id: ARES",
-                "",
-                "§3A powerful lightning strike deals 1 heart of §6True Damage§3."
-        ));
+        im.setLore(lore("item.ares.lore"));
+        ItemIdUtil.setId(im, "ARES");
         AntiAnvil.disallowAnvil(im);
         ares.setItemMeta(im);
         return ares;
@@ -724,6 +695,7 @@ public class Crafts implements Listener {
 
     public static void registerCrafts() {
         Bukkit.getServer().removeRecipe(new NamespacedKey("minecraft", "anduril"));
+        RESULTS.clear();
 
         // Normal crafts
         register("light_apple", Crafts::lightApple);
@@ -982,6 +954,17 @@ public class Crafts implements Listener {
         return (GreatUHCMain) Bukkit.getPluginManager().getPlugin("GreatUHC");
     }
 
+    /** Translated lore lines as legacy section strings, empty outside a running plugin. */
+    private static List<String> lore(String key) {
+        GreatUHCMain plugin = mainPlugin();
+        if (plugin == null || plugin.i18n == null) {
+            return List.of();
+        }
+        return plugin.i18n.trList(key).stream()
+                .map(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()::serialize)
+                .toList();
+    }
+
     /** Translated display name, falling back to the English literal outside a running plugin. */
     private static net.kyori.adventure.text.Component itemName(String key, String fallback) {
         GreatUHCMain plugin = mainPlugin();
@@ -992,6 +975,12 @@ public class Crafts implements Listener {
     }
 
     private static final java.util.Set<String> REGISTERED_KEYS = new java.util.HashSet<>();
+    private static final List<ItemStack> RESULTS = new java.util.ArrayList<>();
+
+    /** One result per registered craft, in registration order. Empty until {@link #registerCrafts()} runs. */
+    public static List<ItemStack> allResults() {
+        return List.copyOf(RESULTS);
+    }
 
     /** Keeps the enabled-flag of a craft in the config. Unknown keys default to enabled. */
     public static boolean isEnabled(String key) {
@@ -1020,6 +1009,7 @@ public class Crafts implements Listener {
             }
         }
         Bukkit.getServer().addRecipe(recipe);
+        RESULTS.add(recipe.getResult().clone());
     }
 
     /** Logs config keys that do not match any craft. */
@@ -1028,7 +1018,7 @@ public class Crafts implements Listener {
                 ? java.util.Set.<String>of()
                 : plugin.getConfig().getConfigurationSection("crafts.enabled").getKeys(false)) {
             if (!REGISTERED_KEYS.contains(key)) {
-                plugin.getLogger().warning("Unknown craft key in crafts.enabled: " + key);
+                plugin.console(Level.WARNING, plugin.i18n.trText("console.craft_key_unknown", key));
             }
         }
     }

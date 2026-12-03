@@ -26,6 +26,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 
+import java.util.logging.Level;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -50,7 +51,7 @@ public class ModifyManager {
         for (String id : plugin.getConfig().getStringList("modifies.default_enabled")) {
             Modify modify = Modify.byId(id);
             if (modify == null) {
-                plugin.getLogger().warning("Unknown modify in modifies.default_enabled: " + id);
+                plugin.console(Level.WARNING, plugin.i18n.trText("console.modify_unknown", id));
                 continue;
             }
             result.add(modify);

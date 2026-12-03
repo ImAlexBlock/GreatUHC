@@ -22,7 +22,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -30,10 +29,7 @@ public class ItemSugarCookieListener implements Listener {
 
     @EventHandler()
     public void onEat(PlayerItemConsumeEvent event) {
-        ItemMeta im = event.getItem().getItemMeta();
-        if (im == null)  return;
-        if (im.getLore() == null)  return;
-        if (im.getLore().get(0).equals("Sugary")) {
+        if (ItemIdUtil.hasId(event.getItem(), "id: SUGAR_COOKIE")) {
             Player player = event.getPlayer();
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 400, 1));
             player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 400, 3));

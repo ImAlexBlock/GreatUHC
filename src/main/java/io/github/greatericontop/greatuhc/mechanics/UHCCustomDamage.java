@@ -18,6 +18,7 @@ package io.github.greatericontop.greatuhc.mechanics;
  */
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
+import io.github.greatericontop.greatuhc.customitems.ItemIdUtil;
 import io.github.greatericontop.greatuhc.modify.Modify;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
@@ -232,15 +233,11 @@ public class UHCCustomDamage implements Listener {
         if (event.getEntity() instanceof Player) {
             ItemStack bow = event.getBow();
             if (bow != null) {
-                ItemMeta im = bow.getItemMeta();
-                if (im != null) {
-                    List<String> lore = im.getLore();
-                    if (lore != null && lore.get(0).equals("Undead")) {
-                        multi += 0.2;
-                    }
-                    if (lore != null && lore.get(0).equals("id: ARTEMIS_BOW")) {
-                        multi += 0.1; // make it just barely stronger (not even close to power 1) since it can't be enchanted
-                    }
+                if (ItemIdUtil.hasId(bow, "id: UNDEAD_BOW")) {
+                    multi += 0.2;
+                }
+                if (ItemIdUtil.hasId(bow, "id: ARTEMIS_BOW")) {
+                    multi += 0.1; // make it just barely stronger (not even close to power 1) since it can't be enchanted
                 }
             }
         }

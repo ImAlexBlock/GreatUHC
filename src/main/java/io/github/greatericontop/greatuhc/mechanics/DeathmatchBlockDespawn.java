@@ -28,6 +28,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 
+import java.util.logging.Level;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -49,7 +50,7 @@ public class DeathmatchBlockDespawn implements Listener {
 
     public void reset() {
         if (!nonces.isEmpty()) {
-            plugin.getLogger().warning(String.format("Possible memory leak! %d blocks placed during deathmatch were never cleared!", nonces.size()));
+            plugin.console(Level.WARNING, plugin.i18n.trText("console.memory_leak", nonces.size()));
         }
         nonces.clear();
         nonce = 0;

@@ -141,10 +141,10 @@ public class GameUtils {
                     }
                 }
                 if (counter == 0) {
-                    Bukkit.broadcastMessage("§7You can now move!");
+                    Bukkit.broadcastMessage(plugin.i18n.trPlain("game.freeze_over"));
                 } else if (counter % 4 == 0) {
                     int seconds = counter / 4;
-                    Bukkit.broadcastMessage(String.format("§7You'll be able to move in §e%d§7 seconds.", seconds));
+                    Bukkit.broadcastMessage(plugin.i18n.trPlain("game.freeze_countdown", seconds));
                 }
             }
         }.runTaskTimer(plugin, 5L, 5L);

@@ -31,8 +31,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.StringUtil;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 public class GreatUHCCommand implements CommandExecutor, TabCompleter {
 
@@ -44,54 +45,91 @@ public class GreatUHCCommand implements CommandExecutor, TabCompleter {
     private Component toggleLine(String nameKey, boolean state, String command) {
         String stateText = plugin.i18n.trPlain(state ? "command.on" : "command.off");
         return plugin.i18n.tr("command.toggle", plugin.i18n.trPlain(nameKey), stateText)
-                .clickEvent(ClickEvent.runCommand(String.format("/greatuhc %s", command)))
+                .clickEvent(ClickEvent.runCommand(command))
                 .hoverEvent(plugin.i18n.tr("command.toggle_hover"));
     }
 
-    private Component button(String key, ClickEvent event) {
-        return plugin.i18n.tr(key).clickEvent(event);
+    /** One runtime switch of {@code /uhc modify}. */
+    private record Toggle(String id, String nameKey, BooleanSupplier get, Consumer<Boolean> set) {
+    }
+
+    private List<Toggle> toggles() {
+        return List.of(
+                new Toggle("double-heads", "command.name.double_heads",
+                        () -> plugin.uhcDoubleHeads, value -> plugin.uhcDoubleHeads = value),
+                new Toggle("powerful-heads", "command.name.powerful_heads",
+                        () -> plugin.uhcPowerfulHeads, value -> plugin.uhcPowerfulHeads = value),
+                new Toggle("mining-modifier", "command.name.mining_modifier",
+                        () -> plugin.uhcMiningModifier, value -> plugin.uhcMiningModifier = value),
+                new Toggle("starting-heads", "command.name.starting_heads",
+                        () -> plugin.uhcStartingHeads, value -> plugin.uhcStartingHeads = value),
+                new Toggle("random-ultimate", "command.name.random_ultimate",
+                        () -> plugin.uhcRandomUltimate, value -> plugin.uhcRandomUltimate = value),
+                new Toggle("fast-reflexes", "command.name.fast_reflexes",
+                        () -> plugin.uhcFastReflexes, value -> plugin.uhcFastReflexes = value),
+                new Toggle("enhanced-kits", "command.name.enhanced_kits",
+                        () -> plugin.uhcEnhancedKits, value -> plugin.uhcEnhancedKits = value)
+        );
+    }
+
+    private Toggle toggle(String id) {
+        for (Toggle toggle : toggles()) {
+            if (toggle.id().equals(id)) {
+                return toggle;
+            }
+        }
+        return null;
+    }
+
+    private static final List<String> GROUPS = List.of("start", "stop", "queue", "config", "modify", "debug");
+
+    private void sendHelp(CommandSender sender) {
+        sender.sendMessage(plugin.i18n.tr("command.panel_header"));
+        sender.sendMessage(plugin.i18n.tr("command.panel_state",
+                plugin.i18n.trPlain(plugin.gameManager.getCurrentPhase().translationKey()),
+                String.valueOf(plugin.gameManager.getAliveCount()),
+                String.valueOf(plugin.gameManager.getQueueManager().queueSize())));
+        sendActiveModifies(sender);
+        sender.sendMessage(Component.empty());
+        for (String group : GROUPS) {
+            sender.sendMessage(plugin.i18n.tr("command.help.line", group, plugin.i18n.trPlain("command.help." + group)));
+        }
+        sender.sendMessage(plugin.i18n.tr("command.panel_footer"));
+    }
+
+    private void sendActiveModifies(CommandSender sender) {
+        sender.sendMessage(plugin.i18n.tr("command.panel_modifies",
+                plugin.gameManager.getActiveModifies().isEmpty()
+                        ? plugin.i18n.trPlain("command.none")
+                        : plugin.modifyManager.describe(plugin.gameManager.getActiveModifies())));
+    }
+
+    private void runStart(CommandSender sender) {
+        if (plugin.gameManager.getCurrentPhase().isRunning()) {
+            sender.sendMessage(plugin.i18n.tr("uhc.already_running"));
+            return;
+        }
+        if (Bukkit.getOnlinePlayers().isEmpty()) {
+            sender.sendMessage(plugin.i18n.tr("uhc.no_players"));
+            return;
+        }
+        plugin.gameManager.forceStart();
+        sender.sendMessage(plugin.i18n.tr("uhc.starting"));
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length == 0) {
-            sender.sendMessage(plugin.i18n.tr("command.panel_header"));
-            sender.sendMessage(plugin.i18n.tr("command.panel_state",
-                    plugin.gameManager.getCurrentPhase().name(),
-                    String.valueOf(plugin.gameManager.getAliveCount()),
-                    String.valueOf(plugin.gameManager.getQueueManager().queueSize())));
-            sender.sendMessage(plugin.i18n.tr("command.panel_modifies",
-                    plugin.gameManager.getActiveModifies().isEmpty()
-                            ? plugin.i18n.trPlain("command.none")
-                            : plugin.modifyManager.describe(plugin.gameManager.getActiveModifies())));
-            sender.sendMessage(Component.empty());
-            sender.sendMessage(toggleLine("command.name.double_heads", plugin.uhcDoubleHeads, "double-heads"));
-            sender.sendMessage(toggleLine("command.name.powerful_heads", plugin.uhcPowerfulHeads, "powerful-heads"));
-            sender.sendMessage(toggleLine("command.name.mining_modifier", plugin.uhcMiningModifier, "mining-modifier"));
-            sender.sendMessage(toggleLine("command.name.starting_heads", plugin.uhcStartingHeads, "starting-heads"));
-            sender.sendMessage(toggleLine("command.name.random_ultimate", plugin.uhcRandomUltimate, "random-ultimate"));
-            sender.sendMessage(Component.empty());
-            sender.sendMessage(toggleLine("command.name.fast_reflexes", plugin.uhcFastReflexes, "fast-reflexes"));
-            sender.sendMessage(toggleLine("command.name.enhanced_kits", plugin.uhcEnhancedKits, "enhanced-kits"));
-            sender.sendMessage(toggleLine("command.name.debug_mode", plugin.debugMode, "debug-mode"));
-            sender.sendMessage(Component.empty());
-            sender.sendMessage(button("command.button.crafts", ClickEvent.runCommand("/greatuhc crafts")));
-            sender.sendMessage(button("command.button.reload", ClickEvent.runCommand("/greatuhc reload")));
-            sender.sendMessage(button("command.button.extend_clock", ClickEvent.suggestCommand("/greatuhc extend-clock ")));
-            sender.sendMessage(button("command.button.queue_time", ClickEvent.suggestCommand("/greatuhc queue-time ")));
-            sender.sendMessage(button("command.button.stop", ClickEvent.runCommand("/greatuhc stop")));
-            sender.sendMessage(plugin.i18n.tr("command.panel_footer"));
+        if (command.getName().equals("uhcstart")) {
+            runStart(sender);
+            return true;
+        }
+        if (args.length == 0 || args[0].equals("help")) {
+            sendHelp(sender);
             return true;
         }
         switch (args[0]) {
-            case "crafts" -> {
-                plugin.craftLimiter.clearCrafts();
-                sender.sendMessage(plugin.i18n.tr("command.crafts_cleared"));
-                return true;
-            }
-            case "reload" -> {
-                plugin.doReload();
-                sender.sendMessage(plugin.i18n.tr("command.reloaded"));
+            case "start" -> {
+                runStart(sender);
                 return true;
             }
             case "stop" -> {
@@ -103,100 +141,142 @@ public class GreatUHCCommand implements CommandExecutor, TabCompleter {
                 Bukkit.broadcast(plugin.i18n.tr("uhc.stopped"));
                 return true;
             }
-            case "extend-clock" -> {
-                int seconds = 30;
-                if (args.length > 1) {
-                    try {
-                        seconds = Integer.parseInt(args[1]);
-                    } catch (NumberFormatException e) {
-                        sender.sendMessage(plugin.i18n.tr("generic.invalid_number"));
-                        return true;
-                    }
+            case "queue" -> {
+                return onQueue(sender, args);
+            }
+            case "config" -> {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage(plugin.i18n.tr("generic.players_only"));
+                    return true;
+                }
+                plugin.configGui.open(player);
+                return true;
+            }
+            case "modify" -> {
+                return onModify(sender, args);
+            }
+            case "debug" -> {
+                return onDebug(sender, args);
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
+    private boolean onQueue(CommandSender sender, String[] args) {
+        if (args.length < 2 || !args[1].equals("time")) {
+            sender.sendMessage(plugin.i18n.tr("command.queue_usage"));
+            return true;
+        }
+        if (args.length < 3) {
+            sender.sendMessage(plugin.i18n.tr("usage.queue_time"));
+            return true;
+        }
+        int seconds;
+        try {
+            seconds = Integer.parseInt(args[2]);
+        } catch (NumberFormatException e) {
+            sender.sendMessage(plugin.i18n.tr("generic.invalid_number"));
+            return true;
+        }
+        if (plugin.gameManager.getCurrentPhase() != GamePhase.COUNTDOWN) {
+            sender.sendMessage(plugin.i18n.tr("uhc.no_countdown"));
+            return true;
+        }
+        plugin.gameManager.setCountdownSeconds(seconds);
+        sender.sendMessage(plugin.i18n.tr("uhc.queue_time_set", String.valueOf(seconds)));
+        return true;
+    }
+
+    private boolean onModify(CommandSender sender, String[] args) {
+        if (args.length == 1) {
+            for (Toggle toggle : toggles()) {
+                sender.sendMessage(toggleLine(toggle.nameKey(), toggle.get().getAsBoolean(),
+                        "/greatuhc modify " + toggle.id()));
+            }
+            sender.sendMessage(plugin.i18n.tr("command.modify_list_hint"));
+            return true;
+        }
+        if (args[1].equals("list")) {
+            sendActiveModifies(sender);
+            return true;
+        }
+        Toggle toggle = toggle(args[1]);
+        if (toggle == null) {
+            Modify modify = Modify.byId(args[1]);
+            if (modify == null) {
+                sender.sendMessage(plugin.i18n.tr("command.unknown_modify", args[1]));
+                return true;
+            }
+            sender.sendMessage(plugin.i18n.tr("command.modify_state",
+                    plugin.i18n.trPlain(modify.translationKey()),
+                    plugin.gameManager.isActive(modify)
+                            ? plugin.i18n.trPlain("command.on") : plugin.i18n.trPlain("command.off")));
+            return true;
+        }
+        boolean value;
+        if (args.length == 2) {
+            value = !toggle.get().getAsBoolean();
+        } else if (args[2].equalsIgnoreCase("on")) {
+            value = true;
+        } else if (args[2].equalsIgnoreCase("off")) {
+            value = false;
+        } else {
+            sender.sendMessage(plugin.i18n.tr("command.modify_usage"));
+            return true;
+        }
+        toggle.set().accept(value);
+        return toggleReport(sender, plugin.i18n.trText(toggle.nameKey()), value);
+    }
+
+    private boolean onDebug(CommandSender sender, String[] args) {
+        if (args.length == 1) {
+            sender.sendMessage(plugin.i18n.tr("command.debug_usage"));
+            return true;
+        }
+        switch (args[1]) {
+            case "toggle" -> {
+                plugin.debugMode = !plugin.debugMode;
+                return toggleReport(sender, plugin.i18n.trText("command.name.debug_mode"), plugin.debugMode);
+            }
+            case "crafts" -> {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage(plugin.i18n.tr("generic.players_only"));
+                    return true;
+                }
+                if (!plugin.debugCrafts.open(player)) {
+                    sender.sendMessage(plugin.i18n.tr("command.debug_crafts_not_ready"));
+                }
+                return true;
+            }
+            case "clock" -> {
+                if (args.length < 3) {
+                    sender.sendMessage(plugin.i18n.tr("command.debug_clock_usage"));
+                    return true;
+                }
+                int seconds;
+                try {
+                    seconds = Integer.parseInt(args[2]);
+                } catch (NumberFormatException e) {
+                    sender.sendMessage(plugin.i18n.tr("generic.invalid_number"));
+                    return true;
                 }
                 plugin.gameManager.extend(seconds);
                 Bukkit.broadcast(plugin.i18n.tr("uhc.clock_extended", String.valueOf(seconds)));
                 return true;
             }
-            case "queue-time" -> {
-                int seconds;
-                if (args.length < 2) {
-                    sender.sendMessage(plugin.i18n.tr("usage.queue_time"));
-                    return true;
-                }
-                try {
-                    seconds = Integer.parseInt(args[1]);
-                } catch (NumberFormatException e) {
-                    sender.sendMessage(plugin.i18n.tr("generic.invalid_number"));
-                    return true;
-                }
-                if (plugin.gameManager.getCurrentPhase() != GamePhase.COUNTDOWN) {
-                    sender.sendMessage(plugin.i18n.tr("uhc.no_countdown"));
-                    return true;
-                }
-                plugin.gameManager.setCountdownSeconds(seconds);
-                sender.sendMessage(plugin.i18n.tr("uhc.queue_time_set", String.valueOf(seconds)));
-                return true;
-            }
-            case "double-heads" -> {
-                plugin.uhcDoubleHeads = !plugin.uhcDoubleHeads;
-                return toggleReport(sender, "Double Heads", plugin.uhcDoubleHeads);
-            }
-            case "powerful-heads" -> {
-                plugin.uhcPowerfulHeads = !plugin.uhcPowerfulHeads;
-                return toggleReport(sender, "Powerful Heads", plugin.uhcPowerfulHeads);
-            }
-            case "mining-modifier" -> {
-                plugin.uhcMiningModifier = !plugin.uhcMiningModifier;
-                return toggleReport(sender, "Mining Modifier", plugin.uhcMiningModifier);
-            }
-            case "starting-heads" -> {
-                plugin.uhcStartingHeads = !plugin.uhcStartingHeads;
-                return toggleReport(sender, "Starting Heads", plugin.uhcStartingHeads);
-            }
-            case "random-ultimate" -> {
-                plugin.uhcRandomUltimate = !plugin.uhcRandomUltimate;
-                return toggleReport(sender, "Random Ultimate", plugin.uhcRandomUltimate);
-            }
-            case "fast-reflexes" -> {
-                plugin.uhcFastReflexes = !plugin.uhcFastReflexes;
-                return toggleReport(sender, "Fast Reflexes", plugin.uhcFastReflexes);
-            }
-            case "enhanced-kits" -> {
-                plugin.uhcEnhancedKits = !plugin.uhcEnhancedKits;
-                return toggleReport(sender, "Enhanced Kits", plugin.uhcEnhancedKits);
-            }
-            case "debug-mode" -> {
-                plugin.debugMode = !plugin.debugMode;
-                return toggleReport(sender, "Debug Mode", plugin.debugMode);
-            }
-            case "modifies" -> {
-                if (args.length < 2) {
-                    sender.sendMessage(plugin.i18n.tr("usage.modifies"));
-                    return true;
-                }
-                Modify modify = Modify.byId(args[1]);
-                if (modify == null) {
-                    sender.sendMessage(plugin.i18n.tr("command.unknown_modify",
-                            args[1]));
-                    return true;
-                }
-                sender.sendMessage(plugin.i18n.tr("command.modify_state",
-                        plugin.i18n.trPlain(modify.translationKey()),
-                        plugin.gameManager.isActive(modify)
-                                ? plugin.i18n.trPlain("command.on") : plugin.i18n.trPlain("command.off")));
-                return true;
-            }
-            case "change-rating" -> {
-                if (args.length < 4) {
+            case "rating" -> {
+                if (args.length < 5) {
                     sender.sendMessage(plugin.i18n.tr("usage.change_rating"));
                     return true;
                 }
-                OfflinePlayer player = Bukkit.getOfflinePlayer(args[1]);
+                OfflinePlayer player = Bukkit.getOfflinePlayer(args[2]);
                 double rating;
                 double rd;
                 try {
-                    rating = Double.parseDouble(args[2]);
-                    rd = Double.parseDouble(args[3]);
+                    rating = Double.parseDouble(args[3]);
+                    rd = Double.parseDouble(args[4]);
                 } catch (NumberFormatException e) {
                     sender.sendMessage(plugin.i18n.tr("generic.invalid_number"));
                     return true;
@@ -209,10 +289,58 @@ public class GreatUHCCommand implements CommandExecutor, TabCompleter {
                         String.format("%.0f", rd)));
                 return true;
             }
+            case "phase" -> {
+                if (args.length < 3) {
+                    sender.sendMessage(plugin.i18n.tr("command.debug_usage"));
+                    return true;
+                }
+                GamePhase phase = phaseByName(args[2]);
+                if (phase == null) {
+                    sender.sendMessage(plugin.i18n.tr("command.debug_phase_unknown", args[2], phaseNames()));
+                    return true;
+                }
+                switch (phase) {
+                    case WAITING -> plugin.gameManager.returnToLobby();
+                    case COUNTDOWN -> plugin.gameManager.enterCountdown(
+                            plugin.getConfig().getInt("queue.base_wait_seconds", 600));
+                    case ENDING -> plugin.gameManager.enterEnding(null);
+                    default -> {
+                        if (plugin.gameManager.getOverworld() == null) {
+                            sender.sendMessage(plugin.i18n.tr("command.debug_no_match"));
+                            return true;
+                        }
+                        plugin.gameManager.debugEnterPhase(phase);
+                    }
+                }
+                sender.sendMessage(plugin.i18n.tr("command.debug_phase_set",
+                        plugin.i18n.trPlain(phase.translationKey())));
+                return true;
+            }
             default -> {
-                return false;
+                sender.sendMessage(plugin.i18n.tr("command.debug_usage"));
+                return true;
             }
         }
+    }
+
+    private static GamePhase phaseByName(String name) {
+        for (GamePhase phase : GamePhase.values()) {
+            if (phase.name().equalsIgnoreCase(name)) {
+                return phase;
+            }
+        }
+        return null;
+    }
+
+    private static String phaseNames() {
+        StringBuilder names = new StringBuilder();
+        for (GamePhase phase : GamePhase.values()) {
+            if (!names.isEmpty()) {
+                names.append(", ");
+            }
+            names.append(phase.name().toLowerCase());
+        }
+        return names.toString();
     }
 
     private boolean toggleReport(CommandSender sender, String name, boolean state) {
@@ -224,45 +352,63 @@ public class GreatUHCCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (command.getName().equals("uhcstart")) {
+            return List.of();
+        }
         if (args.length == 1) {
-            List<String> mainCommands = Arrays.asList(
-                    "crafts", "reload", "extend-clock", "queue-time", "stop", "modifies",
-
-                    "double-heads", "powerful-heads", "mining-modifier", "starting-heads", "random-ultimate",
-
-                    "fast-reflexes", "enhanced-kits", "debug-mode", "change-rating"
-            );
+            List<String> mainCommands = new ArrayList<>(GROUPS);
+            mainCommands.add("help");
             return StringUtil.copyPartialMatches(args[0], mainCommands, new ArrayList<>(mainCommands.size()));
         }
-        if (args.length == 2 && args[0].equals("extend-clock")) {
-            return List.of("<seconds>");
-        }
-        if (args.length == 2 && args[0].equals("queue-time")) {
-            return List.of("<seconds>");
-        }
-        if (args.length == 2 && args[0].equals("modifies")) {
-            List<String> ids = new ArrayList<>();
-            for (Modify modify : Modify.values()) {
-                ids.add(modify.id());
-            }
-            return StringUtil.copyPartialMatches(args[1], ids, new ArrayList<>(ids.size()));
-        }
-        if (args.length >= 2 && args[0].equals("change-rating")) {
-            if (args.length == 2) {
-                List<String> playerNames = new ArrayList<>();
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    playerNames.add(player.getName());
+        String group = args[0];
+        if (args.length == 2) {
+            List<String> options = new ArrayList<>();
+            switch (group) {
+                case "queue" -> options.add("time");
+                case "modify" -> {
+                    for (Toggle toggle : toggles()) {
+                        options.add(toggle.id());
+                    }
+                    options.add("list");
+                    for (Modify modify : Modify.values()) {
+                        options.add(modify.id());
+                    }
                 }
-                return StringUtil.copyPartialMatches(args[1], playerNames, new ArrayList<>(playerNames.size()));
+                case "debug" -> options.addAll(List.of("toggle", "phase", "crafts", "clock", "rating"));
+                default -> {
+                    return List.of();
+                }
             }
-            if (args.length == 3) {
-                return List.of("<rating>");
+            return StringUtil.copyPartialMatches(args[1], options, new ArrayList<>(options.size()));
+        }
+        if (args.length == 3 && group.equals("modify")) {
+            return StringUtil.copyPartialMatches(args[2], List.of("on", "off"), new ArrayList<>(2));
+        }
+        if (group.equals("debug")) {
+            if (args.length == 3 && args[1].equals("phase")) {
+                List<String> phases = new ArrayList<>();
+                for (GamePhase phase : GamePhase.values()) {
+                    phases.add(phase.name().toLowerCase());
+                }
+                return StringUtil.copyPartialMatches(args[2], phases, new ArrayList<>(phases.size()));
             }
-            if (args.length == 4) {
-                return List.of("<rd>");
+            if (args[1].equals("rating")) {
+                if (args.length == 3) {
+                    List<String> playerNames = new ArrayList<>();
+                    for (Player player : Bukkit.getOnlinePlayers()) {
+                        playerNames.add(player.getName());
+                    }
+                    return StringUtil.copyPartialMatches(args[2], playerNames, new ArrayList<>(playerNames.size()));
+                }
+                if (args.length == 4) {
+                    return List.of("<rating>");
+                }
+                if (args.length == 5) {
+                    return List.of("<rd>");
+                }
             }
         }
-        return null;
+        return List.of();
     }
 
 }

@@ -70,7 +70,7 @@ public class GracePeriod {
             startingHeads = new ItemStack(Material.PLAYER_HEAD, 3);
             SkullMeta im = (SkullMeta) startingHeads.getItemMeta();
             im.setOwningPlayer(Bukkit.getOfflinePlayer("MHF_Villager"));
-            im.displayName(plugin.i18n.tr("item.starting_head"));
+            im.displayName(plugin.i18n.itemName("item.starting_head", "item.use_hint"));
             startingHeads.setItemMeta(im);
         }
 

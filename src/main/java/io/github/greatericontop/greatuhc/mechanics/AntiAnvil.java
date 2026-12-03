@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.mechanics;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import org.bukkit.NamespacedKey;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -29,6 +30,12 @@ import org.bukkit.persistence.PersistentDataType;
 
 public class AntiAnvil implements Listener {
     private static final NamespacedKey NO_ANVIL_KEY = new NamespacedKey("uhc", "noanvil");
+
+    private final GreatUHCMain plugin;
+
+    public AntiAnvil(GreatUHCMain plugin) {
+        this.plugin = plugin;
+    }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onAnvilSource(PrepareAnvilEvent event) {
@@ -44,7 +51,7 @@ public class AntiAnvil implements Listener {
             // I COULD try setting this to an error item, but that requires checking InventoryClickEvent
             // to delete it if someone actually takes it, and I'm too lazy for that.
             event.setResult(null);
-            event.getViewers().get(0).sendMessage("§cYou can't use this in an anvil!");
+            event.getViewers().get(0).sendMessage(plugin.i18n.trPlain("anvil.no_anvil"));
         }
     }
 
@@ -53,7 +60,7 @@ public class AntiAnvil implements Listener {
         ItemMeta im = event.getItem().getItemMeta();
         if (isAnvilDisabled(im)) {
             event.setCancelled(true);
-            event.getViewers().get(0).sendMessage("§cYou can't manually enchant this item!");
+            event.getViewers().get(0).sendMessage(plugin.i18n.trPlain("anvil.no_manual_enchant"));
         }
     }
 

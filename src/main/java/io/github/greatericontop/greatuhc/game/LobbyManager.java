@@ -18,25 +18,33 @@ package io.github.greatericontop.greatuhc.game;
  */
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
+import io.github.greatericontop.greatuhc.game.pregame.KitSelectorGUIListener;
 import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
 import org.bukkit.GameMode;
+import org.bukkit.GameRule;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.logging.Level;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -51,10 +59,12 @@ public class LobbyManager implements Listener {
 
     private final GreatUHCMain plugin;
     private final NamespacedKey returnItemKey;
+    private final NamespacedKey selectorItemKey;
 
     public LobbyManager(GreatUHCMain plugin) {
         this.plugin = plugin;
         this.returnItemKey = new NamespacedKey("uhc", "return_item");
+        this.selectorItemKey = new NamespacedKey("uhc", "kit_selector");
     }
 
     public void registerChannel() {
@@ -83,6 +93,86 @@ public class LobbyManager implements Listener {
         return new Location(world, spawn.get(0), spawn.get(1), spawn.get(2));
     }
 
+    /** True while the player is in the lobby world outside a match. */
+    public boolean isLobby(Player player) {
+        GamePhase phase = plugin.gameManager.getCurrentPhase();
+        if (phase != GamePhase.WAITING && phase != GamePhase.COUNTDOWN) {
+            return false;
+        }
+        World world = lobbyWorld();
+        return world != null && world.equals(player.getWorld());
+    }
+
+    /**
+     * Builds the spawn platform and makes the lobby world safe. The world is flat, so without a
+     * platform a player would fall from the configured spawn and die.
+     */
+    public void prepareLobby() {
+        World world = lobbyWorld();
+        if (world == null) {
+            plugin.console(Level.WARNING, plugin.i18n.trText("console.lobby_world_missing"));
+            return;
+        }
+        Location spawn = spawn();
+        int centerX = spawn.getBlockX();
+        int centerY = spawn.getBlockY();
+        int centerZ = spawn.getBlockZ();
+
+        // 9x9 bedrock floor, a 13x13 fence ring around it, and air above the floor.
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                boolean inside = Math.abs(dx) <= 4 && Math.abs(dz) <= 4;
+                if (inside) {
+                    world.getBlockAt(centerX + dx, centerY - 1, centerZ + dz).setType(Material.BEDROCK);
+                    world.getBlockAt(centerX + dx, centerY, centerZ + dz).setType(Material.AIR);
+                    world.getBlockAt(centerX + dx, centerY + 1, centerZ + dz).setType(Material.AIR);
+                } else {
+                    world.getBlockAt(centerX + dx, centerY, centerZ + dz).setType(Material.OAK_FENCE);
+                }
+            }
+        }
+        world.setSpawnLocation(spawn);
+
+        // No mobs, no daylight or weather drift.
+        world.setGameRule(GameRule.DO_MOB_SPAWNING, false);
+        world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
+        world.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
+        world.setDifficulty(Difficulty.PEACEFUL);
+        world.setTime(6000L);
+        world.setStorm(false);
+        for (Entity entity : world.getEntities()) {
+            if (entity instanceof Enemy) {
+                entity.remove();
+            }
+        }
+        plugin.console(Level.INFO, plugin.i18n.trText("console.lobby_platform_ready",
+                spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ(), world.getName()));
+    }
+
+    @EventHandler()
+    public void onLobbyFall(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        if (event.getCause() != EntityDamageEvent.DamageCause.FALL) {
+            return;
+        }
+        if (isLobby(player)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler()
+    public void onLobbyRespawn(PlayerRespawnEvent event) {
+        if (!isLobby(event.getPlayer())) {
+            return;
+        }
+        Location spawn = spawn();
+        if (spawn != null) {
+            event.setRespawnLocation(spawn);
+        }
+    }
+
     /** Puts the player in the lobby, in adventure mode, with the return item. */
     public void sendToLobby(Player player) {
         Location spawn = spawn();
@@ -102,6 +192,7 @@ public class LobbyManager implements Listener {
             player.removePotionEffect(effect.getType());
         }
         giveReturnItem(player);
+        player.getInventory().setItem(0, KitSelectorGUIListener.buildSelectorItem(plugin));
     }
 
     private double maxHealth(Player player) {
@@ -110,11 +201,24 @@ public class LobbyManager implements Listener {
     }
 
     public boolean isReturnItem(ItemStack stack) {
+        return hasByte(stack, returnItemKey);
+    }
+
+    /** The kit selector is given in slot 0, so it needs the same drop and swap protection. */
+    public boolean isSelectorItem(ItemStack stack) {
+        return hasByte(stack, selectorItemKey);
+    }
+
+    private boolean isProtectedItem(ItemStack stack) {
+        return isReturnItem(stack) || isSelectorItem(stack);
+    }
+
+    private boolean hasByte(ItemStack stack, NamespacedKey key) {
         if (stack == null || stack.getType().isAir()) {
             return false;
         }
         ItemMeta meta = stack.getItemMeta();
-        return meta != null && meta.getPersistentDataContainer().has(returnItemKey, PersistentDataType.BYTE);
+        return meta != null && meta.getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }
 
     public void giveReturnItem(Player player) {
@@ -130,8 +234,7 @@ public class LobbyManager implements Listener {
         int slot = Math.max(0, Math.min(8, plugin.getConfig().getInt("lobby.return_item.slot", 8)));
         ItemStack item = new ItemStack(material, 1);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(plugin.i18n.tr("lobby.return_item"));
-        meta.lore(List.of(plugin.i18n.tr("lobby.return_item_lore")));
+        meta.displayName(plugin.i18n.itemName("lobby.return_item", "lobby.return_hint"));
         meta.getPersistentDataContainer().set(returnItemKey, PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);
         player.getInventory().setItem(slot, item);
@@ -147,7 +250,7 @@ public class LobbyManager implements Listener {
             out.writeUTF("Connect");
             out.writeUTF(target);
         } catch (IOException e) {
-            plugin.getLogger().warning("Could not build the BungeeCord plugin message: " + e.getMessage());
+            plugin.console(Level.WARNING, plugin.i18n.trText("console.plugin_message_failed", e.getMessage()));
             return;
         }
         player.sendPluginMessage(plugin, BUNGEE_CHANNEL, buffer.toByteArray());
@@ -170,25 +273,25 @@ public class LobbyManager implements Listener {
 
     @EventHandler()
     public void onDrop(PlayerDropItemEvent event) {
-        if (isReturnItem(event.getItemDrop().getItemStack())) {
+        if (isProtectedItem(event.getItemDrop().getItemStack())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler()
     public void onClick(InventoryClickEvent event) {
-        if (isReturnItem(event.getCurrentItem()) || isReturnItem(event.getCursor())) {
+        if (isProtectedItem(event.getCurrentItem()) || isProtectedItem(event.getCursor())) {
             event.setCancelled(true);
             return;
         }
         // A hotbar swap moves the item without touching the cursor or the clicked slot.
         if (event.getClick() == ClickType.NUMBER_KEY && event.getHotbarButton() >= 0
-                && isReturnItem(event.getWhoClicked().getInventory().getItem(event.getHotbarButton()))) {
+                && isProtectedItem(event.getWhoClicked().getInventory().getItem(event.getHotbarButton()))) {
             event.setCancelled(true);
             return;
         }
         if (event.getClick() == ClickType.SWAP_OFFHAND
-                && isReturnItem(event.getWhoClicked().getInventory().getItemInOffHand())) {
+                && isProtectedItem(event.getWhoClicked().getInventory().getItemInOffHand())) {
             event.setCancelled(true);
         }
     }

@@ -19,6 +19,8 @@ package io.github.greatericontop.greatuhc.game;
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.modify.Modify;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -71,7 +73,9 @@ public class DeathProcessor {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD, plugin.uhcDoubleHeads ? 2 : 1);
         SkullMeta meta = (SkullMeta) head.getItemMeta();
         meta.setOwningPlayer(Bukkit.getOfflinePlayer(victim));
-        meta.setDisplayName(plugin.i18n.trPlain("item.player_head", name));
+        meta.displayName(plugin.i18n.tr("item.player_head", name).decoration(TextDecoration.ITALIC, false)
+                .append(Component.space())
+                .append(plugin.i18n.tr("item.use_hint").decoration(TextDecoration.ITALIC, false)));
         meta.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
         head.setItemMeta(meta);
         drops.add(head);

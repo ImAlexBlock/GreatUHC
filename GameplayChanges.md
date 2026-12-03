@@ -8,7 +8,7 @@ These are all the changes that GreatUHC implements explained in detail!
 
 ### Match flow
 
-- The lobby queue starts a match automatically; `/uhcstart` starts one at any time
+- The lobby queue starts a match automatically; `/uhc start` (alias `/uhcstart`) starts one at any time
 - Every match runs in its own overworld and nether, deleted afterwards
 - Players who disconnect leave a zombie body with their gear; reconnecting restores them
 - With the `loot_chest` modify active, deaths and expired bodies create a loot chest instead of scattered items;

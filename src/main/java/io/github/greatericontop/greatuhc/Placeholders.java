@@ -58,7 +58,7 @@ public class Placeholders extends PlaceholderExpansion {
                  world = plugin.getServer().getWorld(worldName);
             }
             if (world == null) {
-                return String.format("§cWorld §7%s §ccouldn't be found!", worldName);
+                return plugin.i18n.trPlain("placeholder.world_missing", worldName);
             }
             WorldBorder border = world.getWorldBorder();
             int borderRadius = (int) (border.getSize() / 2);
@@ -76,7 +76,7 @@ public class Placeholders extends PlaceholderExpansion {
                 }
                 return String.format("%s-%d, +%d", color, borderRadius, borderRadius);
             } else {
-                return String.format("§7-%d, +%d", borderRadius, borderRadius);
+                return plugin.i18n.trPlain("placeholder.border", borderRadius, borderRadius);
             }
         }
 
@@ -86,7 +86,7 @@ public class Placeholders extends PlaceholderExpansion {
 
         if (args.equals("currentlyfighting")) {
             String info = plugin.fightingDisplay.getInformation(player);
-            return (info == null) ? "§7-" : info;
+            return (info == null) ? plugin.i18n.trPlain("placeholder.none") : info;
         }
 
         if (args.equals("timeleft1")) {
@@ -99,14 +99,14 @@ public class Placeholders extends PlaceholderExpansion {
 
         if (args.equals("myrating")) {
             if (player == null) {
-                return "§7N/A";
+                return plugin.i18n.trPlain("placeholder.not_available");
             }
             double displayedRating = plugin.ratingManager.getDisplayedRating(player.getUniqueId());
             return RatingManager.renderRating(displayedRating);
         }
         if (args.equals("myratingcolor")) {
             if (player == null) {
-                return "§7";
+                return "";
             }
             double displayedRating = plugin.ratingManager.getDisplayedRating(player.getUniqueId());
             String color = RatingManager.getDisplayColor(displayedRating);

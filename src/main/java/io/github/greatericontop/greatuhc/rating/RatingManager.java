@@ -132,33 +132,42 @@ public class RatingManager implements Listener {
     public static String getDisplayTitle(double displayedRating) {
         return _getDisplay(displayedRating)[1];
     }
+    /** Translated rank name, falling back to English when the plugin is not loaded yet. */
+    private static String rank(String key, String fallback) {
+        org.bukkit.plugin.Plugin raw = org.bukkit.Bukkit.getPluginManager().getPlugin("GreatUHC");
+        if (!(raw instanceof GreatUHCMain plugin) || plugin.i18n == null) {
+            return fallback;
+        }
+        return plugin.i18n.trText(key);
+    }
+
     public static String[] _getDisplay(double displayedRating) {
         if (displayedRating >= 2600) {
-            return new String[]{"§4", "Legendary Grandmaster"};
+            return new String[]{"§4", rank("rating.rank.legendary_grandmaster", "Legendary Grandmaster")};
         }
         if (displayedRating >= 2400) {
-            return new String[]{"§c", "Grandmaster"};
+            return new String[]{"§c", rank("rating.rank.grandmaster", "Grandmaster")};
         }
         if (displayedRating >= 2200) {
-            return new String[]{"§6", "High Master"};
+            return new String[]{"§6", rank("rating.rank.high_master", "High Master")};
         }
         if (displayedRating >= 2000) {
-            return new String[]{"§e", "Master"};
+            return new String[]{"§e", rank("rating.rank.master", "Master")};
         }
         if (displayedRating >= 1800) {
-            return new String[]{"§d", "Candidate Master"};
+            return new String[]{"§d", rank("rating.rank.candidate_master", "Candidate Master")};
         }
         if (displayedRating >= 1600) {
-            return new String[]{"§x§8§0§8§0§f§f", "Expert"};
+            return new String[]{"§x§8§0§8§0§f§f", rank("rating.rank.expert", "Expert")};
         }
         if (displayedRating >= 1400) {
-            return new String[]{"§b", "Specialist"};
+            return new String[]{"§b", rank("rating.rank.specialist", "Specialist")};
         }
         if (displayedRating >= 1200) {
-            return new String[]{"§a", "Journeyman"};
+            return new String[]{"§a", rank("rating.rank.journeyman", "Journeyman")};
         }
         if (displayedRating >= 1000) {
-            return new String[]{"§f", "Apprentice"};
+            return new String[]{"§f", rank("rating.rank.apprentice", "Apprentice")};
         }
         return new String[]{"§7", ""};
     }

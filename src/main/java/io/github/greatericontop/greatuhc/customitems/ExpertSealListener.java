@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.customitems;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
@@ -36,6 +37,12 @@ import java.util.Map;
  * Ported from WeaponMaster.
  */
 public class ExpertSealListener implements Listener {
+
+    private final GreatUHCMain plugin;
+
+    public ExpertSealListener(GreatUHCMain plugin) {
+        this.plugin = plugin;
+    }
     private static final NamespacedKey EXPERT_SEAL_KEY = new NamespacedKey("uhc", "expert_seal");
 
     @EventHandler()
@@ -48,11 +55,11 @@ public class ExpertSealListener implements Listener {
         ItemStack target = event.getCurrentItem();
         ItemMeta targetItem = target.getItemMeta();
         if (targetItem == null || !targetItem.hasEnchants()) {
-            player.sendMessage("§cYou can't use Expert Seal on this item!");
+            player.sendMessage(plugin.i18n.trPlain("item.expert_seal.invalid"));
             return;
         }
         if (targetItem.getPersistentDataContainer().has(EXPERT_SEAL_KEY, PersistentDataType.INTEGER)) {
-            player.sendMessage("§cYou can only upgrade once!");
+            player.sendMessage(plugin.i18n.trPlain("item.expert_seal.once"));
             return;
         }
         Map<Enchantment, Integer> enchants = targetItem.getEnchants();
@@ -71,7 +78,7 @@ public class ExpertSealListener implements Listener {
         }
         event.setCancelled(true);
         player.updateInventory();
-        player.sendMessage("§3Success!");
+        player.sendMessage(plugin.i18n.trPlain("item.expert_seal.success"));
     }
 
 }

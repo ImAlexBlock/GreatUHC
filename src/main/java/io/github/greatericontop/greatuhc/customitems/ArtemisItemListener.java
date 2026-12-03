@@ -82,11 +82,11 @@ public class ArtemisItemListener implements Listener {
         if (!(event.getEntity() instanceof Player player))  return;
         if (!ItemIdUtil.hasId(event.getBow(), "id: ARTEMIS_BOW"))  return;
         if (event.getForce() < 0.99) { // only allow fully charged shots
-            player.sendMessage("§7Heat seeking only functions for fully charged shots!");
+            player.sendMessage(plugin.i18n.trPlain("item.artemis.uncharged"));
             return;
         }
         if (artemisModes.get(player.getUniqueId().toString()) == ArtemisMode.DISABLED) {
-            player.sendMessage("§7Heat seeking was disabled, LEFT CLICK with Artemis to toggle.");
+            player.sendMessage(plugin.i18n.trPlain("item.artemis.disabled_hint"));
             return;
         }
         new BukkitRunnable() {
@@ -145,16 +145,16 @@ public class ArtemisItemListener implements Listener {
         ArtemisMode currentMode = artemisModes.getOrDefault(player.getUniqueId().toString(), ArtemisMode.NORMAL);
         if (currentMode == ArtemisMode.DISABLED) {
             artemisModes.put(player.getUniqueId().toString(), ArtemisMode.WEAK);
-            player.sendMessage("§3Artemis Bow set to §4weak§3.");
+            player.sendMessage(plugin.i18n.trPlain("item.artemis.mode.weak"));
         } else if (currentMode == ArtemisMode.WEAK) {
             artemisModes.put(player.getUniqueId().toString(), ArtemisMode.NORMAL);
-            player.sendMessage("§3Artemis Bow set to §4normal§3.");
+            player.sendMessage(plugin.i18n.trPlain("item.artemis.mode.normal"));
         } else if (currentMode == ArtemisMode.NORMAL) {
             artemisModes.put(player.getUniqueId().toString(), ArtemisMode.STRONGEST);
-            player.sendMessage("§3Artemis Bow set to §4strongest§3.");
+            player.sendMessage(plugin.i18n.trPlain("item.artemis.mode.strongest"));
         } else if (currentMode == ArtemisMode.STRONGEST) {
             artemisModes.put(player.getUniqueId().toString(), ArtemisMode.DISABLED);
-            player.sendMessage("§3Artemis Bow set to §4disabled§3.");
+            player.sendMessage(plugin.i18n.trPlain("item.artemis.mode.disabled"));
         }
     }
 

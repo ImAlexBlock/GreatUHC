@@ -18,6 +18,7 @@ package io.github.greatericontop.greatuhc.mechanics;
  */
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
+import io.github.greatericontop.greatuhc.customitems.ItemIdUtil;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
@@ -90,10 +91,7 @@ public class CustomHealingListener implements Listener {
         if (item.getType() != Material.GOLDEN_CARROT) {
             return;
         }
-        if (item.getItemMeta() == null || item.getItemMeta().getLore() == null) {
-            return;
-        }
-        if (item.getItemMeta().getLore().get(0).equals("Corn")) {
+        if (ItemIdUtil.hasId(item, "id: CORNUCOPIA")) {
             if (headEatCooldown.getOrDefault(player.getUniqueId(), false)) {
                 return;
             }

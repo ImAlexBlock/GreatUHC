@@ -30,6 +30,11 @@ public enum GamePhase {
     /** Result phase, then the server returns to WAITING. */
     ENDING;
 
+    /** Language key for the translated phase name. */
+    public String translationKey() {
+        return "phase." + name().toLowerCase();
+    }
+
     /** True while a match exists and joining is restricted. */
     public boolean isRunning() {
         return this == STARTING || this == GRACE_PERIOD || this == PVP || this == DEATHMATCH || this == ENDING;

@@ -4,7 +4,7 @@
 
 Most of the settings of the plugin can be changed in this file.
 The explanations for each setting are in the file itself.
-`/uhc reload` reloads the config, the language file, and the kit list.
+`/uhc config` → Reload Config reloads the config, the language file, and the kit list.
 
 ## Language
 
@@ -52,7 +52,7 @@ queue:
   `min_wait_after_reduce_seconds`.
 - A full match starts after `start_at_max_players_seconds`.
 - The timer never increases because of a join. If players drop below `min_players`, the countdown is cancelled.
-- `/uhcstart` skips the queue; `/uhc queue-time <seconds>` sets the timer.
+- `/uhc start` skips the queue; `/uhc queue time <seconds>` sets the timer.
 
 ## Lobby and the return item
 
@@ -69,6 +69,9 @@ lobby:
 
 - The lobby world is used while no match is running, and everyone returns to it when a match ends.
   Point `lobby.world` at an existing world; when it is missing the plugin falls back to the first loaded world.
+- On startup the plugin builds the spawn platform at `lobby.spawn`: a 9×9 bedrock floor one block below the
+  spawn point and a fence ring around it, with the world spawn moved onto it. It also sets the lobby to peaceful,
+  turns mob spawning, daylight and weather cycles off, and cancels fall damage there. A flat lobby world works.
 - The return item sends a `Connect` plugin message on the `BungeeCord` channel. Velocity needs
   `bungee-plugin-message-channel = true` in `velocity.toml`.
 
@@ -111,7 +114,7 @@ modifies:
 - Available ids: `hot_hands`, `better_tools`, `loot_chest`, `natural_talent`, `dynamic_balance`, `focus_fight`,
   `humid`, `shallows`, `lumberjack`, `triple_ore`, `golden_leaves`, `no_fall_damage`, `no_shield`, `ancient_combat`,
   `silence_fix`, `crazy_enchant`, `no_bow`, `unbreakable`.
-- `/uhc modifies <id>` shows whether a modify is active in the current match.
+- `/uhc modify list` shows this match's modifies; `/uhc modify <id>` shows whether one is active.
 
 `dynamic_balance` is what makes a match rated; `focus_fight` is the old survivalism damage reduction.
 
@@ -123,6 +126,8 @@ kits:
 ```
 
 Only the listed kits appear in the selector, packed from the first slot.
+The selector sits in hotbar slot 0 in the lobby and during the pre-game fight, so a kit can be chosen before
+the match starts; the choice is kept until the match ends.
 A player who never picks a kit gets a random enabled kit.
 Available: `ARMORER`, `STONE_GEAR`, `ECOLOGIST`, `ENCHANTER`, `ARCHER`, `FIRE_LORD`, `MONSTER_TRAINER`, `FATE`.
 
@@ -145,23 +150,36 @@ Each player may craft each ultimate item once per match; a second attempt is can
 
 Admin options:
 
-- `/uhc double-heads` - players drop two heads
-- `/uhc powerful-heads` - player heads also give resistance
-- `/uhc mining-modifier` - ores drop extra
-- `/uhc starting-heads` - everyone gets 3 heads at the start
-- `/uhc random-ultimate` - everyone gets the same random ultimate at the start
-- `/uhc fast-reflexes` - 1.8-style spam clicking instead of attack cooldowns
-- `/uhc enhanced-kits` - enhanced kit loadouts
-- `/uhc debug-mode` - debug output
+- `/uhc modify` - prints one clickable line per runtime switch
+- `/uhc modify <id> [on|off]` - flips a switch, or sets it when `on`/`off` is given
+
+|id|effect|
+|---|---|
+|`double-heads`|players drop two heads|
+|`powerful-heads`|player heads also give resistance|
+|`mining-modifier`|ores drop extra|
+|`starting-heads`|everyone gets 3 heads at the start|
+|`random-ultimate`|everyone gets the same random ultimate at the start|
+|`fast-reflexes`|1.8-style spam clicking instead of attack cooldowns|
+|`enhanced-kits`|enhanced kit loadouts|
+
+Every switch is runtime only: it resets to its default when the server restarts.
+
+Debug options:
+
+- `/uhc debug toggle` - toggles debug output
+- `/uhc debug phase <phase>` - jumps straight to `waiting`, `countdown`, `starting`, `grace_period`, `pvp`,
+  `deathmatch` or `ending`. A match phase needs match worlds, so `/uhc start` first; from the lobby the
+  command refuses.
+- `/uhc debug crafts` - opens a chest GUI of every craft result; click an item to take one
+- `/uhc debug clock <seconds, positive or negative>` - changes the current phase clock
+- `/uhc debug rating <player> <rating> <rd>` - sets a rating directly
 
 Other commands:
 
 - `/uhc stop` - ends the match without a winner
-- `/uhc queue-time <seconds>` - sets the timer while the queue is counting down
-- `/uhc crafts` - clears the craft counters
-- `/uhc reload` - reloads config, language and kits
-- `/uhc extend-clock <seconds, positive or negative>` - changes the current phase clock
-- `/uhc change-rating <player> <rating> <rd>` - sets a rating directly
+- `/uhc queue time <seconds>` - sets the timer while the queue is counting down
+- `/uhc config` - chest GUI: kit selection, craft counter reset, config reload, debug usage
 
 ## Leaderboard
 
@@ -210,7 +228,7 @@ In `config.yml`, you'll also find some world generation tweaks (just one for now
 
 ## Permissions
 
-- `greatuhc.admin` - access to `/uhc` and `/uhcstart` (op)
+- `greatuhc.admin` - access to `/uhc` and `/uhc start` (alias `/uhcstart`) (op)
 - `greatuhc.uhcrecipes` - access to `/uhcrecipes` (everyone)
 - `greatuhc.uhcrating` - access to `/uhcrating` (everyone)
 - `greatuhc.uhctop` - access to `/uhctop` (everyone)

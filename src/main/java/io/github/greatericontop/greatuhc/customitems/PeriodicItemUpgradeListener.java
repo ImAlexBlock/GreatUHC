@@ -50,17 +50,17 @@ public class PeriodicItemUpgradeListener implements Listener {
             if (gameManager.getCurrentPhase() == GamePhase.DEATHMATCH) {
                 im.addEnchant(Enchantment.SHARPNESS, 3, true);
                 if (previousLevel != 3) {
-                    event.getPlayer().sendMessage("§aYour §cApprentice Sword §areceived Sharpness III");
+                    event.getPlayer().sendMessage(gameManager.getPlugin().i18n.trPlain("item.apprentice_sword.upgrade3"));
                 }
             } else if (gameManager.getCurrentPhase() == GamePhase.PVP && gameManager.getTicksLeft() < pvpTime-12000) {
                 im.addEnchant(Enchantment.SHARPNESS, 2, true);
                 if (previousLevel != 2) {
-                    event.getPlayer().sendMessage("§aYour §cApprentice Sword §areceived Sharpness II");
+                    event.getPlayer().sendMessage(gameManager.getPlugin().i18n.trPlain("item.apprentice_sword.upgrade2"));
                 }
             } else if (gameManager.getCurrentPhase() == GamePhase.PVP) {
                 im.addEnchant(Enchantment.SHARPNESS, 1, true);
                 if (previousLevel != 1) {
-                    event.getPlayer().sendMessage("§aYour §cApprentice Sword §areceived Sharpness I");
+                    event.getPlayer().sendMessage(gameManager.getPlugin().i18n.trPlain("item.apprentice_sword.upgrade1"));
                 }
             }
             mainHandItem.setItemMeta(im);
@@ -72,12 +72,12 @@ public class PeriodicItemUpgradeListener implements Listener {
             if (gameManager.getCurrentPhase() == GamePhase.DEATHMATCH) {
                 im.addEnchant(Enchantment.POWER, 2, true);
                 if (previousLevel != 2) {
-                    event.getPlayer().sendMessage("§aYour §cApprentice Bow §areceived Power II");
+                    event.getPlayer().sendMessage(gameManager.getPlugin().i18n.trPlain("item.apprentice_bow.upgrade2"));
                 }
             } else if (gameManager.getCurrentPhase() == GamePhase.PVP && gameManager.getTicksLeft() < pvpTime-12000) {
                 im.addEnchant(Enchantment.POWER, 1, true);
                 if (previousLevel != 1) {
-                    event.getPlayer().sendMessage("§aYour §cApprentice Bow §areceived Power I");
+                    event.getPlayer().sendMessage(gameManager.getPlugin().i18n.trPlain("item.apprentice_bow.upgrade1"));
                 }
             }
             mainHandItem.setItemMeta(im);

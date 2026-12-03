@@ -15,7 +15,7 @@
 
 ## Commands
 
-`/uhcstart` - starts a match immediately, ignoring the queue
+`/uhc start` (alias `/uhcstart`) - starts a match immediately, ignoring the queue
 
 `/uhctop [kills|wins|rating|games|deaths|damage_dealt|mobs_killed|ores_mined]` - shows the leaderboard (default: wins)
 
@@ -23,14 +23,15 @@
 
 `/uhcrecipes` - unlocks every enabled custom recipe
 
-`/uhc` - admin panel
+`/uhc` - prints the grouped admin help; `/uhc help` prints the same text
+- `/uhc start` - starts a match immediately, ignoring the queue
 - `/uhc stop` - ends the running match without a winner
-- `/uhc queue-time <seconds>` - sets the queue timer
-- `/uhc extend-clock <seconds>` - extends the game clock by the specified amount
-- `/uhc crafts` - clears the craft counters
-- `/uhc reload` - reloads the config and the language file
-- `/uhc modifies <id>` - shows whether a modify is active
-- `/uhc debug-mode` - toggles debug mode
+- `/uhc queue time <seconds>` - sets the queue timer
+- `/uhc config` - opens a chest GUI: kit selection, craft reset, config reload, debug usage
+- `/uhc modify` - lists the runtime switches; `/uhc modify <id> [on|off]` toggles one
+- `/uhc modify list` - shows this match's modifies; `/uhc modify <id>` shows whether one is active
+- `/uhc debug` - prints the debug usage: `toggle`, `phase <phase>`, `crafts`, `clock <seconds>`,
+  `rating <player> <rating> <rd>`
 
 ## Installation
 

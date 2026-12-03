@@ -73,7 +73,7 @@ public class DeathScytheItemListener implements Listener {
         ItemStack scythe = player.getInventory().getItemInMainHand();
         if (!(scythe.getItemMeta() instanceof Damageable iMeta))  return;
         if (iMeta.getDamage() >= DURABILITY_THRESHOLD) { // 1 durability
-            player.sendMessage("§3Not enough durability!");
+            player.sendMessage(plugin.i18n.trPlain("item.death_s_scythe.no_durability"));
             return;
         }
         cooldowns.put(player.getUniqueId(), false);
@@ -103,7 +103,7 @@ public class DeathScytheItemListener implements Listener {
     @EventHandler()
     public void onMending(PlayerItemMendEvent event) {
         if (ItemIdUtil.hasId(event.getItem(), "id: DEATH_SCYTHE")) {
-            event.getPlayer().sendMessage("§6You can't mend this item.");
+            event.getPlayer().sendMessage(plugin.i18n.trPlain("item.death_s_scythe.no_mend"));
             event.setCancelled(true);
         }
     }
@@ -116,7 +116,7 @@ public class DeathScytheItemListener implements Listener {
         if (sacrificeItem == null)  return;
         event.setResult(null);
         if (!event.getViewers().isEmpty()) {
-            event.getViewers().get(0).sendMessage("§cYou can't use this in an anvil!");
+            event.getViewers().get(0).sendMessage(plugin.i18n.trPlain("item.death_s_scythe.no_anvil"));
         }
     }
 

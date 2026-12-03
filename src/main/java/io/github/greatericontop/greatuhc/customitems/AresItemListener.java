@@ -18,6 +18,7 @@ package io.github.greatericontop.greatuhc.customitems;
  */
 
 import io.github.greatericontop.greatuhc.util.TrueDamageHelper;
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -34,6 +35,12 @@ import java.util.UUID;
  * Ported from WeaponMaster.
  */
 public class AresItemListener implements Listener {
+
+    private final GreatUHCMain plugin;
+
+    public AresItemListener(GreatUHCMain plugin) {
+        this.plugin = plugin;
+    }
     private static final double DAMAGE = 2.0;
 
     private final Set<UUID> arrows = new HashSet<>();
@@ -43,7 +50,7 @@ public class AresItemListener implements Listener {
         if (!(event.getEntity() instanceof Player player))  return;
         if (!ItemIdUtil.hasId(event.getBow(), "id: ARES"))  return;
         if (event.getForce() < 0.99) { // only allow fully charged shots
-            player.sendMessage("§7The sky strike requires a fully charged shot!");
+            player.sendMessage(plugin.i18n.trPlain("item.ares.uncharged"));
             return;
         }
         arrows.add(event.getProjectile().getUniqueId());

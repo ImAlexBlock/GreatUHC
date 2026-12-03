@@ -90,7 +90,7 @@ Enhancement: receive higher quantities of the items listed above
 
 ### Enhancing kits
 
-You can enable/disable the enhanced versions of the kits using `/uhc enhanced-kits`
+You can enable/disable the enhanced versions of the kits using `/uhc modify enhanced-kits`
 
 ## Basic Crafts
 

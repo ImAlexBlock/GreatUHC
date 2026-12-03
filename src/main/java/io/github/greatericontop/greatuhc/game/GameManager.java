@@ -35,6 +35,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.util.logging.Level;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -89,6 +90,8 @@ public class GameManager {
     }
 
     private int phaseDuration = 0;
+    /** Upper bound of countdown cells in the bossbar title. */
+    private static final int MAX_CELLS = 60;
     private int matchId = 0;
     private int matchElapsedTicks = 0;
 
@@ -251,7 +254,7 @@ public class GameManager {
         try {
             matchWorldManager.create(matchId);
         } catch (RuntimeException e) {
-            plugin.getLogger().severe("Could not create the match worlds: " + e.getMessage());
+            plugin.console(Level.SEVERE, plugin.i18n.trText("console.match_worlds_failed", e.getMessage()));
             // The overworld may already exist; drop everything before going back to the lobby.
             matchWorldManager.delete();
             currentPhase = GamePhase.WAITING;
@@ -305,6 +308,22 @@ public class GameManager {
         ticksLeft = plugin.getConfig().getInt("deathmatch_time", 18000);
         phaseDuration = ticksLeft;
         DeathmatchPeriod.start(this);
+    }
+
+    /** Debug command: jumps to a match phase without replaying the phases before it. */
+    public void debugEnterPhase(GamePhase phase) {
+        switch (phase) {
+            case STARTING -> {
+                currentPhase = GamePhase.STARTING;
+                ticksLeft = plugin.getConfig().getInt("pre_game_time", 900);
+                phaseDuration = ticksLeft;
+                PreGameManager.startPreGame(this);
+            }
+            case GRACE_PERIOD -> beginGracePeriod();
+            case PVP -> beginPvp();
+            case DEATHMATCH -> beginDeathmatch();
+            default -> throw new IllegalArgumentException("Not a match phase: " + phase);
+        }
     }
 
     /** Admin stop. Skips to the ending phase without a winner. */
@@ -427,6 +446,8 @@ public class GameManager {
         activeModifies.clear();
         ratedPlayers = null;
         winnerName = null;
+        // The lobby choice lives for the whole match, so it is dropped only when the match ends.
+        getPreGameManager().resetKits();
         currentPhase = GamePhase.WAITING;
         ticksLeft = -1;
         phaseDuration = 0;
@@ -546,7 +567,9 @@ public class GameManager {
         Player player = Bukkit.getPlayer(uuid);
         if (player != null && player.isOnline()) {
             player.setGameMode(GameMode.SPECTATOR);
-            lobbyManager.giveReturnItem(player);
+            player.sendMessage(plugin.i18n.tr("spectator.hint"));
+            plugin.spectatorMenu.refresh(player);
+            plugin.spectatorMenu.refreshAll();
         }
     }
 
@@ -557,7 +580,7 @@ public class GameManager {
             // The body died or expired: the loot is gone, so the saved inventory must not come back.
             player.getInventory().clear();
             player.setGameMode(GameMode.SPECTATOR);
-            lobbyManager.giveReturnItem(player);
+            plugin.spectatorMenu.refresh(player);
             return;
         }
         boolean hadBody = offlineBodies.restore(player);
@@ -571,7 +594,7 @@ public class GameManager {
         if (!hadBody) {
             player.getInventory().clear();
             player.setGameMode(GameMode.SPECTATOR);
-            lobbyManager.giveReturnItem(player);
+            plugin.spectatorMenu.refresh(player);
             return;
         }
         plugin.modifyManager.applyPlayerStart(this, player);
@@ -593,8 +616,13 @@ public class GameManager {
     private void updateBossBar() {
         bossBar.name(bossBarTitle());
         switch (currentPhase) {
-            case WAITING, COUNTDOWN -> bossBar.progress(Math.min(1.0F,
-                    (float) queueManager.queueSize() / Math.max(1, queueManager.maxPlayers())));
+            // No timer while waiting, so the bar stays empty and the title carries the player count.
+            case WAITING -> bossBar.progress(0.0F);
+            // One step per second, so the bar visibly moves one cell at a time.
+            case COUNTDOWN -> {
+                int total = Math.max(1, (phaseDuration + 19) / 20);
+                bossBar.progress(Math.max(0.0F, Math.min(1.0F, (float) countdownSeconds() / total)));
+            }
             case STARTING, GRACE_PERIOD, PVP, DEATHMATCH, ENDING -> {
                 float progress = phaseDuration <= 0 ? 0.0F : Math.max(0.0F, Math.min(1.0F, (float) ticksLeft / phaseDuration));
                 bossBar.progress(progress);
@@ -609,9 +637,11 @@ public class GameManager {
             case DEATHMATCH -> BossBar.Color.PURPLE;
             case ENDING -> BossBar.Color.YELLOW;
         });
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            bossBar.addViewer(player);
-        }
+    }
+
+    /** Attaches one player to the long-lived bossbar. Called on join, so the tick loop never scans players. */
+    public void showBossBar(Player player) {
+        bossBar.addViewer(player);
     }
 
     private Component bossBarTitle() {
@@ -620,19 +650,38 @@ public class GameManager {
                     queueManager.queueSize(), queueManager.maxPlayers());
         }
         if (currentPhase == GamePhase.COUNTDOWN) {
-            return plugin.i18n.tr("bossbar.countdown",
-                    ChatTimes.format(Math.max(0, ticksLeft / 20)),
-                    queueManager.queueSize(), queueManager.maxPlayers());
+            return plugin.i18n.tr("bossbar.countdown", countdownSeconds())
+                    .append(Component.space())
+                    .append(plugin.i18n.tr("bossbar.cells", cellBar(countdownSeconds())));
         }
         String key = switch (currentPhase) {
             case STARTING -> "bossbar.starting";
             case GRACE_PERIOD -> "bossbar.grace";
             case PVP -> "bossbar.pvp";
             case DEATHMATCH -> "bossbar.deathmatch";
-            case ENDING -> "bossbar.ending";
-            default -> "bossbar.none";
+            default -> "bossbar.ending";
         };
-        return plugin.i18n.tr(key).append(Component.space()).append(Component.text(getMessageLine2()));
+        return plugin.i18n.tr(key).append(Component.space())
+                .append(plugin.i18n.tr("bossbar.time", formatTime((ticksLeft + 19) / 20)));
+    }
+
+    /** Whole seconds left in the countdown, rounded up so the title starts at the configured value. */
+    private int countdownSeconds() {
+        return Math.max(0, (ticksLeft + 19) / 20);
+    }
+
+    /** One filled cell per second, capped at {@link #MAX_CELLS} cells so a long queue stays readable. */
+    private static String cellBar(int seconds) {
+        if (seconds <= MAX_CELLS) {
+            return "\u2588".repeat(Math.max(0, seconds));
+        }
+        int perCell = (seconds + MAX_CELLS - 1) / MAX_CELLS;
+        return "\u2588".repeat((seconds + perCell - 1) / perCell);
+    }
+
+    /** {@code mm:ss}, used by the bossbar title and the scoreboard placeholder. */
+    public static String formatTime(int seconds) {
+        return String.format("%d:%02d", seconds / 60, seconds % 60);
     }
 
     public String getMessageLine1() {
@@ -650,13 +699,9 @@ public class GameManager {
 
     public String getMessageLine2() {
         if (currentPhase == GamePhase.WAITING || ticksLeft < 0) {
-            return plugin.i18n.trPlain("bossbar.none");
+            return "";
         }
-        int seconds = (ticksLeft + 19) / 20;
-        if (seconds <= 60) {
-            return plugin.i18n.trPlain("bossbar.seconds", seconds);
-        }
-        return plugin.i18n.trPlain("bossbar.minutes", (seconds + 30) / 60);
+        return formatTime((ticksLeft + 19) / 20);
     }
 
     public void extend(int seconds) {

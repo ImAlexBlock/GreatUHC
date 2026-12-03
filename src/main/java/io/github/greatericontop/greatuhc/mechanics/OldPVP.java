@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.mechanics;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -28,11 +29,17 @@ import org.bukkit.inventory.ItemStack;
 
 public class OldPVP implements Listener {
 
+    private final GreatUHCMain plugin;
+
+    public OldPVP(GreatUHCMain plugin) {
+        this.plugin = plugin;
+    }
+
     @EventHandler()
     public void onCraft(CraftItemEvent event) {
         Material resultType = event.getRecipe().getResult().getType();
         if (resultType == Material.SHIELD) {
-            event.getWhoClicked().sendMessage("§cShields are not available in UHC.");
+            event.getWhoClicked().sendMessage(plugin.i18n.trPlain("pvp.no_shields"));
             event.setCancelled(true);
         }
 

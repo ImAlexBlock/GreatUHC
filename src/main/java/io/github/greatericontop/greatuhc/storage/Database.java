@@ -109,7 +109,7 @@ public class Database {
         }
         config.setConnectionTimeout(10_000L);
         dataSource = new HikariDataSource(config);
-        plugin.getLogger().info("Connected to " + dialect + " database");
+        plugin.console(Level.INFO, plugin.i18n.trText("console.db_connected", dialect));
         createSchema();
     }
 
@@ -135,7 +135,9 @@ public class Database {
             try {
                 work.run();
             } catch (Exception e) {
-                plugin.getLogger().log(Level.SEVERE, "Storage task failed", e);
+                String consoleMessage = plugin.i18n.trText("console.storage_task_failed");
+                plugin.console(Level.SEVERE, consoleMessage);
+                plugin.getLogger().log(Level.SEVERE, consoleMessage, e);
             }
         });
     }
@@ -205,12 +207,14 @@ public class Database {
                 if (!rows.next()) {
                     statement.executeUpdate("INSERT INTO schema_version (version) VALUES (" + SCHEMA_VERSION + ")");
                 } else if (rows.getInt("version") > SCHEMA_VERSION) {
-                    plugin.getLogger().severe("Database schema is newer (" + rows.getInt("version") + ") than this plugin"
-                            + " supports (" + SCHEMA_VERSION + "); upgrade the plugin");
+                    plugin.console(Level.SEVERE, plugin.i18n.trText("console.schema_newer",
+                            rows.getInt("version"), SCHEMA_VERSION));
                 }
             }
         } catch (SQLException e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not create the database schema", e);
+            String consoleMessage = plugin.i18n.trText("console.schema_create_failed");
+            plugin.console(Level.SEVERE, consoleMessage);
+            plugin.getLogger().log(Level.SEVERE, consoleMessage, e);
         }
     }
 }

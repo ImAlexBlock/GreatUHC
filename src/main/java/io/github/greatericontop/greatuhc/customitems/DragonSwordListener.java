@@ -17,7 +17,7 @@ package io.github.greatericontop.greatuhc.customitems;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import net.kyori.adventure.text.Component;
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -32,6 +32,12 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
  * GreatUHC has no Dragon Scale item.
  */
 public class DragonSwordListener implements Listener {
+
+    private final GreatUHCMain plugin;
+
+    public DragonSwordListener(GreatUHCMain plugin) {
+        this.plugin = plugin;
+    }
 
     // triangular distribution parameters: minimum, maximum, mode
     private static final double A = 0.0;
@@ -68,7 +74,8 @@ public class DragonSwordListener implements Listener {
                 multiplier *= DRAGON_ARMOR_BUFF;
             }
             event.setDamage(event.getDamage() * multiplier);
-            player.sendActionBar(Component.text(String.format("§3Hit increased by §4%.1f%% §3for §4%.1f§3.", (multiplier-1)*100, event.getDamage())));
+            player.sendActionBar(plugin.i18n.tr("item.dragon_sword.hit",
+                    String.format("%.1f", (multiplier - 1) * 100), String.format("%.1f", event.getDamage())));
         }
     }
 

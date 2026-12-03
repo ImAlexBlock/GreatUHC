@@ -13,7 +13,7 @@ GreatUHC: a Paper 1.21.11 Minecraft plugin that runs a UHC (Ultra Hardcore) mini
 **No DI container, no singletons, no static instance.** `GreatUHCMain extends JavaPlugin` owns public mutable fields; every collaborator receives `GreatUHCMain` (or a narrower manager) in its constructor and reaches shared state via `plugin.<field>`.
 
 ```
-/uhcstart ─► GameManager.start()
+/uhc start ─► GameManager.start()
                 │
                 ▼
    GamePhase: INACTIVE → PRE_GAME → GRACE_PERIOD → PVP → DEATHMATCH
@@ -134,8 +134,8 @@ Deploy: drop the jar into a Paper 1.21.11 server's `plugins/` folder and restart
 - **There are no automated tests and no test framework.** `src/test/` does not exist; `build.gradle.kts` declares no test dependencies. `./gradlew test` is a no-op.
 - Verification is manual, in-game, on a running Paper 1.21.11 server (`./gradlew runServer`). Minimum smoke path:
   1. `./gradlew runServer`, confirm `GreatUHC finished setting up!` and `Successfully registered internal expansion: GreatUHC` in the console.
-  2. `/uhcstart` → observe PRE_GAME → GRACE_PERIOD → PVP → DEATHMATCH transitions.
-  3. `/uhc` toggles the modifier you touched; `/uhc extend-clock <seconds>` jumps phases; `/uhc debug-mode` enables `plugin.debugMsg(player, …)` tracing.
+  2. `/uhc start` → observe PRE_GAME → GRACE_PERIOD → PVP → DEATHMATCH transitions.
+  3. `/uhc` toggles the modifier you touched; `/uhc debug clock <seconds>` jumps phases; `/uhc debug toggle` enables `plugin.debugMsg(player, …)` tracing.
   4. `/uhcrating` and `/uhcrecipes` for the secondary commands; `%greatuhc_*%` placeholders via the `setup_files/globalscoreboard.yml` scoreboard.
 - For changes to rating math (`RatingCalc`), compute expected values by hand or in a scratch script before trusting in-game results — the algorithm is documented in `RatingSystem.md`.
 - If you add tests, use JUnit 5 and mirror the package layout under `src/test/java`; target pure classes (`RatingCalc`, `util/XYZ`, `util/OpenSimplex2`) first. Everything else imports `org.bukkit` and needs MockBukkit or a live server.

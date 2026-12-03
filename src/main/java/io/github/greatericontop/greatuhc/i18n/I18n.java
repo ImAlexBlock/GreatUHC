@@ -19,11 +19,15 @@ package io.github.greatericontop.greatuhc.i18n;
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -67,13 +71,16 @@ public class I18n {
             File target = new File(plugin.getDataFolder(), "lang/" + code + ".yml");
             if (!target.isFile()) {
                 plugin.saveResource("lang/" + code + ".yml", false);
+            } else if (jarVersion(code) > installedVersion(target)) {
+                replaceWithBundled(target, code);
             }
+            mergeBundled(target, code);
         }
         bundled = readFromJar(FALLBACK_LANGUAGE);
 
         String configured = plugin.getConfig().getString("language", "zh_CN");
         if (configured == null || !LANGUAGES.contains(configured)) {
-            plugin.getLogger().warning("Unknown language '" + configured + "', falling back to " + FALLBACK_LANGUAGE);
+            plugin.console(Level.WARNING, consoleText("console.language_unknown", configured, FALLBACK_LANGUAGE));
             configured = FALLBACK_LANGUAGE;
         }
         language = configured;
@@ -81,7 +88,78 @@ public class I18n {
         if (file.isFile()) {
             messages = read(file);
         }
-        plugin.getLogger().info("Loaded language " + language + " (" + messages.getKeys(true).size() + " entries)");
+        plugin.console(Level.INFO, consoleText("console.language_loaded", language, messages.getKeys(true).size()));
+    }
+
+    private int jarVersion(String code) {
+        return readFromJar(code).getInt("lang_version", 0);
+    }
+
+    private int installedVersion(File file) {
+        return read(file).getInt("lang_version", 0);
+    }
+
+    /**
+     * A new plugin version ships new message text, so the installed file is replaced by the bundled one.
+     * The operator's file is kept next to it as {@code <language>.yml.bak}.
+     */
+    private void replaceWithBundled(File target, String code) {
+        File backup = new File(target.getParentFile(), code + ".yml.bak");
+        try {
+            Files.copy(target.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            String message = consoleText("console.language_save_failed", backup.getName());
+            plugin.console(Level.WARNING, message);
+            plugin.getLogger().log(Level.WARNING, message, e);
+            return;
+        }
+        plugin.saveResource("lang/" + code + ".yml", true);
+    }
+
+    /**
+     * Adds keys a newer plugin version introduced to an already installed language file, so an upgrade
+     * never leaves the server on English fallbacks. Values the operator already edited are kept.
+     */
+    private void mergeBundled(File target, String code) {
+        YamlConfiguration jar = readFromJar(code);
+        if (jar.getKeys(true).isEmpty()) {
+            return;
+        }
+        YamlConfiguration installed = read(target);
+        boolean changed = false;
+        for (String key : jar.getKeys(true)) {
+            if (jar.isConfigurationSection(key) || installed.contains(key)) {
+                continue;
+            }
+            installed.set(key, jar.get(key));
+            changed = true;
+        }
+        if (!changed) {
+            return;
+        }
+        try {
+            installed.save(target);
+        } catch (IOException e) {
+            String message = consoleText("console.language_save_failed", target.getName());
+            plugin.console(Level.WARNING, message);
+            plugin.getLogger().log(Level.WARNING, message, e);
+        }
+    }
+
+    /** Console text without the missing-key warning, so reporting a missing key cannot recurse. */
+    private String consoleText(String key, Object... args) {
+        Object value = messages.get(key);
+        if (value == null) {
+            value = bundled.get(key);
+        }
+        if (value == null) {
+            return key;
+        }
+        String text = String.valueOf(value);
+        if (args.length > 0) {
+            text = String.format(text, args);
+        }
+        return LEGACY.serialize(MINI.deserialize(text));
     }
 
     private YamlConfiguration readFromJar(String code) {
@@ -93,7 +171,9 @@ public class I18n {
             return YamlConfiguration.loadConfiguration(
                     new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "Could not read bundled language file " + code, e);
+            String message = consoleText("console.language_read_failed", code);
+            plugin.console(Level.WARNING, message);
+            plugin.getLogger().log(Level.WARNING, message, e);
             return new YamlConfiguration();
         }
     }
@@ -110,7 +190,7 @@ public class I18n {
         }
         if (value == null) {
             if (reported.add(key)) {
-                plugin.getLogger().warning("Missing translation key: " + key);
+                plugin.console(Level.WARNING, consoleText("console.key_missing", key));
             }
             return key;
         }
@@ -133,6 +213,16 @@ public class I18n {
     /** Wraps a legacy section-code string (rating colours, config messages) as a component. */
     public static Component legacy(String text) {
         return LEGACY.deserialize(text == null ? "" : text);
+    }
+
+    /**
+     * Item name plus a grey hint, never italic. The hint key carries its own colour and brackets,
+     * so the format of every interaction item lives here.
+     */
+    public Component itemName(String nameKey, String hintKey) {
+        return tr(nameKey).decoration(TextDecoration.ITALIC, false)
+                .append(Component.space())
+                .append(tr(hintKey).decoration(TextDecoration.ITALIC, false));
     }
 
     /** Translated MiniMessage component. Arguments fill the {@code %s} placeholders. */

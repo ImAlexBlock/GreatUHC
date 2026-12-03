@@ -287,7 +287,7 @@ public class StatsManager {
             }
             if (matchId < 0) {
                 connection.rollback();
-                plugin.getLogger().severe("Could not obtain the match id, the match was not stored");
+                plugin.console(Level.SEVERE, plugin.i18n.trText("console.match_id_failed"));
                 return;
             }
             try (PreparedStatement insert = connection.prepareStatement("""
@@ -317,7 +317,9 @@ public class StatsManager {
             }
             connection.commit();
         } catch (SQLException e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not store match results", e);
+            String consoleMessage = plugin.i18n.trText("console.store_results_failed");
+            plugin.console(Level.SEVERE, consoleMessage);
+            plugin.getLogger().log(Level.SEVERE, consoleMessage, e);
         }
     }
 
@@ -353,7 +355,9 @@ public class StatsManager {
                 }
                 connection.commit();
             } catch (SQLException e) {
-                plugin.getLogger().log(Level.SEVERE, "Could not flush player statistics", e);
+                String consoleMessage = plugin.i18n.trText("console.flush_stats_failed");
+                plugin.console(Level.SEVERE, consoleMessage);
+                plugin.getLogger().log(Level.SEVERE, consoleMessage, e);
             }
         });
     }
@@ -374,7 +378,9 @@ public class StatsManager {
                 }
             }
         } catch (SQLException e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not load player names", e);
+            String consoleMessage = plugin.i18n.trText("console.load_names_failed");
+            plugin.console(Level.SEVERE, consoleMessage);
+            plugin.getLogger().log(Level.SEVERE, consoleMessage, e);
         }
         try (Connection connection = database.connection();
              Statement statement = connection.createStatement();
@@ -405,9 +411,11 @@ public class StatsManager {
                 }
             }
         } catch (SQLException e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not load player statistics", e);
+            String consoleMessage = plugin.i18n.trText("console.load_stats_failed");
+            plugin.console(Level.SEVERE, consoleMessage);
+            plugin.getLogger().log(Level.SEVERE, consoleMessage, e);
         }
-        plugin.getLogger().info("Loaded " + cache.size() + " player records");
+        plugin.console(Level.INFO, plugin.i18n.trText("console.players_loaded", cache.size()));
     }
 
     /** Copies ratings from the pre-1.4 {@code ratings.yml}. Returns the number of imported players. */
@@ -474,7 +482,9 @@ public class StatsManager {
                     entries.add(new TopEntry(rows.getString("name"), rows.getDouble("value")));
                 }
             } catch (SQLException e) {
-                plugin.getLogger().log(Level.SEVERE, "Could not query the leaderboard", e);
+                String consoleMessage = plugin.i18n.trText("console.leaderboard_failed");
+                plugin.console(Level.SEVERE, consoleMessage);
+                plugin.getLogger().log(Level.SEVERE, consoleMessage, e);
             }
             List<TopEntry> result = entries;
             if (!plugin.isEnabled()) {
@@ -541,7 +551,9 @@ public class StatsManager {
                     }
                 }
             } catch (SQLException e) {
-                plugin.getLogger().log(Level.SEVERE, "Could not query match history", e);
+                String consoleMessage = plugin.i18n.trText("console.history_failed");
+                plugin.console(Level.SEVERE, consoleMessage);
+                plugin.getLogger().log(Level.SEVERE, consoleMessage, e);
             }
             List<HistoryRow> result = new ArrayList<>();
             for (HistoryRow entry : entries.values()) {
@@ -649,7 +661,9 @@ public class StatsManager {
                 statement.setLong(4, now);
                 statement.executeUpdate();
             } catch (SQLException e) {
-                plugin.getLogger().log(Level.SEVERE, "Could not store player name", e);
+                String consoleMessage = plugin.i18n.trText("console.store_name_failed");
+                plugin.console(Level.SEVERE, consoleMessage);
+                plugin.getLogger().log(Level.SEVERE, consoleMessage, e);
             }
         });
     }

@@ -52,7 +52,7 @@ public class GracePeriodProtectionListener implements Listener {
         if (!(event.getEntity() instanceof Player))  return; // victim check
         if (gameManager.getCurrentPhase() == GamePhase.GRACE_PERIOD) {
             event.setCancelled(true);
-            player.sendMessage("§cYou cannot damage players during the grace period!");
+            player.sendMessage(gameManager.getPlugin().i18n.trPlain("grace.no_pvp_damage"));
         }
     }
 
@@ -63,7 +63,7 @@ public class GracePeriodProtectionListener implements Listener {
         if (!(event.getEntity() instanceof Player))  return; // victim check
         if (gameManager.getCurrentPhase() == GamePhase.GRACE_PERIOD) {
             event.setCancelled(true);
-            player.sendMessage("§cYou cannot damage players during the grace period!");
+            player.sendMessage(gameManager.getPlugin().i18n.trPlain("grace.no_pvp_damage"));
         }
     }
 
@@ -90,7 +90,7 @@ public class GracePeriodProtectionListener implements Listener {
             if (affectedPlayers.contains(nearbyPlayer.getUniqueId()))  continue;
             affectedPlayers.add(nearbyPlayer.getUniqueId());
             TrueDamageHelper.dealTrueDamage(nearbyPlayer, event.getFinalDamage());
-            nearbyPlayer.sendMessage("§cYou are too close to this player!");
+            nearbyPlayer.sendMessage(gameManager.getPlugin().i18n.trPlain("grace.too_close"));
         }
     }
 

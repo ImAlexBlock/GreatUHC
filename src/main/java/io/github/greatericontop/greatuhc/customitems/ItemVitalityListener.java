@@ -44,10 +44,7 @@ public class ItemVitalityListener implements Listener {
     public void onPotionThrow(ProjectileLaunchEvent event) {
         if (!(event.getEntity() instanceof ThrownPotion thrownPotion))  return;
         if (!(thrownPotion.getShooter() instanceof Player player))  return;
-        PotionMeta potIM = (PotionMeta) thrownPotion.getItem().getItemMeta();
-        if (potIM == null)  return;
-        if (potIM.getLore() == null)  return;
-        if (!potIM.getLore().get(0).equals("Vital"))  return;
+        if (!ItemIdUtil.hasId(thrownPotion.getItem(), "id: VITALITY_POTION"))  return;
         owners.put(thrownPotion.getUniqueId(), player.getUniqueId());
     }
 

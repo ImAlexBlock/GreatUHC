@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.customitems;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -29,12 +30,15 @@ import java.util.Random;
 
 public class ItemEnhancementBookListener implements Listener {
 
+    private final GreatUHCMain plugin;
+
+    public ItemEnhancementBookListener(GreatUHCMain plugin) {
+        this.plugin = plugin;
+    }
+
     private boolean checkEnhancementBook(ItemStack itemStack) {
         if (itemStack == null)  return false;
-        ItemMeta im = itemStack.getItemMeta();
-        if (im == null)  return false;
-        if (im.getLore() == null)  return false;
-        return im.getLore().get(0).equals("Enhancement Book");
+        return ItemIdUtil.hasId(itemStack, "id: ENHANCEMENT_BOOK");
     }
 
 
@@ -48,7 +52,7 @@ public class ItemEnhancementBookListener implements Listener {
             event.setCurrentItem(newItem);
             event.getWhoClicked().setItemOnCursor(event.getCurrentItem());
             event.getClickedInventory().clear();
-            player.sendMessage("§3Success!");
+            player.sendMessage(plugin.i18n.trPlain("item.enhancement_book.success"));
         }
     }
 

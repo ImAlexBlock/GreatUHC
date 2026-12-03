@@ -87,7 +87,7 @@ public class MatchWorldManager {
             world.setAutoSave(false);
         }
         overworld.setTime(6000L);
-        plugin.getLogger().info("Created match worlds " + overworldName + " and " + netherName);
+        plugin.console(Level.INFO, plugin.i18n.trText("console.worlds_created", overworldName, netherName));
     }
 
     public void delete() {
@@ -100,7 +100,7 @@ public class MatchWorldManager {
                 player.teleport(lobbyFallback(player));
             }
             if (!Bukkit.unloadWorld(world, false)) {
-                plugin.getLogger().warning("Could not unload world " + world.getName());
+                plugin.console(Level.WARNING, plugin.i18n.trText("console.world_unload_failed", world.getName()));
                 continue;
             }
             deleteFolder(folder);
@@ -135,7 +135,7 @@ public class MatchWorldManager {
             if (Bukkit.getWorld(child.getName()) != null) {
                 continue;
             }
-            plugin.getLogger().info("Removing stale match world " + child.getName());
+            plugin.console(Level.INFO, plugin.i18n.trText("console.stale_world_removed", child.getName()));
             deleteFolder(child);
         }
     }
@@ -149,11 +149,15 @@ public class MatchWorldManager {
                 try {
                     Files.delete(path);
                 } catch (IOException e) {
-                    plugin.getLogger().log(Level.WARNING, "Could not delete " + path, e);
+                    String consoleMessage = plugin.i18n.trText("console.delete_failed", path);
+                    plugin.console(Level.WARNING, consoleMessage);
+                    plugin.getLogger().log(Level.WARNING, consoleMessage, e);
                 }
             });
         } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "Could not delete world folder " + folder, e);
+            String consoleMessage = plugin.i18n.trText("console.delete_failed", folder);
+            plugin.console(Level.WARNING, consoleMessage);
+            plugin.getLogger().log(Level.WARNING, consoleMessage, e);
         }
     }
 }

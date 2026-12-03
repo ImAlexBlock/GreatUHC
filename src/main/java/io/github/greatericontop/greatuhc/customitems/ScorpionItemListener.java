@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.customitems;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -35,6 +36,12 @@ import java.util.UUID;
  * Ported from WeaponMaster.
  */
 public class ScorpionItemListener implements Listener {
+
+    private final GreatUHCMain plugin;
+
+    public ScorpionItemListener(GreatUHCMain plugin) {
+        this.plugin = plugin;
+    }
     private static final int DURATION = 120;
     private static final int AMPLIFIER = 0;
 
@@ -45,7 +52,7 @@ public class ScorpionItemListener implements Listener {
         if (!(event.getEntity() instanceof Player player))  return;
         if (!ItemIdUtil.hasId(event.getBow(), "id: SCORPION_BOW"))  return;
         if (event.getForce() < 0.99) { // only allow fully charged shots
-            player.sendMessage("§7Poison requires a fully charged shot!");
+            player.sendMessage(plugin.i18n.trPlain("item.scorpion_bow.uncharged"));
             return;
         }
         arrows.add(event.getProjectile().getUniqueId());
