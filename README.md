@@ -11,7 +11,7 @@
 - Custom kits and crafts, each one switchable in the config ([details](https://github.com/greatericontop/GreatUHC/blob/main/KitsAndCrafts.md))
 - Player statistics in SQLite, MySQL or PostgreSQL, with `/uhctop` and an optional rating system
 - Simplified Chinese and English messages
-- Built-in compact sidebar, no scoreboard plugin required
+- Built-in Hypixel-style sidebar, no scoreboard plugin required
 - Loot chests, reconnect bodies, and spectators ([gameplay list](https://github.com/greatericontop/GreatUHC/blob/main/GameplayChanges.md))
 
 ## Commands

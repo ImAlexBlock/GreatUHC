@@ -3,14 +3,13 @@ lang_version: 2
 # 扁平点号键名，MiniMessage 语法，%s 按参数顺序替换。
 
 
-bossbar.waiting: "<gray>等待玩家 <white>%s<gray>/<white>%s"
-bossbar.countdown: "<aqua>即将开始 <white>%s <aqua>秒"
-bossbar.cells: "<aqua>%s"
-
-bossbar.grace: "<green>PVP 开启"
-bossbar.pvp: "<red>PVP"
-bossbar.deathmatch: "<light_purple>死斗"
-bossbar.ending: "<yellow>结算"
+bossbar.waiting: "<gray>等待玩家 <white>%s<dark_gray>/<white>%s"
+bossbar.countdown: "<yellow><bold>即将开始 <dark_gray>» <white>%s"
+bossbar.separator: "<dark_gray>» "
+bossbar.grace: "<green><bold>PVP 开启"
+bossbar.pvp: "<red><bold>对战"
+bossbar.deathmatch: "<light_purple><bold>死斗"
+bossbar.ending: "<gold><bold>结算"
 bossbar.time: "<white>%s"
 phase.waiting: "等待"
 phase.countdown: "倒计时"
@@ -25,7 +24,7 @@ phase.ending: "结算"
 
 
 # 内置卡片侧边栏。纸张 1.20.3+ 的记分板文本特性。
-sidebar.title: "<gradient:#ffd24a:#ff4a4a><bold>GREATUHC</bold></gradient>"
+sidebar.title: "<gold><bold>GREATUHC</bold>"
 
 sidebar.label.online: "<#AAB4C0>在线"
 sidebar.label.starts_in: "<#AAB4C0>开局"

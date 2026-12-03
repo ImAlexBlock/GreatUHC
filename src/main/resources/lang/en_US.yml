@@ -3,14 +3,13 @@ lang_version: 2
 # Flat dotted keys, MiniMessage syntax, %s placeholders in argument order.
 
 
-bossbar.waiting: "<gray>Waiting for players <white>%s<gray>/<white>%s"
-bossbar.countdown: "<aqua>Starts in <white>%s<aqua>s"
-bossbar.cells: "<aqua>%s"
-
-bossbar.grace: "<green>PVP"
-bossbar.pvp: "<red>PVP"
-bossbar.deathmatch: "<light_purple>Deathmatch"
-bossbar.ending: "<yellow>Ending"
+bossbar.waiting: "<gray>Waiting for players <white>%s<dark_gray>/<white>%s"
+bossbar.countdown: "<yellow><bold>Starting in <dark_gray>» <white>%s"
+bossbar.separator: "<dark_gray>» "
+bossbar.grace: "<green><bold>Grace"
+bossbar.pvp: "<red><bold>PvP"
+bossbar.deathmatch: "<light_purple><bold>Deathmatch"
+bossbar.ending: "<gold><bold>Ending"
 bossbar.time: "<white>%s"
 phase.waiting: "Waiting"
 phase.countdown: "Countdown"
@@ -25,7 +24,7 @@ phase.ending: "Ending"
 
 
 # Built-in card sidebar. Uses the Paper 1.20.3+ scoreboard text feature.
-sidebar.title: "<gradient:#ffd24a:#ff4a4a><bold>GREATUHC</bold></gradient>"
+sidebar.title: "<gold><bold>GREATUHC</bold>"
 
 sidebar.label.online: "<#AAB4C0>Online"
 sidebar.label.starts_in: "<#AAB4C0>Starts in"

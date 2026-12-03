@@ -91,7 +91,6 @@ public class GameManager {
 
     private int phaseDuration = 0;
     /** Upper bound of countdown cells in the bossbar title. */
-    private static final int MAX_CELLS = 60;
     private int matchId = 0;
     private int matchElapsedTicks = 0;
 
@@ -620,15 +619,14 @@ public class GameManager {
         bossBar.addViewer(player);
     }
 
-    private Component bossBarTitle() {
+    /** Current bossbar title; also used by {@code /uhc debug bossbar}. */
+    public Component bossBarTitle() {
         if (currentPhase == GamePhase.WAITING) {
             return plugin.i18n.tr("bossbar.waiting",
                     queueManager.queueSize(), queueManager.maxPlayers());
         }
         if (currentPhase == GamePhase.COUNTDOWN) {
-            return plugin.i18n.tr("bossbar.countdown", countdownSeconds())
-                    .append(Component.space())
-                    .append(plugin.i18n.tr("bossbar.cells", cellBar(countdownSeconds())));
+            return plugin.i18n.tr("bossbar.countdown", formatTime(countdownSeconds()));
         }
         String key = switch (currentPhase) {
             case GRACE_PERIOD -> "bossbar.grace";
@@ -636,22 +634,14 @@ public class GameManager {
             case DEATHMATCH -> "bossbar.deathmatch";
             default -> "bossbar.ending";
         };
-        return plugin.i18n.tr(key).append(Component.space())
+        return plugin.i18n.tr(key)
+                .append(plugin.i18n.tr("bossbar.separator"))
                 .append(plugin.i18n.tr("bossbar.time", formatTime((ticksLeft + 19) / 20)));
     }
 
     /** Whole seconds left in the countdown, rounded up so the title starts at the configured value. */
     private int countdownSeconds() {
         return Math.max(0, (ticksLeft + 19) / 20);
-    }
-
-    /** One filled cell per second, capped at {@link #MAX_CELLS} cells so a long queue stays readable. */
-    private static String cellBar(int seconds) {
-        if (seconds <= MAX_CELLS) {
-            return "\u2588".repeat(Math.max(0, seconds));
-        }
-        int perCell = (seconds + MAX_CELLS - 1) / MAX_CELLS;
-        return "\u2588".repeat((seconds + perCell - 1) / perCell);
     }
 
     /** {@code mm:ss}, used by the bossbar title and the scoreboard placeholder. */
