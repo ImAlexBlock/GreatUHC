@@ -136,7 +136,7 @@ public class KitSelectorGUIListener implements Listener {
 
     /** Item the player uses to open the selector. */
     public static ItemStack buildSelectorItem(GreatUHCMain plugin) {
-        ItemStack stack = new ItemStack(Material.DIAMOND, 1);
+        ItemStack stack = new ItemStack(Material.CHEST, 1);
         ItemMeta im = stack.getItemMeta();
         im.displayName(plugin.i18n.itemName("kit.selector_item", "kit.selector_hint"));
         im.getPersistentDataContainer().set(new NamespacedKey("uhc", "kit_selector"), PersistentDataType.BYTE, (byte) 1);

@@ -98,7 +98,7 @@ Deaths (and expired bodies) create a loot chest instead of scattered items. The 
 items and is destroyed, contents included, after `expire_seconds`.
 Chests cannot be broken or emptied by hoppers while they last.
 
-## Modifies
+## Game Modifiers
 
 ```yaml
 modifies:
@@ -114,7 +114,8 @@ modifies:
 - Available ids: `hot_hands`, `better_tools`, `loot_chest`, `natural_talent`, `dynamic_balance`, `focus_fight`,
   `humid`, `shallows`, `lumberjack`, `triple_ore`, `golden_leaves`, `no_fall_damage`, `no_shield`, `ancient_combat`,
   `silence_fix`, `crazy_enchant`, `no_bow`, `unbreakable`.
-- `/uhc modify list` shows this match's modifies; `/uhc modify <id>` shows whether one is active.
+- `/uhc modify list` shows this match's modifiers; `/uhc modify <id>` shows whether one is active.
+- The book in the lobby previews the configured default and random catalogue; the command shows only the current match.
 
 `dynamic_balance` is what makes a match rated; `focus_fight` is the old survivalism damage reduction.
 

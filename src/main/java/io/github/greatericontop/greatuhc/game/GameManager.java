@@ -37,6 +37,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.logging.Level;
 import java.time.Duration;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -93,6 +94,12 @@ public class GameManager {
     /** Upper bound of countdown cells in the bossbar title. */
     private int matchId = 0;
     private int matchElapsedTicks = 0;
+    /** Increments on every grace start, so callbacks from an older start can be ignored. */
+    private int startupId = 0;
+    /** Absolute elapsed tick at which the start freeze ends; {@link Integer#MAX_VALUE} while placing. */
+    private int waitingUntilTick = -1;
+    private final Set<UUID> pendingPlacements = new HashSet<>();
+    private List<Modify> matchModifies = List.of();
 
     public World getOverworld() {
         return matchWorldManager.getOverworld();
@@ -267,8 +274,11 @@ public class GameManager {
         publishParticipants();
         activeModifies.clear();
         activeModifies.addAll(plugin.modifyManager.draw());
+        matchModifies = List.copyOf(activeModifies);
         matchElapsedTicks = 0;
         winnerName = null;
+        pendingPlacements.clear();
+        waitingUntilTick = -1;
 
         plugin.craftLimiter.clearMatch();
         plugin.ratingManager.clearHandicaps();
@@ -276,14 +286,93 @@ public class GameManager {
         plugin.lootChests.clearAll();
         plugin.statsManager.beginMatch(matchId, participants, activeModifies.stream().map(Modify::id).toList());
         plugin.modifyManager.applyMatchStart(this);
+        bossBar.name(plugin.i18n.tr("bossbar.match_waiting"));
 
-        Bukkit.broadcast(plugin.i18n.tr("modify.draw", plugin.modifyManager.describe(activeModifies)));
         beginGracePeriod();
         return true;
     }
 
+    /** Announces the drawn modifiers a freeze-length after placement. Bound to the given startup. */
+    void scheduleModifyReveal(int startupId) {
+        List<Modify> drawnModifies = matchModifies;
+        new BukkitRunnable() {
+            @Override
+            public void run() {
+                if (!isCurrentStartup(startupId)) {
+                    return;
+                }
+                if (drawnModifies.isEmpty()) {
+                    Bukkit.broadcast(plugin.i18n.tr("modify.reveal.empty"));
+                    return;
+                }
+                new BukkitRunnable() {
+                    private int step;
+
+                    @Override
+                    public void run() {
+                        if (!isCurrentStartup(startupId)) {
+                            cancel();
+                            return;
+                        }
+                        if (step == 6) {
+                            cancel();
+                            for (Modify modify : drawnModifies) {
+                                Bukkit.broadcast(plugin.i18n.tr("modify.reveal.entry",
+                                        plugin.i18n.trPlain(modify.nameKey()),
+                                        plugin.i18n.trPlain(modify.descriptionKey())));
+                            }
+                            return;
+                        }
+
+                        Modify preview = Modify.values()[ThreadLocalRandom.current().nextInt(Modify.values().length)];
+                        Component title = plugin.i18n.tr("modify.reveal.title",
+                                plugin.i18n.trPlain(preview.nameKey()));
+                        for (Player player : Bukkit.getOnlinePlayers()) {
+                            player.showTitle(Title.title(title, Component.empty(),
+                                    Title.Times.times(Duration.ZERO, Duration.ofMillis(350), Duration.ZERO)));
+                            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.45F,
+                                    0.8F + step * 0.12F);
+                        }
+                        step++;
+                    }
+                }.runTaskTimer(plugin, 0L, 5L);
+            }
+        }.runTaskLater(plugin, 200L);
+    }
+
+    public int getStartupId() {
+        return startupId;
+    }
+
+    /** True when {@code id} still belongs to the running grace start. */
+    public boolean isCurrentStartup(int id) {
+        return startupId == id && currentPhase == GamePhase.GRACE_PERIOD && plugin.isEnabled();
+    }
+
+    /** Marks the given participants as waiting for their first placement in this match. */
+    public void beginPendingPlacements() {
+        pendingPlacements.clear();
+        pendingPlacements.addAll(participants);
+    }
+
+    /** The player is now verifiably inside the match world. */
+    public void markPlaced(UUID uuid) {
+        pendingPlacements.remove(uuid);
+    }
+
+    public boolean isPendingPlacement(UUID uuid) {
+        return pendingPlacements.contains(uuid);
+    }
+
+    /** The spawn chunks are loaded; the freeze starts now for the next 200 ticks. */
+    public void markPrepared() {
+        waitingUntilTick = matchElapsedTicks + 200;
+    }
+
     public void beginGracePeriod() {
         currentPhase = GamePhase.GRACE_PERIOD;
+        startupId++;
+        waitingUntilTick = Integer.MAX_VALUE;
         ticksLeft = plugin.getConfig().getInt("grace_period_time", 18000);
         phaseDuration = ticksLeft;
         GracePeriod.start(this);
@@ -325,6 +414,7 @@ public class GameManager {
             return;
         }
         currentPhase = GamePhase.ENDING;
+        pendingPlacements.clear();
         ticksLeft = plugin.getConfig().getInt("ending_time", 300);
         phaseDuration = ticksLeft;
         winnerName = winner == null ? null : nameOf(winner);
@@ -427,6 +517,9 @@ public class GameManager {
         matchWorldManager.delete();
         plugin.modifyManager.clearMatch();
 
+        pendingPlacements.clear();
+        matchModifies = List.of();
+        waitingUntilTick = -1;
         participants.clear();
         publishParticipants();
         eliminated.clear();
@@ -551,6 +644,7 @@ public class GameManager {
     /** Marks a participant as out of the match. Eliminated players watch as spectators. */
     public void eliminate(UUID uuid) {
         eliminated.add(uuid);
+        pendingPlacements.remove(uuid);
         Player player = Bukkit.getPlayer(uuid);
         if (player != null && player.isOnline()) {
             player.setGameMode(GameMode.SPECTATOR);
@@ -570,6 +664,10 @@ public class GameManager {
             plugin.spectatorMenu.refresh(player);
             return;
         }
+        if (isPendingPlacement(uuid)) {
+            placePendingRejoin(player);
+            return;
+        }
         boolean hadBody = offlineBodies.restore(player);
         if (!hadBody) {
             player.getInventory().clear();
@@ -581,6 +679,22 @@ public class GameManager {
         player.sendMessage(plugin.i18n.tr("join.reconnect"));
     }
 
+    /** A participant reconnected before the spread placed them; put them in the match instead of spectating. */
+    private void placePendingRejoin(Player player) {
+        World world = getOverworld();
+        if (world != null) {
+            player.teleport(world.getSpawnLocation());
+            if (currentPhase == GamePhase.GRACE_PERIOD) {
+                GracePeriod.applyGraceStart(this, player);
+            } else {
+                player.setGameMode(GameMode.SURVIVAL);
+            }
+            plugin.modifyManager.applyPlayerStart(this, player);
+        }
+        markPlaced(player.getUniqueId());
+        player.sendMessage(plugin.i18n.tr("join.reconnect"));
+    }
+
     private String nameOf(UUID uuid) {
         String name = Bukkit.getOfflinePlayer(uuid).getName();
         return name == null ? uuid.toString() : name;
@@ -589,24 +703,26 @@ public class GameManager {
     // -------------------------------------------------------------- bossbar
 
     private void updateBossBar() {
-        bossBar.name(bossBarTitle());
+        if (currentPhase == GamePhase.GRACE_PERIOD && matchElapsedTicks < waitingUntilTick) {
+            bossBar.name(plugin.i18n.tr("bossbar.match_waiting"));
+        } else {
+            bossBar.name(bossBarTitle());
+        }
         switch (currentPhase) {
-            // No timer while waiting, so the bar stays empty and the title carries the player count.
             case WAITING -> bossBar.progress(0.0F);
-            // One step per second, so the bar visibly moves one cell at a time.
-            case COUNTDOWN -> {
-                int total = Math.max(1, (phaseDuration + 19) / 20);
-                bossBar.progress(Math.max(0.0F, Math.min(1.0F, (float) countdownSeconds() / total)));
-            }
-            case GRACE_PERIOD, PVP, DEATHMATCH, ENDING -> {
-                float progress = phaseDuration <= 0 ? 0.0F : Math.max(0.0F, Math.min(1.0F, (float) ticksLeft / phaseDuration));
-                bossBar.progress(progress);
+            case COUNTDOWN, GRACE_PERIOD, PVP, DEATHMATCH, ENDING -> {
+                int totalSeconds = Math.max(1, (int) ((phaseDuration + 19L) / 20L));
+                int steps = totalSeconds <= 10 ? 10 : totalSeconds;
+                int remainingSeconds = Math.max(0, (ticksLeft + 19) / 20);
+                long scaled = (long) remainingSeconds * steps;
+                int remainingSteps = (int) Math.min(steps, (scaled + totalSeconds - 1) / totalSeconds);
+                remainingSteps = Math.max(0, remainingSteps);
+                bossBar.progress((float) remainingSteps / steps);
             }
         }
         bossBar.color(switch (currentPhase) {
             case WAITING -> BossBar.Color.WHITE;
-            case COUNTDOWN -> BossBar.Color.GREEN;
-            case GRACE_PERIOD -> BossBar.Color.GREEN;
+            case COUNTDOWN, GRACE_PERIOD -> BossBar.Color.GREEN;
             case PVP -> BossBar.Color.YELLOW;
             case DEATHMATCH -> BossBar.Color.RED;
             case ENDING -> BossBar.Color.YELLOW;

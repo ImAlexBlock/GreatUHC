@@ -81,6 +81,10 @@ public class OfflineBody implements Listener {
         if (!gameManager.isParticipant(uuid) || gameManager.isEliminated(uuid)) {
             return;
         }
+        // Still waiting for the first placement: no body, so a reconnect is routed into the match.
+        if (gameManager.isPendingPlacement(uuid)) {
+            return;
+        }
         Location location = player.getLocation().clone();
         Zombie zombie = location.getWorld().spawn(location, Zombie.class, spawned -> {
             spawned.customName(Component.text(player.getName()));

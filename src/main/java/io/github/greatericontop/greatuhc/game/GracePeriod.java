@@ -34,6 +34,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 import java.util.UUID;
+import java.util.logging.Level;
 
 public class GracePeriod {
 
@@ -82,7 +83,8 @@ public class GracePeriod {
             if (player == null) {
                 continue;
             }
-            player.setGameMode(GameMode.SURVIVAL);
+            // Stay in adventure while the spawn chunks load, so nobody can break the lobby fence.
+            player.setGameMode(GameMode.ADVENTURE);
             player.getInventory().clear();
             var maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
             if (maxHealth != null) {
@@ -96,13 +98,6 @@ public class GracePeriod {
             for (PotionEffect effect : player.getActivePotionEffects()) {
                 player.removePotionEffect(effect.getType());
             }
-            player.addPotionEffect(new PotionEffect(PotionEffectType.SATURATION, 18_000, 0));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 18_000, 0));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 18_000, 0));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 18_000, 3));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 200, 4));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 200, 4));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.MINING_FATIGUE, 200, 1));
 
             gameManager.getPreGameManager().giveKitTo(player, plugin.uhcEnhancedKits);
             plugin.modifyManager.applyPlayerStart(gameManager, player);
@@ -116,13 +111,51 @@ public class GracePeriod {
             }
         }
 
-        GameUtils.spread(overworld, 0, 0,
+        gameManager.beginPendingPlacements();
+        int startupId = gameManager.getStartupId();
+        GameUtils.spreadAsync(plugin, overworld, 0, 0,
                 plugin.getConfig().getDouble("main_spread_min"),
                 plugin.getConfig().getDouble("main_spread_max"),
-                gameManager.getAlivePlayers());
+                gameManager.getAlivePlayers(), startupId,
+                result -> finishSpread(gameManager, overworld, startupId, result));
+    }
+
+    /** Survival, grace effects, and start protections for one participant. */
+    public static void applyGraceStart(GameManager gameManager, Player player) {
+        player.setGameMode(GameMode.SURVIVAL);
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SATURATION, 18_000, 0));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 18_000, 0));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 18_000, 0));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 18_000, 3));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 200, 4));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 200, 4));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.MINING_FATIGUE, 200, 1));
+    }
+
+    /** Main thread: every participant is inside the match world, so the normal grace rules can start. */
+    private static void finishSpread(GameManager gameManager, World overworld, int startupId,
+                                     GameUtils.SpreadResult result) {
+        GreatUHCMain plugin = gameManager.getPlugin();
+        if (result.cancelled() || !gameManager.isCurrentStartup(startupId)
+                || gameManager.getOverworld() != overworld) {
+            return;
+        }
+        if (result.failures() > 0) {
+            plugin.console(Level.SEVERE, plugin.i18n.trText("console.spread_failed", result.failures()));
+            gameManager.stop();
+            return;
+        }
+        if (result.fallbacks() > 0) {
+            plugin.console(Level.WARNING, plugin.i18n.trText("console.spread_fallback", result.fallbacks()));
+        }
+        gameManager.markPrepared();
+        for (Player player : gameManager.getAlivePlayers()) {
+            applyGraceStart(gameManager, player);
+        }
 
         // Don't let players move for 10 seconds (slowness doesn't work due to the momentum gained by jumping)
         GameUtils.freezePlayers(plugin, 200);
+        gameManager.scheduleModifyReveal(startupId);
 
         // Rated matches apply their handicap once everyone is in the world.
         gameManager.ratedPlayers = null;

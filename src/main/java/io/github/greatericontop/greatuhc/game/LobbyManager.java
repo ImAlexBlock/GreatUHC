@@ -37,9 +37,12 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -60,11 +63,13 @@ public class LobbyManager implements Listener {
     private final GreatUHCMain plugin;
     private final NamespacedKey returnItemKey;
     private final NamespacedKey selectorItemKey;
+    private final NamespacedKey modifiesItemKey;
 
     public LobbyManager(GreatUHCMain plugin) {
         this.plugin = plugin;
         this.returnItemKey = new NamespacedKey("uhc", "return_item");
         this.selectorItemKey = new NamespacedKey("uhc", "kit_selector");
+        this.modifiesItemKey = new NamespacedKey("uhc", "match_modifies");
     }
 
     public void registerChannel() {
@@ -99,8 +104,19 @@ public class LobbyManager implements Listener {
         if (phase != GamePhase.WAITING && phase != GamePhase.COUNTDOWN) {
             return false;
         }
+        return isLobbyWorld(player);
+    }
+
+    private boolean isLobbyWorld(Player player) {
         World world = lobbyWorld();
         return world != null && world.equals(player.getWorld());
+    }
+
+    /** Still waiting for the async spread; keep the lobby inert so nothing leaks into the match. */
+    private boolean isPendingInLobby(Player player) {
+        return plugin.gameManager.getCurrentPhase() == GamePhase.GRACE_PERIOD
+                && plugin.gameManager.isPendingPlacement(player.getUniqueId())
+                && isLobbyWorld(player);
     }
 
     /**
@@ -156,6 +172,10 @@ public class LobbyManager implements Listener {
         if (!(event.getEntity() instanceof Player player)) {
             return;
         }
+        if (isPendingInLobby(player)) {
+            event.setCancelled(true);
+            return;
+        }
         if (event.getCause() != EntityDamageEvent.DamageCause.FALL) {
             return;
         }
@@ -173,6 +193,12 @@ public class LobbyManager implements Listener {
         if (spawn != null) {
             event.setRespawnLocation(spawn);
         }
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            Player player = event.getPlayer();
+            if (player.isOnline() && isLobby(player)) {
+                sendToLobby(player);
+            }
+        });
     }
 
     /** Puts the player in the lobby, in adventure mode, with the return item. */
@@ -193,8 +219,9 @@ public class LobbyManager implements Listener {
         for (var effect : player.getActivePotionEffects()) {
             player.removePotionEffect(effect.getType());
         }
-        giveReturnItem(player);
         player.getInventory().setItem(0, KitSelectorGUIListener.buildSelectorItem(plugin));
+        player.getInventory().setItem(4, buildModifiesItem());
+        giveReturnItem(player);
     }
 
     private double maxHealth(Player player) {
@@ -205,6 +232,18 @@ public class LobbyManager implements Listener {
     public boolean isReturnItem(ItemStack stack) {
         return hasByte(stack, returnItemKey);
     }
+    public boolean isModifiesItem(ItemStack stack) {
+        return hasByte(stack, modifiesItemKey);
+    }
+
+    private ItemStack buildModifiesItem() {
+        ItemStack item = new ItemStack(Material.BOOK);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(plugin.i18n.tr("modify.menu.item"));
+        meta.getPersistentDataContainer().set(modifiesItemKey, PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+        return item;
+    }
 
     /** The kit selector is given in slot 0, so it needs the same drop and swap protection. */
     public boolean isSelectorItem(ItemStack stack) {
@@ -212,7 +251,7 @@ public class LobbyManager implements Listener {
     }
 
     private boolean isProtectedItem(ItemStack stack) {
-        return isReturnItem(stack) || isSelectorItem(stack);
+        return isReturnItem(stack) || isSelectorItem(stack) || isModifiesItem(stack);
     }
 
     private boolean hasByte(ItemStack stack, NamespacedKey key) {
@@ -234,6 +273,18 @@ public class LobbyManager implements Listener {
             material = Material.COMPASS;
         }
         int slot = Math.max(0, Math.min(8, plugin.getConfig().getInt("lobby.return_item.slot", 8)));
+        if (!player.getInventory().getItem(slot).getType().isAir()) {
+            slot = -1;
+            for (int i = 0; i < 9; i++) {
+                if (player.getInventory().getItem(i).getType().isAir()) {
+                    slot = i;
+                    break;
+                }
+            }
+            if (slot < 0) {
+                slot = 8;
+            }
+        }
         ItemStack item = new ItemStack(material, 1);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(plugin.i18n.itemName("lobby.return_item", "lobby.return_hint"));
@@ -260,24 +311,46 @@ public class LobbyManager implements Listener {
 
     @EventHandler()
     public void onInteract(PlayerInteractEvent event) {
-        if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) {
+        if (isPendingInLobby(event.getPlayer())) {
+            event.setCancelled(true);
             return;
         }
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
-        if (!isReturnItem(event.getPlayer().getInventory().getItemInMainHand())) {
+        ItemStack held = event.getItem();
+        if (isModifiesItem(held)) {
+            event.setCancelled(true);
+            plugin.modifyMenu.open(event.getPlayer());
             return;
         }
-        event.setCancelled(true);
-        sendToTargetServer(event.getPlayer());
+        if (isReturnItem(held)) {
+            event.setCancelled(true);
+            sendToTargetServer(event.getPlayer());
+        }
     }
 
     @EventHandler()
     public void onDrop(PlayerDropItemEvent event) {
-        if (isProtectedItem(event.getItemDrop().getItemStack())) {
+        if (isPendingInLobby(event.getPlayer()) || isProtectedItem(event.getItemDrop().getItemStack())) {
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler()
+    public void onSwapHands(PlayerSwapHandItemsEvent event) {
+        if (isProtectedItem(event.getMainHandItem()) || isProtectedItem(event.getOffHandItem())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** A lobby death must not leak the menu items into the world. */
+    @EventHandler()
+    public void onLobbyDeath(PlayerDeathEvent event) {
+        if (!isLobby(event.getPlayer())) {
+            return;
+        }
+        event.getDrops().removeIf(this::isProtectedItem);
     }
 
     @EventHandler()
@@ -294,6 +367,13 @@ public class LobbyManager implements Listener {
         }
         if (event.getClick() == ClickType.SWAP_OFFHAND
                 && isProtectedItem(event.getWhoClicked().getInventory().getItemInOffHand())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler()
+    public void onDrag(InventoryDragEvent event) {
+        if (isProtectedItem(event.getOldCursor())) {
             event.setCancelled(true);
         }
     }

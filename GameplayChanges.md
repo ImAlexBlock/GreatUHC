@@ -15,9 +15,9 @@ These are all the changes that GreatUHC implements explained in detail!
   the chest is destroyed when its countdown ends
 - Eliminated players and bypass holders watch as spectators and keep a "return to lobby" item
 
-### Modifies
+### Game Modifiers
 
-Each match shows its modifies at the start. With `modifies.mode: random`, every enabled pool entry is rolled
+Each match reveals its modifiers after the 10-second freeze. With `modifies.mode: random`, every enabled pool entry is rolled
 independently, so any combination can appear:
 
 - Hot Hands: metal ore and raw-meat drops come out smelted

@@ -118,6 +118,7 @@ public class GreatUHCMain extends JavaPlugin {
 
     public RatingManager ratingManager = null;
     public SidebarService sidebar = null;
+    public io.github.greatericontop.greatuhc.game.ModifyMenu modifyMenu = null;
 
     private GoldenLeavesListener goldenLeaves = null;
 
@@ -173,6 +174,8 @@ public class GreatUHCMain extends JavaPlugin {
         PreGameManager preGameManager = new PreGameManager(this);
         kitSelectorListener = new KitSelectorGUIListener(this, preGameManager);
         this.getServer().getPluginManager().registerEvents(kitSelectorListener, this);
+        modifyMenu = new io.github.greatericontop.greatuhc.game.ModifyMenu(this);
+        this.getServer().getPluginManager().registerEvents(modifyMenu, this);
         gameManager = new GameManager(this, preGameManager);
         gameManager.registerRunnable();
         // Players already online at enable (a /reload) never fire a join event, so attach them here.

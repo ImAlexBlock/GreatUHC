@@ -56,23 +56,35 @@ public class ModifyManager {
             }
             result.add(modify);
         }
-        if (!"random".equalsIgnoreCase(plugin.getConfig().getString("modifies.mode", "random"))) {
+        if (!isRandomMode()) {
             return result;
         }
         for (Modify modify : Modify.values()) {
-            if (modify.kind() != Modify.Kind.RANDOM) {
-                continue;
-            }
-            String path = "modifies.pool." + modify.id();
-            if (!plugin.getConfig().getBoolean(path + ".enabled", false)) {
-                continue;
-            }
-            double chance = plugin.getConfig().getDouble(path + ".chance", 0.0);
-            if (Math.random() < chance) {
+            if (isPoolEnabled(modify) && Math.random() < poolChance(modify)) {
                 result.add(modify);
             }
         }
         return result;
+    }
+
+    public boolean isRandomMode() {
+        return "random".equalsIgnoreCase(plugin.getConfig().getString("modifies.mode", "random"));
+    }
+
+    /** Forced by {@code default_enabled}; applied in both modes. */
+    public boolean isForced(Modify modify) {
+        return plugin.getConfig().getStringList("modifies.default_enabled").contains(modify.id());
+    }
+
+    public boolean isPoolEnabled(Modify modify) {
+        return modify.kind() == Modify.Kind.RANDOM
+                && plugin.getConfig().getBoolean("modifies.pool." + modify.id() + ".enabled", false);
+    }
+
+    /** Effective chance in [0, 1]; values outside the range are clamped so the menu matches the roll. */
+    public double poolChance(Modify modify) {
+        double chance = plugin.getConfig().getDouble("modifies.pool." + modify.id() + ".chance", 0.0);
+        return Math.max(0.0, Math.min(1.0, chance));
     }
 
     /** Effects that need the whole match, applied once when the match starts. */
@@ -140,7 +152,7 @@ public class ModifyManager {
     public String describe(Set<Modify> modifies) {
         List<String> names = new ArrayList<>();
         for (Modify modify : modifies) {
-            names.add(plugin.i18n.trPlain(modify.translationKey()));
+            names.add(plugin.i18n.trPlain(modify.nameKey()));
         }
         return String.join(plugin.i18n.trPlain("modify.separator"), names);
     }

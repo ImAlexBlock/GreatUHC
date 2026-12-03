@@ -210,7 +210,7 @@ public class GreatUHCCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             sender.sendMessage(plugin.i18n.tr("command.modify_state",
-                    plugin.i18n.trPlain(modify.translationKey()),
+                    plugin.i18n.trPlain(modify.nameKey()),
                     plugin.gameManager.isActive(modify)
                             ? plugin.i18n.trPlain("command.on") : plugin.i18n.trPlain("command.off")));
             return true;

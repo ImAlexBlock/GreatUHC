@@ -7,7 +7,7 @@
 - Built for a server: automatic queue, lobby, one match at a time, 2-100 players
 - **Game phases**: grace period, PvP period, deathmatch, ending; kit selection in the lobby
 - Every match runs in its own world pair, deleted when the match ends
-- Configurable game modifies: a fixed set, or independent random draws per match
+- Configurable game modifiers: a fixed set, or independent random draws per match
 - Custom kits and crafts, each one switchable in the config ([details](https://github.com/greatericontop/GreatUHC/blob/main/KitsAndCrafts.md))
 - Player statistics in SQLite, MySQL or PostgreSQL, with `/uhctop` and an optional rating system
 - Simplified Chinese and English messages
@@ -30,7 +30,7 @@
 - `/uhc queue time <seconds>` - sets the queue timer
 - `/uhc config` - opens a chest GUI: kit selection, craft reset, config reload, debug usage
 - `/uhc modify` - lists the runtime switches; `/uhc modify <id> [on|off]` toggles one
-- `/uhc modify list` - shows this match's modifies; `/uhc modify <id>` shows whether one is active
+- `/uhc modify list` - shows this match's modifiers; `/uhc modify <id>` shows whether one is active
 - `/uhc debug` - prints the debug usage: `toggle`, `phase <phase>`, `crafts`, `clock <seconds>`,
   `rating <player> <rating> <rd>`
 

@@ -65,8 +65,14 @@ public enum Modify {
         return kind;
     }
 
-    public String translationKey() {
-        return "modify." + id;
+    /** Display name key, e.g. {@code modify.hot_hands.name}. */
+    public String nameKey() {
+        return "modify." + id + ".name";
+    }
+
+    /** Lore description key, e.g. {@code modify.hot_hands.description}. */
+    public String descriptionKey() {
+        return "modify." + id + ".description";
     }
 
     public static Modify byId(String id) {
