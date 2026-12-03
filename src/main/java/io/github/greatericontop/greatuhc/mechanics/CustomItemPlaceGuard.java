@@ -17,11 +17,10 @@ package io.github.greatericontop.greatuhc.mechanics;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.customitems.ItemIdUtil;
+import org.bukkit.Material;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.Material;
 import org.bukkit.event.block.BlockPlaceEvent;
 
 /**
@@ -29,12 +28,6 @@ import org.bukkit.event.block.BlockPlaceEvent;
  * be placed on the ground and lost.
  */
 public class CustomItemPlaceGuard implements Listener {
-
-    private final GreatUHCMain plugin;
-
-    public CustomItemPlaceGuard(GreatUHCMain plugin) {
-        this.plugin = plugin;
-    }
 
     @EventHandler()
     public void onPlace(BlockPlaceEvent event) {
@@ -46,6 +39,5 @@ public class CustomItemPlaceGuard implements Listener {
             return;
         }
         event.setCancelled(true);
-        event.getPlayer().sendMessage(plugin.i18n.tr("item.cannot_place"));
     }
 }
