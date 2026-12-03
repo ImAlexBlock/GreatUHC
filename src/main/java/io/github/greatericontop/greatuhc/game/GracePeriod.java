@@ -22,6 +22,7 @@ import io.github.greatericontop.greatuhc.customitems.Crafts;
 import io.github.greatericontop.greatuhc.modify.Modify;
 import io.github.greatericontop.greatuhc.util.GameUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.GameRule;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -81,6 +82,7 @@ public class GracePeriod {
             if (player == null) {
                 continue;
             }
+            player.setGameMode(GameMode.SURVIVAL);
             player.getInventory().clear();
             var maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
             if (maxHealth != null) {

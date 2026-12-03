@@ -65,7 +65,11 @@ public class WorldBorderDamage {
                     return;
                 }
                 for (Player player : Bukkit.getOnlinePlayers()) {
-                    if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR)  continue;
+                    if (plugin.gameManager.isEliminated(player.getUniqueId())
+                            || player.getGameMode() == GameMode.CREATIVE
+                            || player.getGameMode() == GameMode.SPECTATOR) {
+                        continue;
+                    }
                     if (shouldApplyDamage(player)) {
                         player.sendActionBar("§cYou are outside the world; turn back!");
                         TrueDamageHelper.dealTrueDamage(player, DAMAGE_AMOUNT);

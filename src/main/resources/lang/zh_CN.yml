@@ -1,14 +1,14 @@
-lang_version: 2
+lang_version: 3
 # GreatUHC 消息文件（简体中文）
 # 扁平点号键名，MiniMessage 语法，%s 按参数顺序替换。
 
 
 bossbar.waiting: "<gray>等待玩家 <white>%s<dark_gray>/<white>%s"
-bossbar.countdown: "<yellow><bold>即将开始 <dark_gray>» <white>%s"
+bossbar.countdown: "<green><bold>即将开始 <dark_gray>» <white>%s"
 bossbar.separator: "<dark_gray>» "
 bossbar.grace: "<green><bold>PVP 开启"
-bossbar.pvp: "<red><bold>对战"
-bossbar.deathmatch: "<light_purple><bold>死斗"
+bossbar.pvp: "<yellow><bold>对战"
+bossbar.deathmatch: "<red><bold>死斗"
 bossbar.ending: "<gold><bold>结算"
 bossbar.time: "<white>%s"
 phase.waiting: "等待"

@@ -1,14 +1,14 @@
-lang_version: 2
+lang_version: 3
 # GreatUHC messages, English.
 # Flat dotted keys, MiniMessage syntax, %s placeholders in argument order.
 
 
 bossbar.waiting: "<gray>Waiting for players <white>%s<dark_gray>/<white>%s"
-bossbar.countdown: "<yellow><bold>Starting in <dark_gray>» <white>%s"
+bossbar.countdown: "<green><bold>Starting in <dark_gray>» <white>%s"
 bossbar.separator: "<dark_gray>» "
 bossbar.grace: "<green><bold>Grace"
-bossbar.pvp: "<red><bold>PvP"
-bossbar.deathmatch: "<light_purple><bold>Deathmatch"
+bossbar.pvp: "<yellow><bold>PvP"
+bossbar.deathmatch: "<red><bold>Deathmatch"
 bossbar.ending: "<gold><bold>Ending"
 bossbar.time: "<white>%s"
 phase.waiting: "Waiting"

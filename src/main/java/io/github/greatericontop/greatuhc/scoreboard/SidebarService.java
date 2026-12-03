@@ -278,8 +278,8 @@ public class SidebarService implements Listener {
     private static TextColor colorOf(GamePhase phase) {
         return switch (phase) {
             case GRACE_PERIOD -> SAFE;
-            case PVP -> DANGER;
-            case DEATHMATCH -> TextColor.color(0xD57EFF);
+            case PVP -> TextColor.color(0xFFFF55);
+            case DEATHMATCH -> DANGER;
             case ENDING -> WARN;
             default -> VALUE;
         };

@@ -235,6 +235,7 @@ public class GameManager {
             player.playSound(player.getLocation(), Sound.ENTITY_WITHER_SPAWN, 1.0F, 1.0F);
         }
         ticksLeft = plugin.getConfig().getInt("game_shortener.decrease_to");
+        phaseDuration = ticksLeft;
     }
 
     // ------------------------------------------------------------- phase starts
@@ -606,10 +607,10 @@ public class GameManager {
         }
         bossBar.color(switch (currentPhase) {
             case WAITING -> BossBar.Color.WHITE;
-            case COUNTDOWN -> BossBar.Color.BLUE;
+            case COUNTDOWN -> BossBar.Color.GREEN;
             case GRACE_PERIOD -> BossBar.Color.GREEN;
-            case PVP -> BossBar.Color.RED;
-            case DEATHMATCH -> BossBar.Color.PURPLE;
+            case PVP -> BossBar.Color.YELLOW;
+            case DEATHMATCH -> BossBar.Color.RED;
             case ENDING -> BossBar.Color.YELLOW;
         });
     }
