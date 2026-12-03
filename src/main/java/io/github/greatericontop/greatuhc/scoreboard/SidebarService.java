@@ -28,7 +28,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -50,27 +49,18 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * Built-in Hypixel-style sidebar: bold title, right-aligned lines, blank section gaps, grey labels and
+ * Built-in Hypixel-style sidebar: centered title, left-aligned rows, blank section gaps, grey headings and
  * coloured values. Each player owns a private scoreboard, so personal rows can differ per player.
  *
- * <p>Rows are right-aligned by prefixing spaces. The vanilla sidebar always starts an entry at the left, so
- * padding is the only way to mimic Hypixel's right edge. Width counts CJK characters as two cells.
- *
- * <p>Text is set through {@link Score#customName(Component)} with a blank number format, which keeps the
- * numeric column empty and the sidebar as wide as its longest padded row.
- *
- * <p>Box-drawing characters are never used: the default font draws {@code ─} and {@code │} one pixel wide
- * and adds letter spacing, so lines come out as separated stubs.
+ * <p>Text uses {@link Score#customName(Component)} with a blank number format. The Minecraft client centers
+ * the objective title; row text stays left-aligned like Hypixel's sidebar.
  */
 public class SidebarService implements Listener {
 
     private static final String OBJECTIVE_ID = "uhc_sidebar";
     /** Every visible value changes at most once a second. */
     private static final long UPDATE_PERIOD_TICKS = 10L;
-    /** Visible width of the sidebar in half-width cells. */
-    private static final int LINE_WIDTH = 20;
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
-    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
 
     private static final TextColor SEPARATOR = TextColor.color(0x555555);
     private static final TextColor VALUE = TextColor.color(0x55FF55);
@@ -163,7 +153,7 @@ public class SidebarService implements Listener {
 
     private Board create(String key) {
         Scoreboard scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
-        Component title = centered(plugin.i18n.tr("sidebar.title"));
+        Component title = plugin.i18n.tr("sidebar.title");
         Objective objective = scoreboard.registerNewObjective(OBJECTIVE_ID, Criteria.DUMMY, title);
         objective.setDisplaySlot(DisplaySlot.SIDEBAR);
         objective.numberFormat(NumberFormat.blank());
@@ -188,12 +178,22 @@ public class SidebarService implements Listener {
         specs.add(Spec.blank());
         switch (key) {
             case "lobby" -> {
-                specs.add(new Spec("sidebar.label.online", player -> value(String.valueOf(Bukkit.getOnlinePlayers().size()))));
+                specs.add(new Spec(null, player -> plugin.i18n.tr("sidebar.section.online")
+                        .decoration(TextDecoration.BOLD, true)));
+                specs.add(new Spec(null, player -> value(Bukkit.getOnlinePlayers().size() + " / "
+                        + plugin.gameManager.getQueueManager().maxPlayers())));
                 specs.add(Spec.blank());
-                specs.add(new Spec("sidebar.label.starts_in", player -> startsIn()));
-                specs.add(new Spec("sidebar.label.rating", this::rating));
+                specs.add(new Spec(null, player -> plugin.i18n.tr("sidebar.section.starts_in")
+                        .decoration(TextDecoration.BOLD, true)));
+                specs.add(new Spec(null, player -> startsIn()));
+                specs.add(Spec.blank());
+                specs.add(new Spec(null, player -> plugin.i18n.tr("sidebar.section.rating")
+                        .decoration(TextDecoration.BOLD, true)));
+                specs.add(new Spec(null, this::rating));
             }
             case "ending" -> {
+                specs.add(new Spec(null, player -> plugin.i18n.tr("sidebar.section.winner")
+                        .decoration(TextDecoration.BOLD, true)));
                 specs.add(new Spec(null, player -> winner()));
                 specs.add(Spec.blank());
                 specs.add(new Spec("sidebar.label.rating", this::rating));
@@ -216,47 +216,24 @@ public class SidebarService implements Listener {
                 specs.add(new Spec("sidebar.label.rating", this::rating));
             }
         }
+        specs.add(Spec.blank());
+        specs.add(new Spec(null, player -> Component.text(
+                plugin.getConfig().getString("scoreboard.footer", "何意味"), WARN)
+                .decoration(TextDecoration.BOLD, true)));
         return specs;
     }
 
-    /** A blank row, a value-only header row, or {@code label: value}. */
+    /** A blank row, a value-only row, or {@code label: value}. */
     private Component line(Spec spec, Player player) {
         if (spec.value == null) {
             return Component.space();
         }
         Component value = spec.value.apply(player);
         if (spec.labelKey == null) {
-            return right(value);
+            return value;
         }
         Component label = plugin.i18n.tr(spec.labelKey).append(Component.text(": ", SEPARATOR));
-        return right(label.append(value));
-    }
-
-    // -------------------------------------------------------------- alignment
-
-    private static Component right(Component text) {
-        int pad = LINE_WIDTH - width(PLAIN.serialize(text));
-        return pad <= 0 ? text : Component.text(" ".repeat(pad)).append(text);
-    }
-
-    private static Component centered(Component text) {
-        int pad = Math.max(0, (LINE_WIDTH - width(PLAIN.serialize(text))) / 2);
-        return pad == 0 ? text : Component.text(" ".repeat(pad)).append(text);
-    }
-
-    /** Display width in half-width cells; CJK and full-width forms count as two. */
-    private static int width(String text) {
-        int width = 0;
-        for (int i = 0; i < text.length(); ) {
-            int codePoint = text.codePointAt(i);
-            i += Character.charCount(codePoint);
-            width += isWide(codePoint) ? 2 : 1;
-        }
-        return width;
-    }
-
-    private static boolean isWide(int codePoint) {
-        return codePoint >= 0x2E80 || (codePoint >= 0xFF01 && codePoint <= 0xFF60);
+        return label.append(value);
     }
 
     // ------------------------------------------------------------------- values
@@ -300,7 +277,7 @@ public class SidebarService implements Listener {
             return plugin.i18n.tr("sidebar.value.waiting");
         }
         int ticks = Math.max(0, gameManager.getTicksLeft());
-        return Component.text(GameManager.formatTime((ticks + 19) / 20), TIME)
+        return Component.text(GameManager.formatTime((ticks + 19) / 20), SAFE)
                 .decoration(TextDecoration.BOLD, true);
     }
 
@@ -354,7 +331,7 @@ public class SidebarService implements Listener {
     public List<String> dumpLines(String key, Player player) {
         String layout = (key == null) ? layoutKey(player) : key;
         List<String> lines = new ArrayList<>();
-        lines.add(LEGACY.serialize(centered(plugin.i18n.tr("sidebar.title"))));
+        lines.add(LEGACY.serialize(plugin.i18n.tr("sidebar.title")));
         for (Spec spec : specs(layout)) {
             lines.add(LEGACY.serialize(line(spec, player)));
         }

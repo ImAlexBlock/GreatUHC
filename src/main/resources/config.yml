@@ -7,10 +7,13 @@
 # The matching lang/<language>.yml is copied into the plugin folder on first start.
 language: zh_CN
 
-# 内置侧边栏记分板（卡片样式）。关闭后玩家使用原版记分板。
-# Built-in card sidebar. When disabled, players keep the vanilla scoreboard.
+# 内置 Hypixel 风格侧栏。关闭后可使用其他记分板插件。
+# Built-in Hypixel-style sidebar. Disable it to use another scoreboard plugin.
 scoreboard:
   enabled: true
+  # 侧栏底部显示的服务器地址或文字。
+  # Custom footer text or server address.
+  footer: "何意味"
 
 
 # 以下时间单位都是 TICK（20 tick = 1 秒）。

@@ -1,4 +1,4 @@
-lang_version: 3
+lang_version: 4
 # GreatUHC messages, English.
 # Flat dotted keys, MiniMessage syntax, %s placeholders in argument order.
 
@@ -6,7 +6,7 @@ lang_version: 3
 bossbar.waiting: "<gray>Waiting for players <white>%s<dark_gray>/<white>%s"
 bossbar.countdown: "<green><bold>Starting in <dark_gray>» <white>%s"
 bossbar.separator: "<dark_gray>» "
-bossbar.grace: "<green><bold>Grace"
+bossbar.grace: "<green><bold>PvP starts in <white>%s<green>"
 bossbar.pvp: "<yellow><bold>PvP"
 bossbar.deathmatch: "<red><bold>Deathmatch"
 bossbar.ending: "<gold><bold>Ending"
@@ -23,21 +23,22 @@ phase.ending: "Ending"
 
 
 
-# Built-in card sidebar. Uses the Paper 1.20.3+ scoreboard text feature.
+# Hypixel-style sidebar. Title is centered by the client; rows are left-aligned.
 sidebar.title: "<gold><bold>GREATUHC</bold>"
 
-sidebar.label.online: "<#AAB4C0>Online"
-sidebar.label.starts_in: "<#AAB4C0>Starts in"
+sidebar.section.online: "<gray>Players"
+sidebar.section.starts_in: "<gray>Game starts in"
+sidebar.section.rating: "<gray>Your rating"
+sidebar.section.winner: "<gray>Winner"
 sidebar.label.phase: "<#AAB4C0>Phase"
 sidebar.label.time: "<#AAB4C0>Time"
 sidebar.label.alive: "<#AAB4C0>Alive"
 sidebar.label.border: "<#AAB4C0>Border"
 sidebar.label.kills: "<#AAB4C0>Kills"
 sidebar.label.rating: "<#AAB4C0>Rating"
-sidebar.label.winner: "<#AAB4C0>Winner"
 
 sidebar.value.none: "<#6B7280>—"
-sidebar.value.waiting: "<#6B7280>waiting for players"
+sidebar.value.waiting: "<green>Waiting for players"
 
 command.panel_header: "<blue>--------------------"
 command.panel_state: "<gold>Phase: <white>%s   <gold>Alive: <white>%s   <gold>Queue: <white>%s"

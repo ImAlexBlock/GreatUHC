@@ -189,10 +189,10 @@ The default is `wins`.
 ## Scoreboard
 
 The built-in Hypixel-style sidebar is on by default; no extra plugin is needed.
-Lines are right-aligned, with grey labels and coloured values. Toggle it with `scoreboard.enabled` in `config.yml`.
-
-The text lives in `lang/<language>.yml` under the `sidebar.*` keys.
-Preview a layout from the console with `/uhc debug sidebar [lobby|match|spectator|ending]`.
+It uses a centered title, left-aligned rows and blank lines between sections.
+Set `scoreboard.footer` in `config.yml` to choose the bottom text or server address.
+The default footer is `何意味`, in bold gold. Sidebar text lives in `lang/<language>.yml`.
+Preview a layout with `/uhc debug sidebar [lobby|match|spectator|ending]`.
 
 The sidebar gives every player a private scoreboard, so it conflicts with external
 scoreboard plugins. Keep one of them: set `scoreboard.enabled: false` to run a plugin instead.

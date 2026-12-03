@@ -1,4 +1,4 @@
-lang_version: 3
+lang_version: 4
 # GreatUHC 消息文件（简体中文）
 # 扁平点号键名，MiniMessage 语法，%s 按参数顺序替换。
 
@@ -6,7 +6,7 @@ lang_version: 3
 bossbar.waiting: "<gray>等待玩家 <white>%s<dark_gray>/<white>%s"
 bossbar.countdown: "<green><bold>即将开始 <dark_gray>» <white>%s"
 bossbar.separator: "<dark_gray>» "
-bossbar.grace: "<green><bold>PVP 开启"
+bossbar.grace: "<green><bold>PVP 还有 <white>%s<green> 开始"
 bossbar.pvp: "<yellow><bold>对战"
 bossbar.deathmatch: "<red><bold>死斗"
 bossbar.ending: "<gold><bold>结算"
@@ -23,21 +23,22 @@ phase.ending: "结算"
 
 
 
-# 内置卡片侧边栏。纸张 1.20.3+ 的记分板文本特性。
+# Hypixel-style sidebar. Title is centered by the client; rows are left-aligned.
 sidebar.title: "<gold><bold>GREATUHC</bold>"
 
-sidebar.label.online: "<#AAB4C0>在线"
-sidebar.label.starts_in: "<#AAB4C0>开局"
+sidebar.section.online: "<gray>在线玩家"
+sidebar.section.starts_in: "<gray>开局倒计时"
+sidebar.section.rating: "<gray>你的评分"
+sidebar.section.winner: "<gray>胜者"
 sidebar.label.phase: "<#AAB4C0>阶段"
 sidebar.label.time: "<#AAB4C0>时间"
 sidebar.label.alive: "<#AAB4C0>存活"
 sidebar.label.border: "<#AAB4C0>边界"
 sidebar.label.kills: "<#AAB4C0>击杀"
 sidebar.label.rating: "<#AAB4C0>评分"
-sidebar.label.winner: "<#AAB4C0>胜者"
 
 sidebar.value.none: "<#6B7280>—"
-sidebar.value.waiting: "<#6B7280>等待玩家"
+sidebar.value.waiting: "<green>等待玩家"
 
 command.panel_header: "<blue>--------------------"
 command.panel_state: "<gold>阶段: <white>%s   <gold>存活: <white>%s   <gold>队列: <white>%s"

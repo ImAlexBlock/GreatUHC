@@ -629,8 +629,10 @@ public class GameManager {
         if (currentPhase == GamePhase.COUNTDOWN) {
             return plugin.i18n.tr("bossbar.countdown", formatTime(countdownSeconds()));
         }
+        if (currentPhase == GamePhase.GRACE_PERIOD) {
+            return plugin.i18n.tr("bossbar.grace", formatTime((ticksLeft + 19) / 20));
+        }
         String key = switch (currentPhase) {
-            case GRACE_PERIOD -> "bossbar.grace";
             case PVP -> "bossbar.pvp";
             case DEATHMATCH -> "bossbar.deathmatch";
             default -> "bossbar.ending";
