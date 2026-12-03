@@ -71,7 +71,7 @@ public class WorldBorderDamage {
                         continue;
                     }
                     if (shouldApplyDamage(player)) {
-                        player.sendActionBar("§cYou are outside the world; turn back!");
+                        player.sendActionBar(plugin.i18n.tr("border_damage.outside"));
                         TrueDamageHelper.dealTrueDamage(player, DAMAGE_AMOUNT);
                     }
                 }

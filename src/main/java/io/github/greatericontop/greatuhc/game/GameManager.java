@@ -229,8 +229,7 @@ public class GameManager {
         if (getAliveCount() > plugin.getConfig().getInt("game_shortener.players_left")) {
             return;
         }
-        Bukkit.broadcast(Component.text(org.bukkit.ChatColor.translateAlternateColorCodes('&',
-                plugin.getConfig().getString("game_shortener.message", ""))));
+        Bukkit.broadcast(plugin.i18n.tr("game.shortener"));
         for (Player player : Bukkit.getOnlinePlayers()) {
             player.playSound(player.getLocation(), Sound.ENTITY_WITHER_SPAWN, 1.0F, 1.0F);
         }

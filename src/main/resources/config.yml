@@ -219,7 +219,7 @@ game_shortener:
   decrease_to: 6000
   # 发送的消息（支持 & 颜色代码）。
   # Message to send
-  message: "&c&lOnly 4 players left! Timer to deathmatch has been reduced to 5 minutes!"
+  message: "&c&l仅剩 4 名玩家！死斗倒计时缩短至 5 分钟！"
 
 
 # 主世界/下界/死斗边界初始大小。注意这是总长度而非半径，例如 1600.0 表示 -800 到 +800。
