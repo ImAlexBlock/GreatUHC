@@ -7,6 +7,11 @@
 # The matching lang/<language>.yml is copied into the plugin folder on first start.
 language: zh_CN
 
+# 内置侧边栏记分板（卡片样式）。关闭后玩家使用原版记分板。
+# Built-in card sidebar. When disabled, players keep the vanilla scoreboard.
+scoreboard:
+  enabled: true
+
 
 # 以下时间单位都是 TICK（20 tick = 1 秒）。
 # These times are in TICKS

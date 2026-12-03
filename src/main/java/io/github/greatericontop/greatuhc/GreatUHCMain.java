@@ -73,6 +73,7 @@ import io.github.greatericontop.greatuhc.modify.ModifyManager;
 import io.github.greatericontop.greatuhc.rating.RatingCommand;
 import io.github.greatericontop.greatuhc.rating.RatingManager;
 import io.github.greatericontop.greatuhc.rating.TrueDamageHandicapListener;
+import io.github.greatericontop.greatuhc.scoreboard.SidebarService;
 import io.github.greatericontop.greatuhc.storage.Database;
 import io.github.greatericontop.greatuhc.storage.StatsManager;
 import io.github.greatericontop.greatuhc.worldgentweaks.CustomSugarcane;
@@ -116,6 +117,7 @@ public class GreatUHCMain extends JavaPlugin {
     public WorldBorderDamage worldBorderDamage = null;
 
     public RatingManager ratingManager = null;
+    public SidebarService sidebar = null;
 
     private GoldenLeavesListener goldenLeaves = null;
 
@@ -254,6 +256,10 @@ public class GreatUHCMain extends JavaPlugin {
         this.getServer().getPluginManager().registerEvents(ratingManager, this);
         this.getServer().getPluginManager().registerEvents(new TrueDamageHandicapListener(ratingManager), this);
 
+        sidebar = new SidebarService(this);
+        this.getServer().getPluginManager().registerEvents(sidebar, this);
+        sidebar.start();
+
         deathmatchBlockDespawn = new DeathmatchBlockDespawn(this);
         this.getServer().getPluginManager().registerEvents(deathmatchBlockDespawn, this);
         worldBorderDamage = new WorldBorderDamage(this);
@@ -289,6 +295,9 @@ public class GreatUHCMain extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (sidebar != null) {
+            sidebar.clearAll();
+        }
         saveAll();
         if (statsManager != null) {
             statsManager.flush();
@@ -333,6 +342,9 @@ public class GreatUHCMain extends JavaPlugin {
         worldBorderDamage.reloadFromConfig();
         if (goldenLeaves != null) {
             goldenLeaves.clear();
+        }
+        if (sidebar != null) {
+            sidebar.reloadFromConfig();
         }
     }
 

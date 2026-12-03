@@ -62,7 +62,7 @@ src/main/java/io/github/greatericontop/greatuhc/
                            XYZ record, vendored OpenSimplex2
   worldgentweaks/          CustomSugarcane chunk-populate override
 src/main/resources/        plugin.yml, config.yml
-setup_files/               globalscoreboard.yml (external AnimatedScoreboard config)
+setup_files/               globalscoreboard.yml (alternative AnimatedScoreboard config)
 assets/                    doc screenshots only — never shipped
 ```
 
@@ -125,7 +125,7 @@ Deploy: drop the jar into a Paper 1.21.11 server's `plugins/` folder and restart
 ## Runtime/Tooling Preferences
 
 - Build: **Gradle wrapper only**, Kotlin DSL. Output jar contains only plugin classes and resources — all dependencies are `compileOnly`, nothing is shaded or relocated.
-- Runtime: **Paper 1.21.11** (`api-version: 1.21`), **JDK 21**. Required: PlaceholderAPI (hard dependency). Required worlds: `world` and `world_nether` (rename via `config.yml` if different). Optional: AnimatedScoreboard.
+- Runtime: **Paper 1.21.11** (`api-version: 1.21`), **JDK 21**. Required: PlaceholderAPI (hard dependency). Required worlds: `world` and `world_nether` (rename via `config.yml` if different). Built-in card sidebar by default (`scoreboard.enabled`); AnimatedScoreboard only as an alternative with the sidebar off.
 - Clean clone builds without local artifacts: every dependency resolves from Maven repositories. WeaponMaster is no longer used.
 - No formatting/lint enforcement configured (no `.editorconfig`, checkstyle, spotless). Match surrounding style; the codebase is 4-space indented with two-space `return` guard clauses and blank-line padding.
 - Keep `KitsAndCrafts.md`, `GameplayChanges.md`, and `Configuring.md` in sync when you add player-visible kits, mechanics, commands, or config keys.
@@ -137,7 +137,7 @@ Deploy: drop the jar into a Paper 1.21.11 server's `plugins/` folder and restart
   1. `./gradlew runServer`, confirm `GreatUHC finished setting up!` and `Successfully registered internal expansion: GreatUHC` in the console.
   2. `/uhc start` → observe GRACE_PERIOD → PVP → DEATHMATCH transitions.
   3. `/uhc` toggles the modifier you touched; `/uhc debug clock <seconds>` jumps phases; `/uhc debug toggle` enables `plugin.debugMsg(player, …)` tracing.
-  4. `/uhcrating` and `/uhcrecipes` for the secondary commands; `%greatuhc_*%` placeholders via the `setup_files/globalscoreboard.yml` scoreboard.
+  4. `/uhcrating` and `/uhcrecipes` for the secondary commands; `/uhc debug sidebar [lobby|match|spectator|ending]` dumps the sidebar layout to the sender.
 - For changes to rating math (`RatingCalc`), compute expected values by hand or in a scratch script before trusting in-game results — the algorithm is documented in `RatingSystem.md`.
 - If you add tests, use JUnit 5 and mirror the package layout under `src/test/java`; target pure classes (`RatingCalc`, `util/XYZ`, `util/OpenSimplex2`) first. Everything else imports `org.bukkit` and needs MockBukkit or a live server.
 - Known pre-existing defects (do not "fix" incidentally unless in scope): `/uhc` panel's drop-stone toggle calls the dead subcommand string `drop-stone` instead of `all-drop-stone`; `border_damage.ignore_buffer_when_border_stops` is read but never used; `GameHistoryEntry.deserialize` reads a nonexistent `opponentName` key.

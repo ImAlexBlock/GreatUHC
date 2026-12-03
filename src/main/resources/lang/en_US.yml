@@ -24,6 +24,29 @@ phase.ending: "Ending"
 
 
 
+# Built-in card sidebar. Uses the Paper 1.20.3+ scoreboard text feature.
+sidebar.title: "<gradient:#ffd24a:#ff4a4a><bold>GREATUHC</bold></gradient>"
+
+sidebar.card.lobby: "<dark_gray>┌ <white>Lobby <dark_gray>────────"
+sidebar.card.match: "<dark_gray>┌ <white>Match <dark_gray>────────"
+sidebar.card.world: "<dark_gray>├ <white>World <dark_gray>────────"
+sidebar.card.you: "<dark_gray>├ <white>You <dark_gray>──────────"
+sidebar.card.result: "<dark_gray>┌ <white>Result <dark_gray>───────"
+sidebar.footer: "<dark_gray>└───────────────"
+
+sidebar.row.online: "<dark_gray>│ <gray>Online"
+sidebar.row.starts_in: "<dark_gray>│ <gray>Starts in"
+sidebar.row.phase: "<dark_gray>│ <gray>Phase"
+sidebar.row.time: "<dark_gray>│ <gray>Time"
+sidebar.row.border: "<dark_gray>│ <gray>Border"
+sidebar.row.alive: "<dark_gray>│ <gray>Alive"
+sidebar.row.kills: "<dark_gray>│ <gray>Kills"
+sidebar.row.rating: "<dark_gray>│ <gray>Rating"
+sidebar.row.winner: "<dark_gray>│ <gray>Winner"
+
+sidebar.value.none: "—"
+sidebar.value.waiting: "waiting for players"
+
 command.panel_header: "<blue>--------------------"
 command.panel_state: "<gold>Phase: <white>%s   <gold>Alive: <white>%s   <gold>Queue: <white>%s"
 command.panel_modifies: "<gold>Modifies: <white>%s"

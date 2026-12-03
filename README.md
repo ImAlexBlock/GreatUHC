@@ -5,12 +5,13 @@
 ## Features
 
 - Built for a server: automatic queue, lobby, one match at a time, 2-100 players
-- **Game phases**: starting (kit selection), grace period, PvP period, deathmatch, ending
+- **Game phases**: grace period, PvP period, deathmatch, ending; kit selection in the lobby
 - Every match runs in its own world pair, deleted when the match ends
 - Configurable game modifies: a fixed set, or independent random draws per match
 - Custom kits and crafts, each one switchable in the config ([details](https://github.com/greatericontop/GreatUHC/blob/main/KitsAndCrafts.md))
 - Player statistics in SQLite, MySQL or PostgreSQL, with `/uhctop` and an optional rating system
 - Simplified Chinese and English messages
+- Built-in card sidebar, no scoreboard plugin required
 - Loot chests, reconnect bodies, and spectators ([gameplay list](https://github.com/greatericontop/GreatUHC/blob/main/GameplayChanges.md))
 
 ## Commands

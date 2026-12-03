@@ -289,6 +289,14 @@ public class GreatUHCCommand implements CommandExecutor, TabCompleter {
                         String.format("%.0f", rd)));
                 return true;
             }
+            case "sidebar" -> {
+                String layout = args.length < 3 ? null : args[2];
+                Player viewer = sender instanceof Player player ? player : null;
+                for (String line : plugin.sidebar.dumpLines(layout, viewer)) {
+                    sender.sendMessage(line);
+                }
+                return true;
+            }
             case "phase" -> {
                 if (args.length < 3) {
                     sender.sendMessage(plugin.i18n.tr("command.debug_usage"));
@@ -374,7 +382,7 @@ public class GreatUHCCommand implements CommandExecutor, TabCompleter {
                         options.add(modify.id());
                     }
                 }
-                case "debug" -> options.addAll(List.of("toggle", "phase", "crafts", "clock", "rating"));
+                case "debug" -> options.addAll(List.of("toggle", "phase", "crafts", "clock", "rating", "sidebar"));
                 default -> {
                     return List.of();
                 }

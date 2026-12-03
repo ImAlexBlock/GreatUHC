@@ -186,14 +186,24 @@ Other commands:
 `/uhctop [kills|wins|rating|games|deaths|damage_dealt|mobs_killed|ores_mined]` prints the top 10.
 The default is `wins`.
 
-## Scoreboard (optional)
+## Scoreboard
 
-You need a separate scoreboard plugin.
-I use [AnimatedScoreboard](https://www.spigotmc.org/resources/animatedscoreboard.20848/).
+The built-in card sidebar is on by default; no extra plugin is needed.
+It draws a match card, a world card and a personal card, and switches to a lobby card
+between matches. Toggle it with `scoreboard.enabled` in `config.yml`.
 
-1. Download and install [AnimatedScoreboard](https://www.spigotmc.org/resources/animatedscoreboard.20848/).
-2. Run the server once to generate the config files.
-3. Replace the `globalscoreboard.yml` file in `plugins/AnimatedScoreboard/scoreboards` with [this prewritten one](https://github.com/greatericontop/GreatUHC/blob/main/setup_files/globalscoreboard.yml).
+The text lives in `lang/<language>.yml` under the `sidebar.*` keys.
+Preview a layout from the console with `/uhc debug sidebar [lobby|match|spectator|ending]`.
+
+The sidebar gives every player a private scoreboard, so it conflicts with external
+scoreboard plugins. Keep one of them: set `scoreboard.enabled: false` to run a plugin instead.
+
+### AnimatedScoreboard (alternative)
+
+1. Set `scoreboard.enabled: false`.
+2. Download and install [AnimatedScoreboard](https://www.spigotmc.org/resources/animatedscoreboard.20848/).
+3. Run the server once to generate the config files.
+4. Replace the `globalscoreboard.yml` file in `plugins/AnimatedScoreboard/scoreboards` with [this prewritten one](https://github.com/greatericontop/GreatUHC/blob/main/setup_files/globalscoreboard.yml).
 
 ### Customizing and/or using a different scoreboard plugin
 
