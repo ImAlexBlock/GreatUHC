@@ -189,6 +189,11 @@ public class GameManager {
     private void broadcastClock(int seconds) {
         boolean announce = false;
         boolean red = false;
+        String messageKey = switch (currentPhase) {
+            case GRACE_PERIOD -> "clock.pvp";
+            case PVP -> "clock.deathmatch";
+            default -> "clock.generic";
+        };
         if (seconds == 30 || seconds == 45 || seconds == 60) {
             announce = true;
         } else if (seconds % 60 == 0) {
@@ -197,7 +202,7 @@ public class GameManager {
                 announce = true;
             }
             if (announce) {
-                Bukkit.broadcast(plugin.i18n.tr("clock.minutes_left", String.valueOf(minutes)));
+                Bukkit.broadcast(plugin.i18n.tr(messageKey + ".minutes", String.valueOf(minutes)));
             }
         } else if (seconds <= 20) {
             red = true;
@@ -206,19 +211,13 @@ public class GameManager {
         if (!announce) {
             return;
         }
-        if (!red) {
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
-            }
-            if (seconds % 60 != 0) {
-                Bukkit.broadcast(plugin.i18n.tr("clock.seconds_left", String.valueOf(seconds)));
-            }
-            return;
-        }
         for (Player player : Bukkit.getOnlinePlayers()) {
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
         }
-        Bukkit.broadcast(plugin.i18n.tr("clock.seconds_left_red", String.valueOf(seconds)));
+        if (seconds % 60 == 0) {
+            return;
+        }
+        Bukkit.broadcast(plugin.i18n.tr(messageKey + (red ? ".seconds_red" : ".seconds"), String.valueOf(seconds)));
     }
 
     /** PVP: game shortener. */
