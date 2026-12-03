@@ -191,7 +191,7 @@ public class GreatUHCMain extends JavaPlugin {
         this.getServer().getPluginManager().registerEvents(configGui, this);
         spectatorMenu = new SpectatorMenu(this);
         this.getServer().getPluginManager().registerEvents(spectatorMenu, this);
-        this.getServer().getPluginManager().registerEvents(new CustomItemPlaceGuard(this), this);
+        this.getServer().getPluginManager().registerEvents(new CustomItemPlaceGuard(), this);
 
         this.getServer().getPluginManager().registerEvents(new Crafts(), this);
         craftLimiter = new CraftLimiter(this);
