@@ -38,6 +38,18 @@ public class ItemIdUtil {
         im.getPersistentDataContainer().set(ITEM_ID, PersistentDataType.STRING, id);
     }
 
+    /** True for any item this plugin identified, so behaviour guards can match every custom item. */
+    public static boolean isCustomItem(ItemStack item) {
+        if (item == null)  return false;
+        ItemMeta im = item.getItemMeta();
+        if (im == null)  return false;
+        if (im.getPersistentDataContainer().has(ITEM_ID, PersistentDataType.STRING)) {
+            return true;
+        }
+        List<String> lore = im.getLore();
+        return lore != null && !lore.isEmpty() && lore.get(0).startsWith("id: ");
+    }
+
     public static boolean hasId(ItemStack item, String id) {
         if (item == null)  return false;
         ItemMeta im = item.getItemMeta();

@@ -35,7 +35,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -50,6 +52,8 @@ public class SpectatorMenu implements Listener {
 
     private final GreatUHCMain plugin;
     private final NamespacedKey headKey;
+    /** Where each spectator died, so the respawn puts them back there instead of the world spawn. */
+    private final Map<UUID, org.bukkit.Location> deathLocations = new HashMap<>();
 
     public SpectatorMenu(GreatUHCMain plugin) {
         this.plugin = plugin;
@@ -110,16 +114,17 @@ public class SpectatorMenu implements Listener {
         if (!isSpectating(player)) {
             return;
         }
-        // Keep the spectator inside the match world instead of the lobby.
-        var overworld = plugin.gameManager.getOverworld();
-        if (overworld != null) {
-            event.setRespawnLocation(overworld.getSpawnLocation());
+        // No world switch, no teleport: the spectator respawns where they died.
+        org.bukkit.Location death = deathLocations.remove(player.getUniqueId());
+        if (death != null) {
+            event.setRespawnLocation(death);
         }
         Bukkit.getScheduler().runTask(plugin, () -> refresh(player));
     }
 
     @EventHandler()
     public void onDeath(PlayerDeathEvent event) {
+        deathLocations.put(event.getEntity().getUniqueId(), event.getEntity().getLocation());
         // The heads of the other spectators must lose the player who just died.
         Bukkit.getScheduler().runTask(plugin, this::refreshAll);
     }

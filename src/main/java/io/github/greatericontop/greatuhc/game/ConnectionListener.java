@@ -81,6 +81,7 @@ public class ConnectionListener implements Listener {
 
     @EventHandler()
     public void onJoin(PlayerJoinEvent event) {
+        event.joinMessage(null); // the plugin announces phases itself
         Player player = event.getPlayer();
         reservations.remove(player.getUniqueId());
         plugin.statsManager.upsertName(player.getUniqueId(), player.getName());
@@ -114,6 +115,7 @@ public class ConnectionListener implements Listener {
 
     @EventHandler()
     public void onQuit(PlayerQuitEvent event) {
+        event.quitMessage(null);
         Player player = event.getPlayer();
         reservations.remove(player.getUniqueId());
         plugin.gameManager.removeBossBarViewer(player);

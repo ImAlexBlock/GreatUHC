@@ -10,9 +10,6 @@ language: zh_CN
 
 # 以下时间单位都是 TICK（20 tick = 1 秒）。
 # These times are in TICKS
-# 开局前的准备时间（默认 900t/45s）。
-# Time before game starts (default 900t/45s)
-pre_game_time: 900
 # 保护期时长（默认 18000t/15m）。
 # Time for grace period (default 18000t/15m)
 grace_period_time: 18000

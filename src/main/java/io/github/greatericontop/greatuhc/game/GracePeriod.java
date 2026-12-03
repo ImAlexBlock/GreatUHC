@@ -49,6 +49,8 @@ public class GracePeriod {
         overworld.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
         overworld.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
         nether.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
+        overworld.setGameRule(GameRule.SHOW_DEATH_MESSAGES, false);
+        nether.setGameRule(GameRule.SHOW_DEATH_MESSAGES, false);
 
         // Borders
         overworld.getWorldBorder().setSize(plugin.getConfig().getDouble("overworld_main_border_start"));

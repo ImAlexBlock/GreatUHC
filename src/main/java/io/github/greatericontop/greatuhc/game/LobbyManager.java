@@ -137,6 +137,8 @@ public class LobbyManager implements Listener {
         world.setGameRule(GameRule.DO_MOB_SPAWNING, false);
         world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
         world.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
+        world.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
+        world.setGameRule(GameRule.SHOW_DEATH_MESSAGES, false);
         world.setDifficulty(Difficulty.PEACEFUL);
         world.setTime(6000L);
         world.setStorm(false);

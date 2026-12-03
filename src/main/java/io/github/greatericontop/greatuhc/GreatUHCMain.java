@@ -50,6 +50,7 @@ import io.github.greatericontop.greatuhc.mechanics.AbsorptionEffectFix;
 import io.github.greatericontop.greatuhc.mechanics.AntiAnvil;
 import io.github.greatericontop.greatuhc.mechanics.BreedBabyAnimals;
 import io.github.greatericontop.greatuhc.mechanics.CustomHealingListener;
+import io.github.greatericontop.greatuhc.mechanics.CustomItemPlaceGuard;
 import io.github.greatericontop.greatuhc.mechanics.DeathmatchBlockDespawn;
 import io.github.greatericontop.greatuhc.mechanics.DiamondSpreading;
 import io.github.greatericontop.greatuhc.mechanics.GracePeriodProtectionListener;
@@ -190,6 +191,7 @@ public class GreatUHCMain extends JavaPlugin {
         this.getServer().getPluginManager().registerEvents(configGui, this);
         spectatorMenu = new SpectatorMenu(this);
         this.getServer().getPluginManager().registerEvents(spectatorMenu, this);
+        this.getServer().getPluginManager().registerEvents(new CustomItemPlaceGuard(this), this);
 
         this.getServer().getPluginManager().registerEvents(new Crafts(), this);
         craftLimiter = new CraftLimiter(this);

@@ -74,7 +74,7 @@ public class OfflineBody implements Listener {
     /** Called from {@code PlayerQuitEvent}; the player object is still valid here. */
     public void onQuit(Player player) {
         GamePhase phase = gameManager.getCurrentPhase();
-        if (phase != GamePhase.STARTING && !phase.isMatch()) {
+        if (!phase.isMatch()) {
             return;
         }
         UUID uuid = player.getUniqueId();

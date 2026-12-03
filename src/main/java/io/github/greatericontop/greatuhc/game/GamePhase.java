@@ -22,8 +22,6 @@ public enum GamePhase {
     WAITING,
     /** Queue timer running. Falls back to WAITING if too many players leave. */
     COUNTDOWN,
-    /** Match worlds created, kit selection open. */
-    STARTING,
     GRACE_PERIOD,
     PVP,
     DEATHMATCH,
@@ -37,7 +35,7 @@ public enum GamePhase {
 
     /** True while a match exists and joining is restricted. */
     public boolean isRunning() {
-        return this == STARTING || this == GRACE_PERIOD || this == PVP || this == DEATHMATCH || this == ENDING;
+        return this == GRACE_PERIOD || this == PVP || this == DEATHMATCH || this == ENDING;
     }
 
     /** True while normal UHC gameplay rules apply. */

@@ -165,7 +165,6 @@ public class GameManager {
         }
         if (ticksLeft <= 0) {
             switch (currentPhase) {
-                case STARTING -> beginGracePeriod();
                 case GRACE_PERIOD -> beginPvp();
                 case PVP -> beginDeathmatch();
                 case DEATHMATCH -> enterEnding(null);
@@ -273,10 +272,6 @@ public class GameManager {
         matchElapsedTicks = 0;
         winnerName = null;
 
-        currentPhase = GamePhase.STARTING;
-        ticksLeft = plugin.getConfig().getInt("pre_game_time", 900);
-        phaseDuration = ticksLeft;
-
         plugin.craftLimiter.clearMatch();
         plugin.ratingManager.clearHandicaps();
         plugin.deathmatchBlockDespawn.reset();
@@ -285,7 +280,7 @@ public class GameManager {
         plugin.modifyManager.applyMatchStart(this);
 
         Bukkit.broadcast(plugin.i18n.tr("modify.draw", plugin.modifyManager.describe(activeModifies)));
-        PreGameManager.startPreGame(this);
+        beginGracePeriod();
         return true;
     }
 
@@ -313,12 +308,6 @@ public class GameManager {
     /** Debug command: jumps to a match phase without replaying the phases before it. */
     public void debugEnterPhase(GamePhase phase) {
         switch (phase) {
-            case STARTING -> {
-                currentPhase = GamePhase.STARTING;
-                ticksLeft = plugin.getConfig().getInt("pre_game_time", 900);
-                phaseDuration = ticksLeft;
-                PreGameManager.startPreGame(this);
-            }
             case GRACE_PERIOD -> beginGracePeriod();
             case PVP -> beginPvp();
             case DEATHMATCH -> beginDeathmatch();
@@ -584,13 +573,6 @@ public class GameManager {
             return;
         }
         boolean hadBody = offlineBodies.restore(player);
-        if (currentPhase == GamePhase.STARTING) {
-            player.setGameMode(GameMode.SURVIVAL);
-            if (!hadBody) {
-                player.teleport(preGameLocation());
-            }
-            return;
-        }
         if (!hadBody) {
             player.getInventory().clear();
             player.setGameMode(GameMode.SPECTATOR);
@@ -599,11 +581,6 @@ public class GameManager {
         }
         plugin.modifyManager.applyPlayerStart(this, player);
         player.sendMessage(plugin.i18n.tr("join.reconnect"));
-    }
-
-    public Location preGameLocation() {
-        World world = getOverworld();
-        return world == null ? null : new Location(world, 2000.0, 320.0, 2000.0);
     }
 
     private String nameOf(UUID uuid) {
@@ -623,7 +600,7 @@ public class GameManager {
                 int total = Math.max(1, (phaseDuration + 19) / 20);
                 bossBar.progress(Math.max(0.0F, Math.min(1.0F, (float) countdownSeconds() / total)));
             }
-            case STARTING, GRACE_PERIOD, PVP, DEATHMATCH, ENDING -> {
+            case GRACE_PERIOD, PVP, DEATHMATCH, ENDING -> {
                 float progress = phaseDuration <= 0 ? 0.0F : Math.max(0.0F, Math.min(1.0F, (float) ticksLeft / phaseDuration));
                 bossBar.progress(progress);
             }
@@ -631,7 +608,6 @@ public class GameManager {
         bossBar.color(switch (currentPhase) {
             case WAITING -> BossBar.Color.WHITE;
             case COUNTDOWN -> BossBar.Color.BLUE;
-            case STARTING -> BossBar.Color.YELLOW;
             case GRACE_PERIOD -> BossBar.Color.GREEN;
             case PVP -> BossBar.Color.RED;
             case DEATHMATCH -> BossBar.Color.PURPLE;
@@ -655,7 +631,6 @@ public class GameManager {
                     .append(plugin.i18n.tr("bossbar.cells", cellBar(countdownSeconds())));
         }
         String key = switch (currentPhase) {
-            case STARTING -> "bossbar.starting";
             case GRACE_PERIOD -> "bossbar.grace";
             case PVP -> "bossbar.pvp";
             case DEATHMATCH -> "bossbar.deathmatch";
@@ -689,7 +664,6 @@ public class GameManager {
             case WAITING -> plugin.i18n.trPlain("bossbar.waiting", queueManager.queueSize(), queueManager.maxPlayers());
             case COUNTDOWN -> plugin.i18n.trPlain("bossbar.countdown",
                     ChatTimes.format(Math.max(0, ticksLeft / 20)), queueManager.queueSize(), queueManager.maxPlayers());
-            case STARTING -> plugin.i18n.trPlain("bossbar.starting");
             case GRACE_PERIOD -> plugin.i18n.trPlain("bossbar.grace");
             case PVP -> plugin.i18n.trPlain("bossbar.pvp");
             case DEATHMATCH -> plugin.i18n.trPlain("bossbar.deathmatch");

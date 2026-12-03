@@ -6,23 +6,23 @@ lang_version: 2
 bossbar.waiting: "<gray>Waiting for players <white>%s<gray>/<white>%s"
 bossbar.countdown: "<aqua>Starts in <white>%s<aqua>s"
 bossbar.cells: "<aqua>%s"
-bossbar.starting: "<yellow>Starting"
-bossbar.grace: "<green>Grace Period"
+
+bossbar.grace: "<green>PVP"
 bossbar.pvp: "<red>PVP"
 bossbar.deathmatch: "<light_purple>Deathmatch"
 bossbar.ending: "<yellow>Ending"
 bossbar.time: "<white>%s"
 phase.waiting: "Waiting"
 phase.countdown: "Countdown"
-phase.starting: "Starting"
-phase.grace_period: "Grace Period"
+
+phase.grace_period: "PVP"
 phase.pvp: "PVP"
 phase.deathmatch: "Deathmatch"
 phase.ending: "Ending"
 
-clock.seconds_left: "<gray>| <aqua>%s <gold>seconds left"
-clock.minutes_left: "<gray>| <aqua>%s <yellow>minutes left"
-clock.seconds_left_red: "<gray>| <aqua>%s <red>seconds left"
+
+
+
 
 command.panel_header: "<blue>--------------------"
 command.panel_state: "<gold>Phase: <white>%s   <gold>Alive: <white>%s   <gold>Queue: <white>%s"
@@ -437,8 +437,8 @@ console.world_unload_failed: "Could not unload world %s"
 console.stale_world_removed: "Removing stale match world %s"
 console.delete_failed: "Could not delete %s"
 
-game.freeze_countdown: "<gray>You'll be able to move in <yellow>%s<gray> seconds."
-game.freeze_over: "<gray>You can now move!"
+
+
 item.ares.uncharged: "<gray>The sky strike requires a fully charged shot!"
 item.artemis.uncharged: "<gray>Heat seeking only functions for fully charged shots!"
 item.artemis.disabled_hint: "<gray>Heat seeking was disabled, LEFT CLICK with Artemis to toggle."
@@ -487,3 +487,19 @@ spectator.target_gone: "<red>That player is no longer in the match."
 spectator.no_survivors: "<red>No players are alive."
 spectator.head_lore:
   - "<gray>Click to teleport to this player"
+
+game.grace: "<dark_blue>------------------------------\n<dark_red><bold>GreatUHC\n\n<green>PVP is now enabled!\n<green>You have 15 minutes to gather resources!"
+game.pvp: "<dark_blue>------------------------------\n\n<red>PVP is now enabled!\n<yellow>The border will now begin to shrink."
+game.deathmatch: "<dark_blue>------------------------------\n\n<aqua>Deathmatch has started!\n<yellow>Fight to the death!\n<gray>The game will end in 15 minutes.\n<gray>You can move in 10 seconds."
+game.spread_fallback: "<red>Too many players! Falling back to normal spread algorithm."
+game.winner: "<green>%s won the game!"
+game.no_winner: "<gray>The game ended with no winner."
+game.you_won: "<green><bold>YOU WON!"
+game.random_ultimate: "<aqua>You have been given a random ultimate!"
+game.starting_heads: "<aqua>You have been given starting heads!"
+game.freeze_countdown: "<gray>You can move in <yellow>%s<gray> seconds!"
+game.freeze_over: "<green>The game has started!"
+clock.seconds_left: "<gray>Next phase in <aqua>%s <gold>s"
+clock.minutes_left: "<gray>Next phase in <aqua>%s <yellow>min"
+clock.seconds_left_red: "<gray>Next phase in <aqua>%s <red>s"
+item.cannot_place: "<red>This item cannot be placed."
