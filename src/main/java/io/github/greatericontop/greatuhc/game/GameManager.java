@@ -635,9 +635,7 @@ public class GameManager {
             case DEATHMATCH -> "bossbar.deathmatch";
             default -> "bossbar.ending";
         };
-        return plugin.i18n.tr(key)
-                .append(plugin.i18n.tr("bossbar.separator"))
-                .append(plugin.i18n.tr("bossbar.time", formatTime((ticksLeft + 19) / 20)));
+        return plugin.i18n.tr(key, formatTime((ticksLeft + 19) / 20));
     }
 
     /** Whole seconds left in the countdown, rounded up so the title starts at the configured value. */

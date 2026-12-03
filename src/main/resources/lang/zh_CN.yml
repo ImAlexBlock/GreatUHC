@@ -4,11 +4,11 @@ lang_version: 4
 
 
 bossbar.waiting: "<gray>等待玩家 <white>%s<dark_gray>/<white>%s"
-bossbar.countdown: "<green><bold>即将开始 <dark_gray>» <white>%s"
-bossbar.separator: "<dark_gray>» "
-bossbar.grace: "<green><bold>PVP 还有 <white>%s<green> 开始"
-bossbar.pvp: "<yellow><bold>对战"
-bossbar.deathmatch: "<red><bold>死斗"
+bossbar.countdown: "<green><bold>游戏开始还有 <white>%s"
+bossbar.separator: ""
+bossbar.grace: "<green><bold>PVP 开启还有 <white>%s"
+bossbar.pvp: "<yellow><bold>死斗开始还有 <white>%s"
+bossbar.deathmatch: "<red><bold>死斗结束还有 <white>%s"
 game.shortener: "<red><bold>剩余玩家不足，死斗倒计时已缩短！"
 border_damage.outside: "<red>你已离开安全区域，请返回边界内！"
 bossbar.ending: "<gold><bold>结算"
