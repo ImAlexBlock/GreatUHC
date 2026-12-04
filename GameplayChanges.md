@@ -51,8 +51,7 @@ The full catalogue:
   - They can also be made into golden heads for more healing
 - Players drop gold on death and give their killers the strength effect for a few seconds
 - Older version PVP rules apply
-  - Shields are disabled
-  - While `fast-reflexes` is enabled, axes cannot attack
+  - Shields are disabled and axes deal less damage
   - (Configurable) Swords have unlimited attack speed
 - Enchantments are buffed
   - Sharpness now gives +1.25 damage per level (similar to in 1.8)

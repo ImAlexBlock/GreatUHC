@@ -47,7 +47,6 @@ public class OldPVP implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH) // runs later
     public void onPlayerAttack(EntityDamageByEntityEvent event) {
-        if (!plugin.uhcFastReflexes)  return; // axes are only locked out of the no-cooldown combat mode
         if (!(event.getDamager() instanceof Player player))  return;
         ItemStack meleeItem = player.getInventory().getItemInMainHand();
         Material mat = meleeItem.getType();
