@@ -56,6 +56,8 @@ public class LootChestListener implements Listener {
 
     private static final int SINGLE_SIZE = 27;
     private static final int DOUBLE_SIZE = 54;
+    /** Offsets within the 3x3x3 search box, nearest to the death block first. */
+    private static final int[][] SEARCH_OFFSETS = searchOffsets();
 
     private static final class Loot {
         final List<Location> blocks = new ArrayList<>();
@@ -82,13 +84,19 @@ public class LootChestListener implements Listener {
         if (deathLocation == null || deathLocation.getWorld() == null) {
             return false;
         }
-        Location base = findFreeSpot(deathLocation);
+        Location base = findPlacement(deathLocation);
         World world = base.getWorld();
         boolean doubleChest = items.size() > SINGLE_SIZE;
 
         List<Location> blocks = new ArrayList<>();
+        BlockFace doubleFacing = null;
         if (doubleChest) {
-            blocks.addAll(pickDoubleChestBlocks(base));
+            BlockFace neighbor = findDoubleChestNeighbor(base);
+            if (neighbor != null) {
+                blocks.add(base);
+                blocks.add(base.getBlock().getRelative(neighbor).getLocation());
+                doubleFacing = doubleChestFacing(neighbor);
+            }
         }
         if (blocks.isEmpty()) {
             blocks.add(base);
@@ -110,9 +118,9 @@ public class LootChestListener implements Listener {
             Block block = blocks.get(i).getBlock();
             block.setType(Material.CHEST, false);
             if (block.getBlockData() instanceof Chest chestData) {
-                chestData.setFacing(BlockFace.NORTH);
+                chestData.setFacing(doubleFacing == null ? BlockFace.NORTH : doubleFacing);
                 if (blocks.size() > 1) {
-                    chestData.setType(i == 0 ? Chest.Type.LEFT : Chest.Type.RIGHT);
+                    chestData.setType(i == 0 ? Chest.Type.RIGHT : Chest.Type.LEFT);
                 }
                 block.setBlockData(chestData, false);
             }
@@ -127,46 +135,105 @@ public class LootChestListener implements Listener {
         return true;
     }
 
-    private List<Location> pickDoubleChestBlocks(Location base) {
-        List<Location> result = new ArrayList<>();
-        BlockFace[][] pairs = {
-                {BlockFace.EAST, BlockFace.WEST},
-                {BlockFace.WEST, BlockFace.EAST},
-                {BlockFace.SOUTH, BlockFace.NORTH},
-                {BlockFace.NORTH, BlockFace.SOUTH},
+    /** Facing that makes the base block the RIGHT half pointing at the neighbor. */
+    private static BlockFace doubleChestFacing(BlockFace neighbor) {
+        return switch (neighbor) {
+            case EAST -> BlockFace.NORTH;
+            case WEST -> BlockFace.SOUTH;
+            case SOUTH -> BlockFace.EAST;
+            case NORTH -> BlockFace.WEST;
+            default -> BlockFace.NORTH;
         };
-        for (BlockFace[] pair : pairs) {
-            Block first = base.getBlock().getRelative(pair[0]);
-            Block second = base.getBlock().getRelative(pair[1]);
-            if (first.getType().isAir() && second.getType().isAir()) {
-                result.add(first.getLocation());
-                result.add(second.getLocation());
-                return result;
-            }
-        }
-        return result;
     }
 
-    /** Moves the location up until two air blocks are free. */
-    private Location findFreeSpot(Location deathLocation) {
-        Location location = deathLocation.clone();
-        World world = location.getWorld();
-        int maxY = world.getMaxHeight() - 3;
-        if (location.getY() < world.getMinHeight()) {
-            location.setY(world.getMinHeight());
-        }
-        while (location.getY() < maxY) {
-            Block block = location.getBlock();
-            Block above = block.getRelative(BlockFace.UP);
-            if (block.getType().isAir() && above.getType().isAir()) {
-                break;
+    /** Returns the adjacent horizontal block that can form the second half, or null. */
+    private BlockFace findDoubleChestNeighbor(Location base) {
+        BlockFace[] faces = {BlockFace.EAST, BlockFace.WEST, BlockFace.SOUTH, BlockFace.NORTH};
+        for (BlockFace face : faces) {
+            if (isPlaceable(base.getBlock().getRelative(face))) {
+                return face;
             }
-            location.add(0, 1, 0);
         }
-        location.setX(location.getBlockX() + 0.5);
-        location.setZ(location.getBlockZ() + 0.5);
-        location.setY(location.getBlockY());
-        return location;
+        return null;
+    }
+
+    /**
+     * Picks the block that holds the chest: air or fluid at the death block first, then air or fluid
+     * within the surrounding 3x3x3, then the nearest breakable block as a last resort.
+     */
+    private Location findPlacement(Location deathLocation) {
+        World world = deathLocation.getWorld();
+        int x = deathLocation.getBlockX();
+        int z = deathLocation.getBlockZ();
+        int y = Math.max(world.getMinHeight(), Math.min(world.getMaxHeight() - 1, deathLocation.getBlockY()));
+
+        Block center = world.getBlockAt(x, y, z);
+        if (isPlaceable(center)) {
+            return centered(world, x, y, z);
+        }
+        for (int[] offset : SEARCH_OFFSETS) {
+            int bx = x + offset[0];
+            int by = y + offset[1];
+            int bz = z + offset[2];
+            if (by < world.getMinHeight() || by >= world.getMaxHeight()) {
+                continue;
+            }
+            Block block = world.getBlockAt(bx, by, bz);
+            if (isPlaceable(block)) {
+                return centered(world, bx, by, bz);
+            }
+        }
+        if (isBreakable(center)) {
+            return centered(world, x, y, z);
+        }
+        for (int[] offset : SEARCH_OFFSETS) {
+            int bx = x + offset[0];
+            int by = y + offset[1];
+            int bz = z + offset[2];
+            if (by < world.getMinHeight() || by >= world.getMaxHeight()) {
+                continue;
+            }
+            Block block = world.getBlockAt(bx, by, bz);
+            if (isBreakable(block)) {
+                return centered(world, bx, by, bz);
+            }
+        }
+        // Bedrock pocket: the chest replaces the death block anyway so the loot is never lost.
+        return centered(world, x, y, z);
+    }
+
+    private static Location centered(World world, int x, int y, int z) {
+        return new Location(world, x + 0.5, y, z + 0.5);
+    }
+
+    /** Air and fluids can be replaced without destroying any placed block. */
+    private static boolean isPlaceable(Block block) {
+        Material type = block.getType();
+        return type.isAir() || block.isLiquid() || type == Material.BUBBLE_COLUMN;
+    }
+
+    /** Any block a player could remove; bedrock, barriers and other unbreakable blocks are skipped. */
+    private boolean isBreakable(Block block) {
+        Material type = block.getType();
+        return !type.isAir() && !block.isLiquid() && !byBlock.containsKey(block.getLocation())
+                && type.getHardness() >= 0.0F;
+    }
+
+    private static int[][] searchOffsets() {
+        List<int[]> offsets = new ArrayList<>();
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx != 0 || dy != 0 || dz != 0) {
+                        offsets.add(new int[]{dx, dy, dz});
+                    }
+                }
+            }
+        }
+        offsets.sort((a, b) -> Integer.compare(
+                a[0] * a[0] + a[1] * a[1] + a[2] * a[2],
+                b[0] * b[0] + b[1] * b[1] + b[2] * b[2]));
+        return offsets.toArray(new int[0][]);
     }
 
     @EventHandler()

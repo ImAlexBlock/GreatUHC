@@ -100,9 +100,9 @@ public class DeathProcessor {
             killer.sendMessage(plugin.i18n.tr("death.killer", name));
             killer.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 100, 0));
         }
-        if (plugin.gameManager.isActive(Modify.LOOT_CHEST)) {
-            plugin.lootChests.create(location, drops);
-        } else {
+        boolean chestPlaced = plugin.gameManager.isActive(Modify.LOOT_CHEST)
+                && plugin.lootChests.create(location, drops);
+        if (!chestPlaced) {
             for (ItemStack stack : drops) {
                 location.getWorld().dropItemNaturally(location, stack);
             }

@@ -12,7 +12,8 @@ These are all the changes that GreatUHC implements explained in detail!
 - Every match runs in its own overworld and nether, deleted afterwards
 - Players who disconnect leave a zombie body with their gear; reconnecting restores them
 - With the `loot_chest` modify active, deaths and expired bodies create a loot chest instead of scattered items;
-  the chest is destroyed when its countdown ends
+  the chest takes the death block when it is air or fluid, otherwise the nearest air or fluid within the
+  surrounding 3x3x3, and as a last resort it replaces a breakable block; it is destroyed when its countdown ends
 - Eliminated players and bypass holders watch as spectators and keep a "return to lobby" item
 
 ### Game Modifiers
