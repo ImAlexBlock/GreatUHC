@@ -145,13 +145,18 @@ public class LootChestListener implements Listener {
         return true;
     }
 
-    /** Facing that makes the base block the RIGHT half pointing at the neighbor. */
+    /**
+     * Facing that makes the base block the RIGHT half pointing at the neighbor.
+     * Vanilla links LEFT to the clockwise side of the facing and RIGHT to the
+     * counter-clockwise side; the base is RIGHT, so its facing is the neighbor
+     * direction turned clockwise.
+     */
     private static BlockFace doubleChestFacing(BlockFace neighbor) {
         return switch (neighbor) {
-            case EAST -> BlockFace.NORTH;
-            case WEST -> BlockFace.SOUTH;
-            case SOUTH -> BlockFace.EAST;
-            case NORTH -> BlockFace.WEST;
+            case EAST -> BlockFace.SOUTH;
+            case SOUTH -> BlockFace.WEST;
+            case WEST -> BlockFace.NORTH;
+            case NORTH -> BlockFace.EAST;
             default -> BlockFace.NORTH;
         };
     }
