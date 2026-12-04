@@ -317,7 +317,7 @@ public class GreatUHCCommand implements CommandExecutor, TabCompleter {
                             plugin.getConfig().getInt("queue.base_wait_seconds", 600));
                     case ENDING -> plugin.gameManager.enterEnding(null);
                     default -> {
-                        if (plugin.gameManager.getOverworld() == null) {
+                        if (!plugin.gameManager.getCurrentPhase().isRunning()) {
                             sender.sendMessage(plugin.i18n.tr("command.debug_no_match"));
                             return true;
                         }

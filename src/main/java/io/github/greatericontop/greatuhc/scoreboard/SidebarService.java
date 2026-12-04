@@ -282,7 +282,11 @@ public class SidebarService implements Listener {
     }
 
     private Component border() {
-        World world = plugin.gameManager.getOverworld();
+        GameManager gameManager = plugin.gameManager;
+        if (!gameManager.getCurrentPhase().isRunning()) {
+            return plugin.i18n.tr("sidebar.value.none");
+        }
+        World world = gameManager.getOverworld();
         if (world == null) {
             return plugin.i18n.tr("sidebar.value.none");
         }

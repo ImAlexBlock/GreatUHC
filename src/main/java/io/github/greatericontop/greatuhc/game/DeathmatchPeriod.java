@@ -57,6 +57,8 @@ public class DeathmatchPeriod {
     private static final int MAX_WORLD_HEIGHT = 319;
     /** Columns written per tick by the warm-up build, so PVP never eats the whole arena in one tick. */
     private static final int COLUMNS_PER_TICK = 400;
+    /** Arena preparation starts this many ticks (one minute) before the deathmatch phase. */
+    public static final int PRELOAD_LEAD_TICKS = 1200;
 
     /** Arena warm-up started during PVP; null once the deathmatch build takes it over. */
     private static ArenaBuilder pendingArena;

@@ -47,6 +47,8 @@ public class MatchWorldManager {
 
     private World overworld;
     private World nether;
+    /** Match id of the world created during the lobby wait, or -1 when none is prepared. */
+    private int preparedMatchId = -1;
 
     public MatchWorldManager(GreatUHCMain plugin) {
         this.plugin = plugin;
@@ -61,6 +63,7 @@ public class MatchWorldManager {
     }
 
     public void create(int matchId) {
+        preparedMatchId = -1;
         String overworldName = PREFIX + matchId;
         String netherName = overworldName + "_nether";
 
@@ -90,6 +93,44 @@ public class MatchWorldManager {
         plugin.console(Level.INFO, plugin.i18n.trText("console.worlds_created", overworldName, netherName));
     }
 
+    /**
+     * Creates the next match world while players wait in the lobby, then loads its spawn chunks
+     * asynchronously. {@link #adopt(int)} uses it when the match starts.
+     */
+    public void prepare(int matchId) {
+        if (overworld != null) {
+            return;
+        }
+        create(matchId);
+        preparedMatchId = matchId;
+        preloadSpawnChunks();
+    }
+
+    /** Takes over a world prepared for this match id; false when the caller must create one. */
+    public boolean adopt(int matchId) {
+        if (preparedMatchId != matchId || overworld == null) {
+            return false;
+        }
+        preparedMatchId = -1;
+        return true;
+    }
+
+    private void preloadSpawnChunks() {
+        if (overworld == null) {
+            return;
+        }
+        org.bukkit.Location spawn = overworld.getSpawnLocation();
+        int centerX = spawn.getBlockX() >> 4;
+        int centerZ = spawn.getBlockZ() >> 4;
+        int radius = 3;
+        for (int cx = centerX - radius; cx <= centerX + radius; cx++) {
+            for (int cz = centerZ - radius; cz <= centerZ + radius; cz++) {
+                overworld.getChunkAtAsync(cx, cz, true, chunk -> {
+                });
+            }
+        }
+    }
+
     public void delete() {
         for (World world : new World[]{overworld, nether}) {
             if (world == null) {
@@ -107,6 +148,7 @@ public class MatchWorldManager {
         }
         overworld = null;
         nether = null;
+        preparedMatchId = -1;
     }
 
     private org.bukkit.Location lobbyFallback(org.bukkit.entity.Player player) {

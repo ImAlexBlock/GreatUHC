@@ -185,6 +185,9 @@ public class GameManager {
             broadcastClock(ticksLeft / 20);
         }
         if (currentPhase == GamePhase.PVP) {
+            if (ticksLeft <= DeathmatchPeriod.PRELOAD_LEAD_TICKS) {
+                DeathmatchPeriod.preload(this);
+            }
             applyGameShortener();
         }
         if (currentPhase != GamePhase.ENDING) {
@@ -256,7 +259,9 @@ public class GameManager {
         }
         matchId++;
         try {
-            matchWorldManager.create(matchId);
+            if (!matchWorldManager.adopt(matchId)) {
+                matchWorldManager.create(matchId);
+            }
         } catch (RuntimeException e) {
             plugin.console(Level.SEVERE, plugin.i18n.trText("console.match_worlds_failed", e.getMessage()));
             // The overworld may already exist; drop everything before going back to the lobby.
@@ -432,6 +437,22 @@ public class GameManager {
         GracePeriod.start(this);
     }
 
+    /**
+     * Creates the next match world during the lobby wait and starts loading its spawn chunks, so the
+     * match start only has to spread players. Only acts in WAITING/COUNTDOWN.
+     */
+    public void prepareNextMatchWorld() {
+        if (currentPhase != GamePhase.WAITING && currentPhase != GamePhase.COUNTDOWN) {
+            return;
+        }
+        try {
+            matchWorldManager.prepare(matchId + 1);
+        } catch (RuntimeException e) {
+            plugin.console(Level.SEVERE, plugin.i18n.trText("console.match_worlds_failed", e.getMessage()));
+            matchWorldManager.delete();
+        }
+    }
+
     private void beginPvp() {
         currentPhase = GamePhase.PVP;
         ticksLeft = plugin.getConfig().getInt("pvp_time", 30000);
@@ -588,6 +609,7 @@ public class GameManager {
         phaseDuration = 0;
         matchElapsedTicks = 0;
         queueManager.reset();
+        prepareNextMatchWorld();
     }
 
     public void enterCountdown(int seconds) {

@@ -91,6 +91,8 @@ public class ConnectionListener implements Listener {
         if (phase == GamePhase.WAITING || phase == GamePhase.COUNTDOWN) {
             plugin.gameManager.getLobbyManager().sendToLobby(player);
             plugin.gameManager.getQueueManager().onPlayerCountChanged(true);
+            // Build the next match world while players wait, so the start does not create chunks.
+            Bukkit.getScheduler().runTask(plugin, () -> plugin.gameManager.prepareNextMatchWorld());
             return;
         }
         if (!phase.isRunning()) {
