@@ -75,7 +75,7 @@ public class SidebarService implements Listener {
 
     public SidebarService(GreatUHCMain plugin) {
         this.plugin = plugin;
-        this.enabled = plugin.getConfig().getBoolean("scoreboard.enabled", true);
+        this.enabled = plugin.getConfig().getBoolean("scoreboard.enabled", false);
     }
 
     public void start() {
@@ -88,7 +88,7 @@ public class SidebarService implements Listener {
     }
 
     public void reloadFromConfig() {
-        enabled = plugin.getConfig().getBoolean("scoreboard.enabled", true);
+        enabled = plugin.getConfig().getBoolean("scoreboard.enabled", false);
         if (!enabled) {
             clearAll();
         }
