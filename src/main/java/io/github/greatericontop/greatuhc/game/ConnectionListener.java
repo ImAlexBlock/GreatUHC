@@ -124,7 +124,7 @@ public class ConnectionListener implements Listener {
         GamePhase phase = plugin.gameManager.getCurrentPhase();
         plugin.gameManager.getOfflineBodies().onQuit(player);
         if (phase == GamePhase.WAITING || phase == GamePhase.COUNTDOWN) {
-            plugin.gameManager.getQueueManager().onPlayerCountChanged(false);
+            plugin.gameManager.getQueueManager().onPlayerQuit(player);
         } else if (phase.isRunning()) {
             plugin.gameManager.checkWinnerNow();
         }

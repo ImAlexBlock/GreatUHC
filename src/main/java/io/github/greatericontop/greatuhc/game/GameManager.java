@@ -149,6 +149,11 @@ public class GameManager {
             case COUNTDOWN -> {
                 ticksLeft--;
                 if (ticksLeft <= 0) {
+                    // A quit or kick can empty the queue after the last player-count update.
+                    if (queueManager.queueSize() < queueManager.minPlayers()) {
+                        queueManager.cancel();
+                        return;
+                    }
                     startMatch();
                     return;
                 }

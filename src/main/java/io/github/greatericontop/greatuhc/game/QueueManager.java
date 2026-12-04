@@ -51,13 +51,30 @@ public class QueueManager {
         return plugin.getConfig().getInt("queue.max_players", 100);
     }
 
-    /** Called after a join or quit in the lobby. Never touches a running match. */
+    /** Called after a join in the lobby. Never touches a running match. */
     public void onPlayerCountChanged(boolean joined) {
+        onPlayerCountChanged(joined, queueSize());
+    }
+
+    /**
+     * Called from {@code PlayerQuitEvent}, where the leaver is still in {@link Bukkit#getOnlinePlayers()},
+     * so the size is computed without them.
+     */
+    public void onPlayerQuit(Player player) {
+        int size = 0;
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (!online.getUniqueId().equals(player.getUniqueId())) {
+                size++;
+            }
+        }
+        onPlayerCountChanged(false, size);
+    }
+
+    private void onPlayerCountChanged(boolean joined, int size) {
         GamePhase phase = gameManager.getCurrentPhase();
         if (phase != GamePhase.WAITING && phase != GamePhase.COUNTDOWN) {
             return;
         }
-        int size = queueSize();
         if (size < minPlayers()) {
             if (phase == GamePhase.COUNTDOWN) {
                 cancel();
@@ -96,7 +113,8 @@ public class QueueManager {
         announce(seconds);
     }
 
-    private void cancel() {
+    /** Cancels the countdown and returns to WAITING; no-op outside COUNTDOWN. */
+    public void cancel() {
         if (gameManager.getCurrentPhase() == GamePhase.COUNTDOWN) {
             gameManager.cancelCountdown();
             Bukkit.broadcast(plugin.i18n.tr("queue.cancelled"));
