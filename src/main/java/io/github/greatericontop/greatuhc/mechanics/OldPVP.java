@@ -37,6 +37,7 @@ public class OldPVP implements Listener {
 
     @EventHandler()
     public void onCraft(CraftItemEvent event) {
+        if (!plugin.uhcOldPvp)  return;
         Material resultType = event.getRecipe().getResult().getType();
         if (resultType == Material.SHIELD) {
             event.getWhoClicked().sendMessage(plugin.i18n.trPlain("pvp.no_shields"));
@@ -47,6 +48,7 @@ public class OldPVP implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH) // runs later
     public void onPlayerAttack(EntityDamageByEntityEvent event) {
+        if (!plugin.uhcOldPvp)  return;
         if (!(event.getDamager() instanceof Player player))  return;
         ItemStack meleeItem = player.getInventory().getItemInMainHand();
         Material mat = meleeItem.getType();

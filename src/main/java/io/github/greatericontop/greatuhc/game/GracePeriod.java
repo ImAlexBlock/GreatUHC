@@ -92,7 +92,7 @@ public class GracePeriod {
             }
             var attackSpeed = player.getAttribute(Attribute.ATTACK_SPEED);
             if (attackSpeed != null) {
-                attackSpeed.setBaseValue(plugin.uhcFastReflexes ? 99.0 : 4.0);
+                attackSpeed.setBaseValue(plugin.uhcOldPvp ? 99.0 : 4.0);
             }
 
             for (PotionEffect effect : player.getActivePotionEffects()) {

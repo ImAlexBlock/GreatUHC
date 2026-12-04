@@ -162,7 +162,7 @@ Admin options:
 |`mining-modifier`|ores drop extra|
 |`starting-heads`|everyone gets 3 heads at the start|
 |`random-ultimate`|everyone gets the same random ultimate at the start|
-|`fast-reflexes`|1.8-style spam clicking instead of attack cooldowns|
+|`old-pvp`|1.8-style combat: no attack cooldown, shields cannot be crafted, axes deal no damage (default on)|
 |`enhanced-kits`|enhanced kit loadouts|
 
 Every switch is runtime only: it resets to its default when the server restarts.

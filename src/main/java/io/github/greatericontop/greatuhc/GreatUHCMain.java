@@ -93,7 +93,7 @@ public class GreatUHCMain extends JavaPlugin {
     public boolean uhcMiningModifier = false;
     public boolean uhcStartingHeads = false;
     public boolean uhcRandomUltimate = false;
-    public boolean uhcFastReflexes = true;
+    public boolean uhcOldPvp = true;
     public boolean uhcEnhancedKits = false;
     public boolean debugMode = false;
 

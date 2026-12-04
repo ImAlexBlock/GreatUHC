@@ -65,8 +65,8 @@ public class GreatUHCCommand implements CommandExecutor, TabCompleter {
                         () -> plugin.uhcStartingHeads, value -> plugin.uhcStartingHeads = value),
                 new Toggle("random-ultimate", "command.name.random_ultimate",
                         () -> plugin.uhcRandomUltimate, value -> plugin.uhcRandomUltimate = value),
-                new Toggle("fast-reflexes", "command.name.fast_reflexes",
-                        () -> plugin.uhcFastReflexes, value -> plugin.uhcFastReflexes = value),
+                new Toggle("old-pvp", "command.name.old_pvp",
+                        () -> plugin.uhcOldPvp, value -> plugin.uhcOldPvp = value),
                 new Toggle("enhanced-kits", "command.name.enhanced_kits",
                         () -> plugin.uhcEnhancedKits, value -> plugin.uhcEnhancedKits = value)
         );

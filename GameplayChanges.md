@@ -50,9 +50,9 @@ The full catalogue:
 - Players drop heads on death, which can be eaten
   - They can also be made into golden heads for more healing
 - Players drop gold on death and give their killers the strength effect for a few seconds
-- Older version PVP rules apply
-  - Shields are disabled and axes deal less damage
-  - (Configurable) Swords have unlimited attack speed
+- PvP rules follow the `old-pvp` switch, which is on by default
+  - On: no attack cooldown, shields cannot be crafted, axes deal no damage
+  - Off: modern PvP rules (attack cooldown, craftable shields, normal axe damage)
 - Enchantments are buffed
   - Sharpness now gives +1.25 damage per level (similar to in 1.8)
   - Protection gives slightly more damage reduction
