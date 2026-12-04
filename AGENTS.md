@@ -142,3 +142,13 @@ Deploy: drop the jar into a Paper 1.21.11 server's `plugins/` folder and restart
 - For changes to rating math (`RatingCalc`), compute expected values by hand or in a scratch script before trusting in-game results — the algorithm is documented in `RatingSystem.md`.
 - If you add tests, use JUnit 5 and mirror the package layout under `src/test/java`; target pure classes (`RatingCalc`, `util/XYZ`, `util/OpenSimplex2`) first. Everything else imports `org.bukkit` and needs MockBukkit or a live server.
 - Known pre-existing defects (do not "fix" incidentally unless in scope): `/uhc` panel's drop-stone toggle calls the dead subcommand string `drop-stone` instead of `all-drop-stone`; `border_damage.ignore_buffer_when_border_stops` is read but never used; `GameHistoryEntry.deserialize` reads a nonexistent `opponentName` key.
+
+## Committing Changes
+
+- Commit after each coherent, verified change. Do not leave a finished fix or feature uncommitted.
+- One concern per commit. Keep unrelated edits out; do not mix a bug fix with a refactor or a docs sweep.
+- Use Conventional Commits in English: `feat:`, `fix:`, `style:`, `docs:`, `refactor:`, `test:`, `chore:`. Subject is imperative, lower-case after the prefix, no trailing period.
+- Stage only the files for the task. Include new source files and both `lang/en_US.yml` and `lang/zh_CN.yml` when messages change. Exclude `build/`, `run/`, logs, `*.bak`, local plan notes, and throwaway scripts.
+- Verify before committing: `./gradlew compileJava` for code changes; `./gradlew build` when resources, `plugin.yml`, or `config.yml` change. A docs-only change needs no build.
+- Use the configured signing key. Never commit with `--no-gpg-sign` or bypass signing.
+- Do not push, amend published commits, or force-push unless the user asks.
