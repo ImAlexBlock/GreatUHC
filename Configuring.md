@@ -229,7 +229,8 @@ GreatUHC generates its own world generation datapack at startup, so nothing has 
 By default it removes oceans and beaches, smooths extreme mountains, lowers the world bottom to -32 (352 blocks tall), raises the cave floor, and adjusts ore frequencies. Every value is exposed in `worldgen.yml`: vertical range, continentalness/ridge shaping, cave heights, carver probabilities, vein size/discard chance, and per-ore attempt counts and height ranges.
 
 - Changes take effect on the next server restart; `/uhc reload` never changes the loaded worlds (turning it off removes the datapack on the next restart).
-- Only newly generated chunks are affected. Lowering `min_y` in an existing world makes the old terrain below the new floor unreachable.
+- The vertical range never shrinks around chunks that already exist. When the world already has chunks outside the configured range, the generated `min_y`/`height` expand to cover them and the console shows a warning; the stored light of those chunks stays valid.
+- To apply a smaller configured range, delete the world folder and restart. Terrain and ore changes only affect chunks generated later; existing chunks are kept.
 - Match worlds created at runtime reuse the registries loaded at startup, so they get the same generation.
 
 In `config.yml`, you'll also find some world generation tweaks (just one for now):

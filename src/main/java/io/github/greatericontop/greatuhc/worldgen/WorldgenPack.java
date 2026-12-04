@@ -67,6 +67,8 @@ public final class WorldgenPack {
 
     private final YamlConfiguration cfg;
     private final Path packDir;
+    /** The live pack of the previous start, read for its vertical range; {@code null} when absent. */
+    private final Path previousPackDir;
     private final Base base;
     private final Logger log;
 
@@ -74,10 +76,13 @@ public final class WorldgenPack {
     private String carverDir;
     private String featureDir;
     private int written;
+    private int effectiveMinY;
+    private int effectiveHeight;
 
-    private WorldgenPack(YamlConfiguration cfg, Path packDir, Base base, Logger log) {
+    private WorldgenPack(YamlConfiguration cfg, Path packDir, Path previousPackDir, Base base, Logger log) {
         this.cfg = cfg;
         this.packDir = packDir;
+        this.previousPackDir = previousPackDir;
         this.base = base;
         this.log = log;
     }
@@ -132,7 +137,7 @@ public final class WorldgenPack {
             int files;
             try {
                 deleteRecursively(staging);
-                files = write(cfg, staging, new ServerJarBase(), plugin.getLogger());
+                files = write(cfg, staging, packDir, new ServerJarBase(), plugin.getLogger());
                 install(staging, packDir);
             } catch (Exception e) {
                 try {
@@ -233,14 +238,16 @@ public final class WorldgenPack {
      * Generates every override file. Package-private so a test harness can feed a downloaded
      * vanilla data directory instead of the running server jar.
      */
-    static int write(YamlConfiguration cfg, Path packDir, Base base, Logger log) throws IOException {
-        WorldgenPack pack = new WorldgenPack(cfg, packDir, base, log);
+    static int write(YamlConfiguration cfg, Path packDir, Path previousPackDir, Base base, Logger log)
+            throws IOException {
+        WorldgenPack pack = new WorldgenPack(cfg, packDir, previousPackDir, base, log);
         pack.generate();
         return pack.written;
     }
 
     private void generate() throws IOException {
         validateVertical();
+        resolveVertical();
         preparePackDir();
 
         JsonObject version = readJson("version.json");
@@ -285,14 +292,85 @@ public final class WorldgenPack {
         }
     }
 
+    /**
+     * Picks the vertical range the pack writes: the union of the configured range, the range of the pack
+     * generated last start, and the range of the chunks already saved in the world. Shrinking or moving
+     * the range under saved chunks makes their stored light unreadable, so the range may only grow.
+     */
+    private void resolveVertical() {
+        int minY = cfg.getInt("vertical.min_y", -32);
+        int height = cfg.getInt("vertical.height", 352);
+        int[] previous = readPreviousVertical();
+        int[] saved = RegionProbe.sectionRange(packDir.getParent().getParent(), log);
+        int[] savedVertical = saved == null ? null : new int[]{saved[0] * 16, (saved[1] + 1) * 16};
+        int[] merged = mergeVertical(minY, height, previous, savedVertical);
+        effectiveMinY = merged[0];
+        effectiveHeight = merged[1];
+        if (effectiveMinY == minY && effectiveHeight == height) {
+            return;
+        }
+        String cause = savedVertical != null
+                ? "chunks saved in " + packDir.getParent().getParent() + " span y="
+                        + savedVertical[0] + ".." + (savedVertical[1] - 1)
+                : "the previous start used min_y=" + previous[0] + ", height=" + previous[1];
+        log.warning("Using min_y=" + effectiveMinY + ", height=" + effectiveHeight
+                + " because " + cause + "; the configured min_y=" + minY + ", height=" + height
+                + " needs a fresh world. Delete the world folder to apply it.");
+    }
+
+    /** Union of the configured, previous and saved ranges, aligned to whole sections and within world limits. */
+    static int[] mergeVertical(int minY, int height, int[] previous, int[] saved) {
+        int low = minY;
+        int high = minY + height;
+        if (previous != null) {
+            low = Math.min(low, previous[0]);
+            high = Math.max(high, previous[0] + previous[1]);
+        }
+        if (saved != null) {
+            low = Math.min(low, saved[0]);
+            high = Math.max(high, saved[1]);
+        }
+        low = Math.max(low, -2032);
+        high = Math.min(high, 2032);
+        low = Math.floorDiv(low, 16) * 16;
+        high = Math.ceilDiv(high, 16) * 16;
+        return new int[]{low, high - low};
+    }
+
+    private int[] readPreviousVertical() {
+        if (previousPackDir == null) {
+            return null;
+        }
+        Path file = previousPackDir.resolve(vanillaPath("dimension_type", "minecraft:overworld"));
+        if (!Files.isRegularFile(file)) {
+            return null;
+        }
+        try {
+            JsonObject root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+            if (!root.has("min_y") || !root.has("height")) {
+                return null;
+            }
+            return new int[]{root.get("min_y").getAsInt(), root.get("height").getAsInt()};
+        } catch (IOException | RuntimeException e) {
+            log.warning("Could not read the previous vertical range from " + file + ": " + e.getMessage());
+            return null;
+        }
+    }
+
     private void patchDimensionType() throws IOException {
         String rel = vanillaPath("dimension_type", "minecraft:overworld");
         JsonObject root = readJson(rel);
-        int height = cfg.getInt("vertical.height", 352);
 
-        root.addProperty("min_y", cfg.getInt("vertical.min_y", -32));
-        root.addProperty("height", height);
-        root.addProperty("logical_height", cfg.getInt("vertical.logical_height", height));
+        int configuredHeight = cfg.getInt("vertical.height", 352);
+        int logical = cfg.getInt("vertical.logical_height", configuredHeight);
+        if (logical == configuredHeight) {
+            // The default is "logical equals the full height"; keep that relation when the range grows.
+            logical = effectiveHeight;
+        }
+        root.addProperty("min_y", effectiveMinY);
+        root.addProperty("height", effectiveHeight);
+        root.addProperty("logical_height", logical);
         write(rel, root);
     }
 
@@ -300,8 +378,8 @@ public final class WorldgenPack {
         String rel = vanillaPath("noise_settings", "minecraft:overworld");
         JsonObject root = readJson(rel);
         JsonObject noise = root.getAsJsonObject("noise");
-        int minY = cfg.getInt("vertical.min_y", -32);
-        int height = cfg.getInt("vertical.height", 352);
+        int minY = effectiveMinY;
+        int height = effectiveHeight;
         noise.addProperty("min_y", minY);
         noise.addProperty("height", height);
 

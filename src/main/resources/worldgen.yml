@@ -11,10 +11,14 @@
 # server after editing this file; /uhc reload never changes the loaded worlds
 # (turning it off removes the datapack on the next restart).
 #
-# 只影响之后生成的区块。已有区块不会重建；把 min_y 改小后，旧区块里低于
-# 新 min_y 的地形会变成不可到达。
-# Only newly generated chunks are affected. Lowering min_y makes existing
-# terrain below the new floor unreachable.
+# 已有区块时，插件会把 min_y/height 扩展为同时覆盖旧区块的范围，并在控制台
+# 输出警告，以免旧区块的光照数据失效。要使用这里配置的范围，先删除世界文件夹。
+# When the world already has chunks, the plugin expands min_y/height to cover
+# them and logs a warning, so their stored light stays valid. Delete the world
+# folder first to apply the configured range.
+#
+# 地形与矿物只影响之后生成的区块；已有区块不会重建。
+# Terrain and ores only affect chunks generated later; existing chunks are kept.
 # =============================================================================
 
 enabled: true
