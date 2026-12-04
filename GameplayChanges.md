@@ -15,6 +15,7 @@ These are all the changes that GreatUHC implements explained in detail!
   the chest takes the death block when it is air or fluid, otherwise the nearest air or fluid within the
   surrounding 3x3x3, and as a last resort it replaces a breakable block; the hologram shows the victim, death
   cause, killer, and remaining time; expiry plays an explosion particle and sound and destroys the loot
+- The vanilla locator bar (the player-tracking bar above the hotbar) is disabled in plugin worlds
 - Waiting and countdown players cannot attack each other in the lobby
 - The next match world and the deathmatch arena are prepared ahead of time (lobby wait and the last
   minute of PVP), so phase changes do not generate chunks in a single tick

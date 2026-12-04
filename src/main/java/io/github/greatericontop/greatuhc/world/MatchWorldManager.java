@@ -87,6 +87,7 @@ public class MatchWorldManager {
             world.setGameRule(GameRule.NATURAL_REGENERATION, false);
             world.setGameRule(GameRule.DO_IMMEDIATE_RESPAWN, true);
             world.setGameRule(GameRule.FALL_DAMAGE, true);
+            world.setGameRule(GameRule.LOCATOR_BAR, false);
             world.setAutoSave(false);
         }
         overworld.setTime(6000L);
