@@ -17,8 +17,10 @@ These are all the changes that GreatUHC implements explained in detail!
 
 ### Game Modifiers
 
-Each match reveals its modifiers after the 10-second freeze. With `modifies.mode: random`, every enabled pool entry is rolled
-independently, so any combination can appear:
+With `modifies.mode: random`, every enabled pool entry is rolled independently, so any combination can appear.
+The roll happens silently at match start; after the 10-second freeze the drawn random modifiers are revealed one at a time,
+and the chat summary lists only those random draws between two dividers. Default modifiers apply silently and are not revealed.
+The full catalogue:
 
 - Hot Hands: metal ore and raw-meat drops come out smelted
 - Better Tools: crafted tools get Efficiency III and Unbreaking I

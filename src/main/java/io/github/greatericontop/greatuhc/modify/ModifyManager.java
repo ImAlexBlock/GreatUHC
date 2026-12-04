@@ -59,12 +59,23 @@ public class ModifyManager {
         if (!isRandomMode()) {
             return result;
         }
-        for (Modify modify : Modify.values()) {
-            if (isPoolEnabled(modify) && Math.random() < poolChance(modify)) {
+        for (Modify modify : randomPool()) {
+            if (Math.random() < poolChance(modify)) {
                 result.add(modify);
             }
         }
         return result;
+    }
+
+    /** Every enabled pool entry, in enum order. Also used as the rolling preview for the reveal. */
+    public List<Modify> randomPool() {
+        List<Modify> pool = new ArrayList<>();
+        for (Modify modify : Modify.values()) {
+            if (isPoolEnabled(modify)) {
+                pool.add(modify);
+            }
+        }
+        return pool;
     }
 
     public boolean isRandomMode() {

@@ -292,21 +292,34 @@ public class GameManager {
         return true;
     }
 
-    /** Announces the drawn modifiers a freeze-length after placement. Bound to the given startup. */
+    private static final int REVEAL_PERIOD_TICKS = 3;
+    private static final int REVEAL_SPIN_STEPS = 6;
+    private static final int REVEAL_PAUSE_STEPS = 4;
+
+    /**
+     * Presentation only: the draw already happened silently in {@link #startMatch()}. Reveals the drawn
+     * random modifiers one at a time after the freeze; default modifiers are never shown.
+     */
     void scheduleModifyReveal(int startupId) {
-        List<Modify> drawnModifies = matchModifies;
+        List<Modify> drawn = matchModifies.stream()
+                .filter(modify -> modify.kind() == Modify.Kind.RANDOM)
+                .toList();
+        List<Modify> pool = plugin.modifyManager.randomPool();
         new BukkitRunnable() {
             @Override
             public void run() {
                 if (!isCurrentStartup(startupId)) {
                     return;
                 }
-                if (drawnModifies.isEmpty()) {
-                    Bukkit.broadcast(plugin.i18n.tr("modify.reveal.empty"));
+                if (drawn.isEmpty()) {
+                    broadcastModifySummary(drawn);
                     return;
                 }
+                List<Modify> previews = pool.isEmpty() ? drawn : pool;
                 new BukkitRunnable() {
+                    private int index;
                     private int step;
+                    private boolean revealed;
 
                     @Override
                     public void run() {
@@ -314,30 +327,70 @@ public class GameManager {
                             cancel();
                             return;
                         }
-                        if (step == 6) {
+                        if (index >= drawn.size()) {
                             cancel();
-                            for (Modify modify : drawnModifies) {
-                                Bukkit.broadcast(plugin.i18n.tr("modify.reveal.entry",
-                                        plugin.i18n.trPlain(modify.nameKey()),
-                                        plugin.i18n.trPlain(modify.descriptionKey())));
-                            }
+                            broadcastModifySummary(drawn);
                             return;
                         }
-
-                        Modify preview = Modify.values()[ThreadLocalRandom.current().nextInt(Modify.values().length)];
-                        Component title = plugin.i18n.tr("modify.reveal.title",
-                                plugin.i18n.trPlain(preview.nameKey()));
-                        for (Player player : Bukkit.getOnlinePlayers()) {
-                            player.showTitle(Title.title(title, Component.empty(),
-                                    Title.Times.times(Duration.ZERO, Duration.ofMillis(350), Duration.ZERO)));
-                            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.45F,
-                                    0.8F + step * 0.12F);
+                        Modify current = drawn.get(index);
+                        if (!revealed) {
+                            if (step < REVEAL_SPIN_STEPS) {
+                                Modify preview = previews.get(ThreadLocalRandom.current().nextInt(previews.size()));
+                                showRevealTitle(plugin.i18n.tr("modify.reveal.rolling",
+                                        plugin.i18n.trPlain(preview.nameKey())), false);
+                                playRevealSound(Sound.UI_BUTTON_CLICK, 0.4F, 0.8F + step * 0.1F);
+                                step++;
+                                return;
+                            }
+                            showRevealTitle(plugin.i18n.tr("modify.reveal.title",
+                                    plugin.i18n.trPlain(current.nameKey())), true);
+                            playRevealSound(Sound.ENTITY_PLAYER_LEVELUP, 0.5F, 1.4F);
+                            revealed = true;
+                            step = 0;
+                            return;
                         }
-                        step++;
+                        if (step < REVEAL_PAUSE_STEPS) {
+                            step++;
+                            return;
+                        }
+                        index++;
+                        step = 0;
+                        revealed = false;
                     }
-                }.runTaskTimer(plugin, 0L, 5L);
+                }.runTaskTimer(plugin, 0L, REVEAL_PERIOD_TICKS);
             }
         }.runTaskLater(plugin, 200L);
+    }
+
+    private void showRevealTitle(Component title, boolean hold) {
+        Title.Times times = hold
+                ? Title.Times.times(Duration.ZERO, Duration.ofMillis(600), Duration.ofMillis(100))
+                : Title.Times.times(Duration.ZERO, Duration.ofMillis(250), Duration.ZERO);
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            player.showTitle(Title.title(title, Component.empty(), times));
+        }
+    }
+
+    private void playRevealSound(Sound sound, float volume, float pitch) {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            player.playSound(player.getLocation(), sound, volume, pitch);
+        }
+    }
+
+    /** Chat summary: dividers above and below, then one indented line per drawn random modifier. */
+    private void broadcastModifySummary(List<Modify> drawn) {
+        Bukkit.broadcast(plugin.i18n.tr("modify.reveal.divider"));
+        if (drawn.isEmpty()) {
+            Bukkit.broadcast(plugin.i18n.tr("modify.reveal.empty"));
+        } else {
+            Bukkit.broadcast(plugin.i18n.tr("modify.reveal.header", drawn.size()));
+            for (Modify modify : drawn) {
+                Bukkit.broadcast(plugin.i18n.tr("modify.reveal.entry",
+                        plugin.i18n.trPlain(modify.nameKey()),
+                        plugin.i18n.trPlain(modify.descriptionKey())));
+            }
+        }
+        Bukkit.broadcast(plugin.i18n.tr("modify.reveal.divider"));
     }
 
     public int getStartupId() {

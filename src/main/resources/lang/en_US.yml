@@ -1,4 +1,4 @@
-lang_version: 4
+lang_version: 5
 # GreatUHC messages, English.
 # Flat dotted keys, MiniMessage syntax, %s placeholders in argument order.
 
@@ -198,9 +198,12 @@ modify.menu.item: "<gold>Match Modifiers"
 modify.menu.title: "<dark_purple>Match Modifiers"
 modify.menu.default: "<yellow>Default modifier"
 modify.menu.random: "<aqua>Random modifier"
-modify.reveal.title: "<gold>Match modifier: %s"
-modify.reveal.entry: "<gold>%s: <white>%s"
-modify.reveal.empty: "<gray>No modifiers are enabled this match."
+modify.reveal.title: "<gold>Random modifier: <yellow><bold>%s"
+modify.reveal.entry: "<dark_gray>  • <gold>%s <dark_gray>— <white>%s"
+modify.reveal.rolling: "<gray>Rolling <dark_gray>· <gold>%s"
+modify.reveal.header: "<gold><bold>Random modifiers</bold> <dark_gray>· <gray>%s drawn"
+modify.reveal.divider: "<dark_gray><strikethrough>                                             </strikethrough>"
+modify.reveal.empty: "<gray>No random modifiers were drawn this match."
 modify.hot_hands.description: "Metal ores and raw meat drops are smelted."
 modify.better_tools.description: "Crafted tools receive Efficiency III and Unbreaking I."
 modify.loot_chest.description: "Deaths create a timed loot chest."

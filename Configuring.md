@@ -111,6 +111,7 @@ modifies:
 - `mode: default` applies only `default_enabled`.
 - `mode: random` applies `default_enabled` plus every pool entry whose own `chance` roll succeeds.
   Every entry is drawn independently, so a match can get all, some, or none of them.
+  The roll is silent at match start; the reveal after the freeze and the chat summary show only the drawn random entries.
 - Available ids: `hot_hands`, `better_tools`, `loot_chest`, `natural_talent`, `dynamic_balance`, `focus_fight`,
   `humid`, `shallows`, `lumberjack`, `triple_ore`, `golden_leaves`, `no_fall_damage`, `no_shield`, `ancient_combat`,
   `silence_fix`, `crazy_enchant`, `no_bow`, `unbreakable`.

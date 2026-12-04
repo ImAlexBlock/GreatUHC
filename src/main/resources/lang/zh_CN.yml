@@ -1,4 +1,4 @@
-lang_version: 4
+lang_version: 5
 # GreatUHC 消息文件（简体中文）
 # 扁平点号键名，MiniMessage 语法，%s 按参数顺序替换。
 
@@ -198,9 +198,12 @@ modify.menu.item: "<gold>本局词条"
 modify.menu.title: "<dark_purple>本局词条"
 modify.menu.default: "<yellow>默认词条"
 modify.menu.random: "<aqua>随机词条"
-modify.reveal.title: "<gold>本局词条：%s"
-modify.reveal.entry: "<gold>%s：<white>%s"
-modify.reveal.empty: "<gray>本局没有启用词条。"
+modify.reveal.title: "<gold>随机词条：<yellow><bold>%s"
+modify.reveal.entry: "<dark_gray>  • <gold>%s <dark_gray>— <white>%s"
+modify.reveal.rolling: "<gray>抽取中 <dark_gray>· <gold>%s"
+modify.reveal.header: "<gold><bold>本局随机词条</bold> <dark_gray>· <gray>共 %s 个"
+modify.reveal.divider: "<dark_gray><strikethrough>                                             </strikethrough>"
+modify.reveal.empty: "<gray>本局没有抽取到随机词条。"
 modify.hot_hands.description: "金属矿石和生肉掉落时会自动烧炼。"
 modify.better_tools.description: "合成工具获得效率 III 和耐久 I。"
 modify.loot_chest.description: "死亡时生成有时限的战利品箱。"
