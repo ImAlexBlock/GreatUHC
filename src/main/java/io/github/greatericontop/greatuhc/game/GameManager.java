@@ -283,6 +283,7 @@ public class GameManager {
         plugin.craftLimiter.clearMatch();
         plugin.ratingManager.clearHandicaps();
         plugin.deathmatchBlockDespawn.reset();
+        DeathmatchPeriod.reset();
         plugin.lootChests.clearAll();
         plugin.statsManager.beginMatch(matchId, participants, activeModifies.stream().map(Modify::id).toList());
         plugin.modifyManager.applyMatchStart(this);
@@ -468,6 +469,7 @@ public class GameManager {
         }
         currentPhase = GamePhase.ENDING;
         pendingPlacements.clear();
+        DeathmatchPeriod.reset();
         ticksLeft = plugin.getConfig().getInt("ending_time", 300);
         phaseDuration = ticksLeft;
         winnerName = winner == null ? null : nameOf(winner);

@@ -17,6 +17,7 @@ package io.github.greatericontop.greatuhc.game;
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.util.GameUtils;
 import io.github.greatericontop.greatuhc.util.OpenSimplex2;
 import org.bukkit.Bukkit;
@@ -54,13 +55,41 @@ public class DeathmatchPeriod {
 
     private static final int XZ_OFFSET = 2000; // (0, 0) of deathmatch arena is (2000, 2000) in the overworld
     private static final int MAX_WORLD_HEIGHT = 319;
+    /** Columns written per tick by the warm-up build, so PVP never eats the whole arena in one tick. */
+    private static final int COLUMNS_PER_TICK = 400;
+
+    /** Arena warm-up started during PVP; null once the deathmatch build takes it over. */
+    private static ArenaBuilder pendingArena;
+
+    /**
+     * Loads the arena chunks off the main thread and builds the terrain while PVP runs. Called when PVP
+     * starts so the deathmatch transition only has to finish the remaining columns.
+     */
+    public static void preload(GameManager gameManager) {
+        World overworld = gameManager.getOverworld();
+        if (overworld == null || (pendingArena != null && pendingArena.world == overworld)) {
+            return;
+        }
+        reset();
+        pendingArena = new ArenaBuilder(gameManager, overworld);
+        pendingArena.loadChunksAsync();
+    }
+
+    /** Stops a warm-up that no longer belongs to a running deathmatch (match end, world deletion). */
+    public static void reset() {
+        if (pendingArena != null) {
+            pendingArena.cancel();
+            pendingArena = null;
+        }
+    }
 
     public static void start(GameManager gameManager) {
         World overworld = gameManager.getOverworld();
+        GreatUHCMain plugin = gameManager.getPlugin();
         Random random = new Random();
-        FileConfiguration config = gameManager.getPlugin().getConfig();
+        FileConfiguration config = plugin.getConfig();
 
-        Bukkit.broadcast(gameManager.getPlugin().i18n.tr("game.deathmatch"));
+        Bukkit.broadcast(plugin.i18n.tr("game.deathmatch"));
 
         // Re-enable day-night cycle
         overworld.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, true);
@@ -74,64 +103,24 @@ public class DeathmatchPeriod {
                         config.getDouble("deathmatch_border_end"),
                         config.getLong("deathmatch_border_shrink_time"));
             }
-        }.runTaskLater(gameManager.getPlugin(), config.getLong("deathmatch_border_shrink_after"));
+        }.runTaskLater(plugin, config.getLong("deathmatch_border_shrink_after"));
 
         // Setup world for deathmatch
-        // OpenSimplex Noise: generate bedrock that transitions into stone
-        // (config values)
-        int RADIUS = config.getInt("deathmatch_gen.radius");
-        double XZ_SCALE = config.getDouble("deathmatch_gen.xz_noise_scale");
-        int EXTRA_DISTANCE_THRESHOLD = config.getInt("deathmatch_gen.extra_distance_threshold");
-        double BLOCK_SEL_SCALE = config.getDouble("deathmatch_gen.block_selection_noise_scale");
+        // The chunks and terrain were prepared during PVP. Anything left (debug jump, short PVP)
+        // is finished synchronously here.
+        ArenaBuilder arena = pendingArena;
+        if (arena == null || arena.world != overworld) {
+            arena = new ArenaBuilder(gameManager, overworld);
+        }
+        arena.finishNow();
+        pendingArena = null;
+
+        int PYRAMID_HEIGHT = config.getInt("deathmatch_gen.pyramid_height");
         double DIAMOND_CHANCE = config.getDouble("deathmatch_gen.diamond_chance");
         int DEATHMATCH_WORLD_HEIGHT = config.getInt("deathmatch_gen.deathmatch_world_height");
-        int PYRAMID_HEIGHT = config.getInt("deathmatch_gen.pyramid_height");
-        int TERRAIN_HEIGHT = config.getInt("deathmatch_gen.terrain_height");
-        double EXTRA_A = config.getDouble("deathmatch_gen.extra_a");
-        double EXTRA_B = config.getDouble("deathmatch_gen.extra_b");
-        double EXTRA_DISTANCE_SCALE = RADIUS - EXTRA_DISTANCE_THRESHOLD;
-        // (end config values)
-        long seedTerrain = random.nextLong();
-        long seedTop = random.nextLong();
-        for (int x = -RADIUS; x <= RADIUS; x++) {
-            for (int z = -RADIUS; z <= RADIUS; z++) {
-                double noise = OpenSimplex2.noise2(seedTerrain, x/XZ_SCALE, z/XZ_SCALE) * 0.5 + 0.5;
-                // height suddenly begins to increase when past the world border (70 to 90 by default)
-                // noise gets increased (the highest point will touch world height) over the span of 20 blocks by default
-                int extraDistance = Math.max(Math.abs(x), Math.abs(z)) - EXTRA_DISTANCE_THRESHOLD;
-                if (extraDistance > 0) {
-                    double distMul = extraDistance / EXTRA_DISTANCE_SCALE;
-                    // max noise: (319 - 307) / 5 = 2.4 (use 319 because it's rounded down)
-                    // 1 + 0.77 + 0.63 = 2.4
-                    noise += EXTRA_A*Math.pow(distMul, 1.4) + EXTRA_B*distMul;
-                }
-                int height = (int) (TERRAIN_HEIGHT * noise) + 1; // height will be from 1 to :TERRAIN_HEIGHT:
-                for (int y = 0; y <= (MAX_WORLD_HEIGHT - DEATHMATCH_WORLD_HEIGHT); y++) {
-                    Material mat;
-                    if (y == 0) {
-                        mat = Material.BEDROCK;
-                    } else if (y == height) {
-                        // Place the randomized surface block.
-                        double noiseTop = OpenSimplex2.noise2(seedTop, x/BLOCK_SEL_SCALE, z/BLOCK_SEL_SCALE) * 0.5 + 0.5;
-                        if (noiseTop < 0.4 || (Math.random() < 0.5 && noiseTop < 0.5)) {
-                            mat = stoneTopMaterials[random.nextInt(stoneTopMaterials.length)];
-                        } else if (noiseTop < 0.75 || (Math.random() < 0.5 && noiseTop < 0.85)) {
-                            mat = Material.GRASS_BLOCK;
-                        } else {
-                            mat = sandTopMaterials[random.nextInt(sandTopMaterials.length)];
-                        }
-                    } else if (y < height) {
-                        mat = Material.STONE;
-                    } else {
-                        mat = Material.AIR;
-                    }
-                    overworld.getBlockAt(x + XZ_OFFSET, y + DEATHMATCH_WORLD_HEIGHT, z + XZ_OFFSET).setType(mat, false);
-                }
-            }
-        }
         int eligibleAmountPlaced = 0, debugAmountDiamond = 0;
-        for (int x = -PYRAMID_HEIGHT+1; x <= PYRAMID_HEIGHT-1; x++) {
-            for (int z = -PYRAMID_HEIGHT+1; z <= PYRAMID_HEIGHT-1; z++) {
+        for (int x = -PYRAMID_HEIGHT + 1; x <= PYRAMID_HEIGHT - 1; x++) {
+            for (int z = -PYRAMID_HEIGHT + 1; z <= PYRAMID_HEIGHT - 1; z++) {
                 int yMax = PYRAMID_HEIGHT - Math.max(Math.abs(x), Math.abs(z));
                 for (int deltaY = 1; deltaY <= yMax; deltaY++) {
                     Block block = overworld.getBlockAt(x + XZ_OFFSET, DEATHMATCH_WORLD_HEIGHT + deltaY, z + XZ_OFFSET);
@@ -170,7 +159,7 @@ public class DeathmatchPeriod {
         double SPREAD_RADIUS = config.getDouble("deathmatch_spread_radius");
         java.util.List<Player> alive = gameManager.getAlivePlayers();
         if (alive.size() > 32) {
-            Bukkit.broadcast(gameManager.getPlugin().i18n.tr("game.spread_fallback"));
+            Bukkit.broadcast(plugin.i18n.tr("game.spread_fallback"));
             GameUtils.spread(overworld, XZ_OFFSET, XZ_OFFSET, 8, SPREAD_RADIUS, alive);
         } else {
             int[] positions = GameUtils.shufflePositions(random);
@@ -188,7 +177,192 @@ public class DeathmatchPeriod {
             }
         }
 
-        GameUtils.freezePlayers(gameManager.getPlugin(), 200);
+        // Only living participants are frozen; spectators keep flying.
+        GameUtils.freezePlayers(plugin, 200);
     }
 
+    /**
+     * Builds one match's arena: precomputes the noise terrain, loads every arena chunk asynchronously,
+     * then writes a bounded number of columns per tick.
+     */
+    private static final class ArenaBuilder {
+        private final GameManager gameManager;
+        private final GreatUHCMain plugin;
+        private final World world;
+        private final int radius;
+        private final int span;
+        private final int totalColumns;
+        private final int worldBaseY;
+        private final int maxDeltaY;
+        private final int minChunkX;
+        private final int minChunkZ;
+        private final int chunkCountX;
+        private final int chunkCountZ;
+        private final int[] heights;
+        private final Material[] tops;
+
+        private int cursor;
+        private int chunksRemaining;
+        private boolean chunksLoaded;
+        private boolean finished;
+        private boolean cancelled;
+        private BukkitRunnable builderTask;
+
+        ArenaBuilder(GameManager gameManager, World world) {
+            this.gameManager = gameManager;
+            this.plugin = gameManager.getPlugin();
+            this.world = world;
+
+            FileConfiguration config = plugin.getConfig();
+            radius = config.getInt("deathmatch_gen.radius");
+            double xzScale = config.getDouble("deathmatch_gen.xz_noise_scale");
+            int extraDistanceThreshold = config.getInt("deathmatch_gen.extra_distance_threshold");
+            double blockSelectionScale = config.getDouble("deathmatch_gen.block_selection_noise_scale");
+            int terrainHeight = config.getInt("deathmatch_gen.terrain_height");
+            double extraA = config.getDouble("deathmatch_gen.extra_a");
+            double extraB = config.getDouble("deathmatch_gen.extra_b");
+            double extraDistanceScale = radius - extraDistanceThreshold;
+            worldBaseY = config.getInt("deathmatch_gen.deathmatch_world_height");
+            maxDeltaY = MAX_WORLD_HEIGHT - worldBaseY;
+
+            span = radius * 2 + 1;
+            totalColumns = span * span;
+            heights = new int[totalColumns];
+            tops = new Material[totalColumns];
+            minChunkX = (XZ_OFFSET - radius) >> 4;
+            minChunkZ = (XZ_OFFSET - radius) >> 4;
+            chunkCountX = (((XZ_OFFSET + radius) >> 4) - minChunkX) + 1;
+            chunkCountZ = (((XZ_OFFSET + radius) >> 4) - minChunkZ) + 1;
+
+            Random random = new Random();
+            long seedTerrain = random.nextLong();
+            long seedTop = random.nextLong();
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    int index = (x + radius) * span + (z + radius);
+                    double noise = OpenSimplex2.noise2(seedTerrain, x / xzScale, z / xzScale) * 0.5 + 0.5;
+                    // height suddenly begins to increase when past the world border
+                    int extraDistance = Math.max(Math.abs(x), Math.abs(z)) - extraDistanceThreshold;
+                    if (extraDistance > 0) {
+                        double distMul = extraDistance / extraDistanceScale;
+                        noise += extraA * Math.pow(distMul, 1.4) + extraB * distMul;
+                    }
+                    heights[index] = (int) (terrainHeight * noise) + 1;
+
+                    double noiseTop = OpenSimplex2.noise2(seedTop, x / blockSelectionScale, z / blockSelectionScale) * 0.5 + 0.5;
+                    if (noiseTop < 0.4 || (random.nextDouble() < 0.5 && noiseTop < 0.5)) {
+                        tops[index] = stoneTopMaterials[random.nextInt(stoneTopMaterials.length)];
+                    } else if (noiseTop < 0.75 || (random.nextDouble() < 0.5 && noiseTop < 0.85)) {
+                        tops[index] = Material.GRASS_BLOCK;
+                    } else {
+                        tops[index] = sandTopMaterials[random.nextInt(sandTopMaterials.length)];
+                    }
+                }
+            }
+        }
+
+        void loadChunksAsync() {
+            chunksRemaining = chunkCountX * chunkCountZ;
+            for (int chunkX = minChunkX; chunkX < minChunkX + chunkCountX; chunkX++) {
+                for (int chunkZ = minChunkZ; chunkZ < minChunkZ + chunkCountZ; chunkZ++) {
+                    final int cx = chunkX;
+                    final int cz = chunkZ;
+                    world.getChunkAtAsync(cx, cz, true, chunk -> onChunkLoaded(cx, cz, chunk));
+                }
+            }
+        }
+
+        private void onChunkLoaded(int cx, int cz, org.bukkit.Chunk chunk) {
+            if (cancelled || finished || !isCurrentWorld()) {
+                return;
+            }
+            if (chunk != null) {
+                // Keep the arena resident between PVP and the deathmatch start.
+                world.setChunkForceLoaded(cx, cz, true);
+            }
+            if (--chunksRemaining <= 0) {
+                chunksLoaded = true;
+                startIncremental();
+            }
+        }
+
+        private void startIncremental() {
+            if (cancelled || finished || !isCurrentWorld()) {
+                return;
+            }
+            builderTask = new BukkitRunnable() {
+                @Override
+                public void run() {
+                    if (cancelled || !isCurrentWorld()) {
+                        cancel();
+                        return;
+                    }
+                    for (int i = 0; i < COLUMNS_PER_TICK && cursor < totalColumns; i++) {
+                        writeColumn(cursor++);
+                    }
+                    if (cursor >= totalColumns) {
+                        cancel();
+                    }
+                }
+            };
+            builderTask.runTaskTimer(plugin, 1L, 1L);
+        }
+
+        /** Loads any missing chunks and writes the remaining columns on the main thread. */
+        void finishNow() {
+            cancelTask();
+            if (!chunksLoaded) {
+                for (int cx = minChunkX; cx < minChunkX + chunkCountX; cx++) {
+                    for (int cz = minChunkZ; cz < minChunkZ + chunkCountZ; cz++) {
+                        world.getChunkAt(cx, cz);
+                        world.setChunkForceLoaded(cx, cz, true);
+                    }
+                }
+                chunksLoaded = true;
+            }
+            while (cursor < totalColumns) {
+                writeColumn(cursor++);
+            }
+            finished = true;
+        }
+
+        private void writeColumn(int index) {
+            int x = index / span - radius;
+            int z = index % span - radius;
+            int height = heights[index];
+            Material top = tops[index];
+            for (int y = 0; y <= maxDeltaY; y++) {
+                Material material;
+                if (y == 0) {
+                    material = Material.BEDROCK;
+                } else if (y == height) {
+                    material = top;
+                } else if (y < height) {
+                    material = Material.STONE;
+                } else {
+                    material = Material.AIR;
+                }
+                Block block = world.getBlockAt(x + XZ_OFFSET, y + worldBaseY, z + XZ_OFFSET);
+                if (block.getType() != material) {
+                    block.setType(material, false);
+                }
+            }
+        }
+
+        private boolean isCurrentWorld() {
+            return plugin.isEnabled() && gameManager.getOverworld() == world;
+        }
+
+        void cancel() {
+            cancelled = true;
+            cancelTask();
+        }
+
+        private void cancelTask() {
+            if (builderTask != null) {
+                builderTask.cancel();
+                builderTask = null;
+            }
+        }
+    }
 }

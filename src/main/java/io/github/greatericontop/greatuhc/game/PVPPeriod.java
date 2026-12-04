@@ -40,6 +40,8 @@ public class PVPPeriod {
         overworld.getWorldBorder().setSize(overworldEndSize, shrinkTime);
         nether.getWorldBorder().setSize(netherEndSize, shrinkTime);
 
+        // Load the deathmatch chunks and terrain ahead of time, so the transition does not generate chunks.
+        DeathmatchPeriod.preload(gameManager);
     }
 
 }
