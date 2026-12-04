@@ -76,6 +76,7 @@ import io.github.greatericontop.greatuhc.rating.TrueDamageHandicapListener;
 import io.github.greatericontop.greatuhc.scoreboard.SidebarService;
 import io.github.greatericontop.greatuhc.storage.Database;
 import io.github.greatericontop.greatuhc.storage.StatsManager;
+import io.github.greatericontop.greatuhc.worldgen.WorldgenPack;
 import io.github.greatericontop.greatuhc.worldgentweaks.CustomSugarcane;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -141,6 +142,13 @@ public class GreatUHCMain extends JavaPlugin {
                 : level == Level.SEVERE ? "\u00a7c\u9519\u8bef"
                 : "\u00a7a\u4fe1\u606f";
         Bukkit.getConsoleSender().sendMessage("\u00a78[\u00a7bGreatUHC\u00a78] " + tag + " \u00a7f" + message);
+    }
+
+    @Override
+    public void onLoad() {
+        // Runs before the level loader reads <world>/datapacks/, which is the only window in which
+        // a generated datapack can override the worldgen registries. No i18n yet; use the logger.
+        WorldgenPack.apply(this);
     }
 
     @Override
@@ -349,6 +357,8 @@ public class GreatUHCMain extends JavaPlugin {
         if (sidebar != null) {
             sidebar.reloadFromConfig();
         }
+        // Rewrites the files for the next start; the loaded worlds keep their registries until then.
+        WorldgenPack.apply(this);
     }
 
 }

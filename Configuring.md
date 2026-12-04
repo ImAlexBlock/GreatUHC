@@ -224,10 +224,13 @@ You can use the following placeholders in your own scoreboards:
 
 ## Custom world generation (optional)
 
-You can customize world generation with [my UHC world generation datapack](https://modrinth.com/datapack/uhc-world-generation).
+GreatUHC generates its own world generation datapack at startup, so nothing has to be installed. Before the worlds load, the plugin writes `<world>/datapacks/greatuhc-worldgen/` from the server's vanilla worldgen data plus the values in `worldgen.yml`.
 
-By default, it will remove oceans, smooth out extreme mountains, change the world bottom to -32 instead of -64, and adjust ore frequencies to what I think are balanced values.
-You can also further customize the pack to make your own favorite flavor of world generation!
+By default it removes oceans and beaches, smooths extreme mountains, lowers the world bottom to -32 (352 blocks tall), raises the cave floor, and adjusts ore frequencies. Every value is exposed in `worldgen.yml`: vertical range, continentalness/ridge shaping, cave heights, carver probabilities, vein size/discard chance, and per-ore attempt counts and height ranges.
+
+- Changes take effect on the next server restart; `/uhc reload` only rewrites the files.
+- Only newly generated chunks are affected. Lowering `min_y` in an existing world makes the old terrain below the new floor unreachable.
+- Match worlds created at runtime reuse the registries loaded at startup, so they get the same generation.
 
 In `config.yml`, you'll also find some world generation tweaks (just one for now):
 

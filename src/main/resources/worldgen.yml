@@ -1,0 +1,139 @@
+# =============================================================================
+# GreatUHC 世界生成 / GreatUHC world generation
+# =============================================================================
+# 插件在服务器启动、世界加载之前，自动生成一个覆盖原版世界生成注册表的数据包：
+#   <world>/datapacks/greatuhc-worldgen/
+# 玩家和服主都不需要手动安装任何数据包。修改本文件后必须重启服务器；
+# /uhc reload 只会重新生成文件，已经加载的世界不会改变。
+#
+# The plugin generates a datapack that overrides the vanilla worldgen registries
+# before the worlds load. Nothing has to be installed manually. Restart the
+# server after editing this file; /uhc reload only rewrites the files.
+#
+# 只影响之后生成的区块。已有区块不会重建；把 min_y 改小后，旧区块里低于
+# 新 min_y 的地形会变成不可到达。
+# Only newly generated chunks are affected. Lowering min_y makes existing
+# terrain below the new floor unreachable.
+# =============================================================================
+
+enabled: true
+
+# 目标世界文件夹名。留空则读取 server.properties 的 level-name。
+# Must be the main level folder. Leave empty to read level-name from server.properties.
+world: ""
+
+# 纵向尺寸：世界从 min_y 到 min_y + height - 1。
+# Vertical range: the world spans min_y .. min_y + height - 1.
+vertical:
+  min_y: -32
+  # 总高度，必须是 16 的倍数。
+  # Total height; must be a multiple of 16.
+  height: 352
+  # logical_height 不能超过 height。
+  # Must not exceed height.
+  logical_height: 352
+  # 从 min_y 往上填实的层数，避免挖穿到虚空。设为 0 则不做底部填实。
+  # Number of solid layers above min_y; 0 disables the solid floor.
+  solid_bottom_layers: 24
+
+# 地形形状。
+# Terrain shape.
+terrain:
+  # 抬升大陆性下限，移除海洋、沙滩和海岸。
+  # Raise the continentalness floor; removes oceans, beaches and stony shores.
+  remove_oceans: true
+  continentalness_floor: 0.25
+  continentalness_offset: 0.15
+  # 山脊噪声振幅，1.0 为原版。它同时也是群系 weirdness 的来源。
+  # Ridge noise scale; 1.0 is vanilla. Biome weirdness reads the same value.
+  ridge_scale: 0.35
+  # ridges_folded 的下限。越接近 0 谷底越高。
+  # Lower bound of the folded ridge noise; closer to 0 raises valleys.
+  ridge_fold_floor: -0.85
+
+# 洞穴形状。
+# Cave shape.
+caves:
+  # noodle 洞的最低生成高度。
+  # Minimum y for noodle caves.
+  noodle_min_y: -30
+  # spaghetti_2d 高度梯度的起点。
+  # Start of the spaghetti_2d height gradient.
+  spaghetti_2d_min_y: -32
+
+# 雕刻器生成概率，键为 configured_carver / carver 的 id。
+# Carver probability by vanilla carver id.
+carvers:
+  cave: 0.225
+  cave_extra_underground: 0.105
+
+# 单个矿脉的形状，键为 configured_feature / feature 的 id。
+# size 是矿脉方块数；discard_chance 是矿块紧邻空气时被丢弃的概率。
+# Per-vein shape by feature id. size = blocks per vein; discard_chance = chance
+# to drop a block that touches air.
+features:
+  ore_diamond_small:
+    size: 4
+    discard_chance: 0.6
+  ore_diamond_buried:
+    size: 8
+    discard_chance: 1.0
+  ore_diamond_large:
+    size: 12
+    discard_chance: 0.7
+  ore_diamond_medium:
+    size: 8
+    discard_chance: 0.6
+  ore_gold_buried:
+    size: 9
+    discard_chance: 0.6
+  ore_iron:
+    size: 10
+    discard_chance: 0.0
+  ore_iron_small:
+    size: 4
+    discard_chance: 0.5
+  ore_lapis:
+    size: 7
+    discard_chance: 0.3
+  ore_redstone:
+    size: 8
+    discard_chance: 0.5
+
+# 每区块尝试次数与高度范围，键为 placed_feature 的 id。
+# count 是尝试次数；rarity 用于 rarity_filter（数值越大越稀有）。
+# height.type 为 trapezoid 或 uniform；min/max 只写 absolute 或 above_bottom 之一。
+# Attempts and height range per placed feature. count = attempts; rarity = the
+# rarity_filter chance. height.type is trapezoid or uniform; use exactly one of
+# absolute / above_bottom for min and max.
+placed_features:
+  ore_diamond:
+    count: 3
+    height: { type: trapezoid, min: { above_bottom: -48 }, max: { above_bottom: 48 } }
+  ore_diamond_buried:
+    count: 3
+    height: { type: trapezoid, min: { above_bottom: -48 }, max: { above_bottom: 48 } }
+  ore_diamond_large:
+    rarity: 9
+    height: { type: trapezoid, min: { above_bottom: -48 }, max: { above_bottom: 48 } }
+  ore_diamond_medium:
+    count: 2
+    height: { type: uniform, min: { absolute: -32 }, max: { absolute: -4 } }
+  ore_gold:
+    count: 4
+    height: { type: trapezoid, min: { absolute: -32 }, max: { absolute: 32 } }
+  ore_iron_middle:
+    count: 20
+    height: { type: trapezoid, min: { absolute: -24 }, max: { absolute: 56 } }
+  ore_iron_small:
+    count: 20
+    height: { type: uniform, min: { above_bottom: 0 }, max: { absolute: 72 } }
+  ore_lapis:
+    count: 4
+    height: { type: trapezoid, min: { absolute: -32 }, max: { absolute: 32 } }
+  ore_redstone:
+    count: 7
+    height: { type: uniform, min: { above_bottom: 0 }, max: { absolute: 15 } }
+  ore_redstone_lower:
+    count: 14
+    height: { type: trapezoid, min: { above_bottom: -32 }, max: { above_bottom: 32 } }
