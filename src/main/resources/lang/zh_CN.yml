@@ -205,7 +205,7 @@ loot_chest.title: "<red>战利品"
 loot_chest.hologram.victim: "<gray>死亡玩家: <gold><bold>%s"
 loot_chest.hologram.cause: "<gray>死亡原因: <white>%s"
 loot_chest.hologram.killer: "<gray>击杀者: <yellow>%s"
-loot_chest.hologram: "<gray>剩余时间 <yellow>%s"
+loot_chest.hologram.time: "<gray>剩余时间 <yellow>%s"
 loot_chest.locked: "<red>现在还不能打破这个箱子。"
 
 modify.separator: "<gray>、"

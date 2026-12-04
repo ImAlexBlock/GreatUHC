@@ -329,7 +329,7 @@ public class LootChestListener implements Listener {
                     .append(plugin.i18n.tr("loot_chest.hologram.killer", info.killer()));
         }
         text = text.append(Component.newline())
-                .append(plugin.i18n.tr("loot_chest.hologram",
+                .append(plugin.i18n.tr("loot_chest.hologram.time",
                         String.format("%d:%02d", seconds / 60, seconds % 60)));
         loot.display.text(text);
     }

@@ -205,7 +205,7 @@ loot_chest.title: "<red>Loot"
 loot_chest.hologram.victim: "<gray>Victim: <gold><bold>%s"
 loot_chest.hologram.cause: "<gray>Cause: <white>%s"
 loot_chest.hologram.killer: "<gray>Killer: <yellow>%s"
-loot_chest.hologram: "<gray>Expires in <yellow>%s"
+loot_chest.hologram.time: "<gray>Expires in <yellow>%s"
 loot_chest.locked: "<red>You cannot break this chest yet."
 
 modify.separator: "<gray>, "
