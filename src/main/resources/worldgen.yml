@@ -4,11 +4,12 @@
 # 插件在服务器启动、世界加载之前，自动生成一个覆盖原版世界生成注册表的数据包：
 #   <world>/datapacks/greatuhc-worldgen/
 # 玩家和服主都不需要手动安装任何数据包。修改本文件后必须重启服务器；
-# /uhc reload 只会重新生成文件，已经加载的世界不会改变。
+# /uhc reload 不会改变已经加载的世界（关闭开关时会在下次重启删除数据包）。
 #
 # The plugin generates a datapack that overrides the vanilla worldgen registries
 # before the worlds load. Nothing has to be installed manually. Restart the
-# server after editing this file; /uhc reload only rewrites the files.
+# server after editing this file; /uhc reload never changes the loaded worlds
+# (turning it off removes the datapack on the next restart).
 #
 # 只影响之后生成的区块。已有区块不会重建；把 min_y 改小后，旧区块里低于
 # 新 min_y 的地形会变成不可到达。

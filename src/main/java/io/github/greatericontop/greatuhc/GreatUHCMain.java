@@ -148,7 +148,7 @@ public class GreatUHCMain extends JavaPlugin {
     public void onLoad() {
         // Runs before the level loader reads <world>/datapacks/, which is the only window in which
         // a generated datapack can override the worldgen registries. No i18n yet; use the logger.
-        WorldgenPack.apply(this);
+        WorldgenPack.apply(this, true);
     }
 
     @Override
@@ -358,7 +358,8 @@ public class GreatUHCMain extends JavaPlugin {
             sidebar.reloadFromConfig();
         }
         // Rewrites the files for the next start; the loaded worlds keep their registries until then.
-        WorldgenPack.apply(this);
+        // Never touch the datapack selection here: Datapack#setEnabled triggers a resource reload.
+        WorldgenPack.apply(this, false);
     }
 
 }
