@@ -151,7 +151,9 @@ public class OfflineBody implements Listener {
             return;
         }
         bodies.remove(body.uuid);
-        plugin.deathProcessor.handleBodyDeath(body, zombie.getKiller());
+        var lastDamage = zombie.getLastDamageCause();
+        plugin.deathProcessor.handleBodyDeath(body, zombie.getKiller(),
+                lastDamage == null ? null : lastDamage.getCause());
     }
 
     /** Removes the body and restores the player. Returns false when there is no body to restore. */

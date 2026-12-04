@@ -18,6 +18,7 @@ package io.github.greatericontop.greatuhc.game;
  */
 
 import io.github.greatericontop.greatuhc.GreatUHCMain;
+import io.github.greatericontop.greatuhc.mechanics.LootChestListener;
 import io.github.greatericontop.greatuhc.modify.Modify;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -26,6 +27,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.potion.PotionEffect;
@@ -48,18 +50,69 @@ public class DeathProcessor {
         this.plugin = plugin;
     }
 
-    public void handlePlayerDeath(Player player, Player killer) {
+    public void handlePlayerDeath(Player player, Player killer, EntityDamageEvent.DamageCause cause) {
         List<ItemStack> drops = buildDrops(player.getUniqueId(), player.getName(), player.getInventory().getContents());
         player.getInventory().clear();
-        eliminate(player.getUniqueId(), player.getName(), drops, player.getLocation(), killer);
+        eliminate(player.getUniqueId(), player.getName(), drops, player.getLocation(), killer, causeText(cause));
     }
 
-    public void handleBodyDeath(OfflineBody.Body body, Player killer) {
-        eliminate(body.uuid, body.name, buildDrops(body.uuid, body.name, body.contents), body.location, killer);
+    public void handleBodyDeath(OfflineBody.Body body, Player killer, EntityDamageEvent.DamageCause cause) {
+        eliminate(body.uuid, body.name, buildDrops(body.uuid, body.name, body.contents), body.location, killer, causeText(cause));
     }
 
     public void handleBodyExpiry(OfflineBody.Body body) {
-        eliminate(body.uuid, body.name, buildDrops(body.uuid, body.name, body.contents), body.location, null);
+        eliminate(body.uuid, body.name, buildDrops(body.uuid, body.name, body.contents), body.location, null,
+                plugin.i18n.trText("death.cause.disconnect"));
+    }
+
+    /** Localized, plain-text summary of the damage cause shown on the loot chest hologram. */
+    private String causeText(EntityDamageEvent.DamageCause cause) {
+        if (cause == null) {
+            return plugin.i18n.trText("death.cause.unknown");
+        }
+        String key = switch (cause) {
+            case ENTITY_ATTACK, ENTITY_SWEEP_ATTACK -> "death.cause.entity_attack";
+            case PROJECTILE -> "death.cause.projectile";
+            case FALL -> "death.cause.fall";
+            case FIRE -> "death.cause.fire";
+            case FIRE_TICK -> "death.cause.fire_tick";
+            case LAVA -> "death.cause.lava";
+            case DROWNING -> "death.cause.drowning";
+            case SUFFOCATION -> "death.cause.suffocation";
+            case VOID -> "death.cause.void";
+            case STARVATION -> "death.cause.starvation";
+            case POISON -> "death.cause.poison";
+            case MAGIC -> "death.cause.magic";
+            case WITHER -> "death.cause.wither";
+            case WORLD_BORDER -> "death.cause.world_border";
+            case CONTACT -> "death.cause.contact";
+            case CRAMMING -> "death.cause.cramming";
+            case BLOCK_EXPLOSION -> "death.cause.block_explosion";
+            case ENTITY_EXPLOSION -> "death.cause.entity_explosion";
+            case LIGHTNING -> "death.cause.lightning";
+            case FLY_INTO_WALL -> "death.cause.fly_into_wall";
+            case HOT_FLOOR -> "death.cause.hot_floor";
+            case FREEZE -> "death.cause.freeze";
+            case SONIC_BOOM -> "death.cause.sonic_boom";
+            case CAMPFIRE -> "death.cause.campfire";
+            case DRAGON_BREATH -> "death.cause.dragon_breath";
+            case FALLING_BLOCK -> "death.cause.falling_block";
+            case THORNS -> "death.cause.thorns";
+            case MELTING -> "death.cause.melting";
+            default -> null;
+        };
+        if (key != null) {
+            return plugin.i18n.trText(key);
+        }
+        String[] words = cause.name().toLowerCase(java.util.Locale.ROOT).split("_");
+        StringBuilder text = new StringBuilder();
+        for (String word : words) {
+            if (text.length() > 0) {
+                text.append(' ');
+            }
+            text.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return text.toString();
     }
 
     private List<ItemStack> buildDrops(UUID victim, String name, ItemStack[] contents) {
@@ -82,7 +135,8 @@ public class DeathProcessor {
         return drops;
     }
 
-    private void eliminate(UUID uuid, String name, List<ItemStack> drops, Location location, Player killer) {
+    private void eliminate(UUID uuid, String name, List<ItemStack> drops, Location location, Player killer,
+                           String causeText) {
         if (!plugin.gameManager.isParticipant(uuid)) {
             // Spectators and bypass players are not part of the match: no elimination, no statistics.
             for (ItemStack stack : drops) {
@@ -101,7 +155,8 @@ public class DeathProcessor {
             killer.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 100, 0));
         }
         boolean chestPlaced = plugin.gameManager.isActive(Modify.LOOT_CHEST)
-                && plugin.lootChests.create(location, drops);
+                && plugin.lootChests.create(location, drops,
+                        new LootChestListener.DeathInfo(name, causeText, killer == null ? null : killer.getName()));
         if (!chestPlaced) {
             for (ItemStack stack : drops) {
                 location.getWorld().dropItemNaturally(location, stack);

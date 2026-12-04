@@ -22,6 +22,8 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -62,8 +64,13 @@ public class LootChestListener implements Listener {
     private static final class Loot {
         final List<Location> blocks = new ArrayList<>();
         Inventory inventory;
+        DeathInfo info;
         long expireTick;
         TextDisplay display;
+    }
+
+    /** Simple death details shown on the chest hologram. */
+    public record DeathInfo(String victim, String cause, String killer) {
     }
 
     private final GreatUHCMain plugin;
@@ -80,7 +87,7 @@ public class LootChestListener implements Listener {
     }
 
     /** Creates the chest for a death. Returns false when no chest could be placed and items were dropped instead. */
-    public boolean create(Location deathLocation, List<ItemStack> items) {
+    public boolean create(Location deathLocation, List<ItemStack> items, DeathInfo info) {
         if (deathLocation == null || deathLocation.getWorld() == null) {
             return false;
         }
@@ -103,6 +110,9 @@ public class LootChestListener implements Listener {
         }
 
         Loot loot = new Loot();
+        loot.info = info == null
+                ? new DeathInfo("", plugin.i18n.trText("death.cause.unknown"), null)
+                : info;
         loot.inventory = Bukkit.createInventory(null, blocks.size() > 1 ? DOUBLE_SIZE : SINGLE_SIZE,
                 plugin.i18n.tr("loot_chest.title"));
         int slot = 0;
@@ -288,6 +298,7 @@ public class LootChestListener implements Listener {
                     updateDisplay(loot, remainingTicks);
                 }
                 for (Loot loot : expired) {
+                    playExpireEffect(loot);
                     remove(loot);
                 }
             }
@@ -309,9 +320,32 @@ public class LootChestListener implements Listener {
             });
         }
         long seconds = (remainingTicks + 19) / 20;
-        Component text = plugin.i18n.tr("loot_chest.hologram",
-                String.format("%d:%02d", seconds / 60, seconds % 60));
+        DeathInfo info = loot.info;
+        Component text = plugin.i18n.tr("loot_chest.hologram.victim", info.victim())
+                .append(Component.newline())
+                .append(plugin.i18n.tr("loot_chest.hologram.cause", info.cause()));
+        if (info.killer() != null && !info.killer().isBlank()) {
+            text = text.append(Component.newline())
+                    .append(plugin.i18n.tr("loot_chest.hologram.killer", info.killer()));
+        }
+        text = text.append(Component.newline())
+                .append(plugin.i18n.tr("loot_chest.hologram",
+                        String.format("%d:%02d", seconds / 60, seconds % 60)));
         loot.display.text(text);
+    }
+
+    /** Cosmetic only: an explosion particle and sound, with no block damage or entity damage. */
+    private void playExpireEffect(Loot loot) {
+        if (loot.blocks.isEmpty()) {
+            return;
+        }
+        Location center = loot.blocks.get(0).clone().add(0.5, 0.5, 0.5);
+        World world = center.getWorld();
+        if (world == null) {
+            return;
+        }
+        world.spawnParticle(Particle.EXPLOSION, center, 1);
+        world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 0.8F, 1.2F);
     }
 
     private void remove(Loot loot) {

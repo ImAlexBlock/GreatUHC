@@ -21,6 +21,7 @@ import io.github.greatericontop.greatuhc.GreatUHCMain;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 
 public class PlayerDeathListener implements Listener {
@@ -37,11 +38,13 @@ public class PlayerDeathListener implements Listener {
             return;
         }
         Player killer = player.getKiller();
+        EntityDamageEvent lastDamage = player.getLastDamageCause();
 
         // The loot chest (or the plain drop fallback) owns the items from here on.
         event.getDrops().clear();
 
-        plugin.deathProcessor.handlePlayerDeath(player, killer);
+        plugin.deathProcessor.handlePlayerDeath(player, killer,
+                lastDamage == null ? null : lastDamage.getCause());
     }
 
 }
