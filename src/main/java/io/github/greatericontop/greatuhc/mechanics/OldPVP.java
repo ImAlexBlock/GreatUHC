@@ -52,7 +52,7 @@ public class OldPVP implements Listener {
         Material mat = meleeItem.getType();
         if (mat == Material.WOODEN_AXE || mat == Material.STONE_AXE || mat == Material.IRON_AXE || mat == Material.GOLDEN_AXE || mat == Material.DIAMOND_AXE || mat == Material.NETHERITE_AXE) {
             event.setDamage(event.getDamage() * 0.01);
-            player.sendActionBar("§cYou shouldn't use axes to attack in UHC.");
+            player.sendActionBar(plugin.i18n.tr("pvp.no_axes"));
         }
     }
 
