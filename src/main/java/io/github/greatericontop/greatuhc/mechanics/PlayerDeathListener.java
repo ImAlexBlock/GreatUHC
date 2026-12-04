@@ -41,7 +41,6 @@ public class PlayerDeathListener implements Listener {
         // The loot chest (or the plain drop fallback) owns the items from here on.
         event.getDrops().clear();
 
-        player.getWorld().strikeLightningEffect(player.getLocation());
         plugin.deathProcessor.handlePlayerDeath(player, killer);
     }
 
