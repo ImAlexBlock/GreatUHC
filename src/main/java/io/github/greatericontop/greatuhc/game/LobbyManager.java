@@ -31,9 +31,11 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -182,6 +184,31 @@ public class LobbyManager implements Listener {
         if (isLobby(player)) {
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler()
+    public void onLobbyPvp(EntityDamageByEntityEvent event) {
+        GamePhase phase = plugin.gameManager.getCurrentPhase();
+        if (phase != GamePhase.WAITING && phase != GamePhase.COUNTDOWN) {
+            return;
+        }
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+        Player attacker = attackerOf(event.getDamager());
+        if (attacker != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    private static Player attackerOf(Entity damager) {
+        if (damager instanceof Player player) {
+            return player;
+        }
+        if (damager instanceof Projectile projectile && projectile.getShooter() instanceof Player shooter) {
+            return shooter;
+        }
+        return null;
     }
 
     @EventHandler()
