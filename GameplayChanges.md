@@ -13,7 +13,10 @@ These are all the changes that GreatUHC implements explained in detail!
 - Players who disconnect leave a zombie body with their gear; reconnecting restores them
 - With the `loot_chest` modify active, deaths and expired bodies create a loot chest instead of scattered items;
   the chest takes the death block when it is air or fluid, otherwise the nearest air or fluid within the
-  surrounding 3x3x3, and as a last resort it replaces a breakable block; it is destroyed when its countdown ends
+  surrounding 3x3x3, and as a last resort it replaces a breakable block; the hologram shows the victim, death
+  cause, killer, and remaining time; expiry plays an explosion particle and sound and destroys the loot
+- The next match world and the deathmatch arena are prepared ahead of time (lobby wait and the last
+  minute of PVP), so phase changes do not generate chunks in a single tick
 - Eliminated players and bypass holders watch as spectators and keep a "return to lobby" item
 
 ### Game Modifiers
@@ -48,7 +51,8 @@ The full catalogue:
   - They can also be made into golden heads for more healing
 - Players drop gold on death and give their killers the strength effect for a few seconds
 - Older version PVP rules apply
-  - Shields are disabled and axes deal less damage
+  - Shields are disabled
+  - While `fast-reflexes` is enabled, axes cannot attack
   - (Configurable) Swords have unlimited attack speed
 - Enchantments are buffed
   - Sharpness now gives +1.25 damage per level (similar to in 1.8)
