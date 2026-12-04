@@ -273,10 +273,10 @@ public class LobbyManager implements Listener {
             material = Material.COMPASS;
         }
         int slot = Math.max(0, Math.min(8, plugin.getConfig().getInt("lobby.return_item.slot", 8)));
-        if (!player.getInventory().getItem(slot).getType().isAir()) {
+        if (!isEmptySlot(player, slot)) {
             slot = -1;
             for (int i = 0; i < 9; i++) {
-                if (player.getInventory().getItem(i).getType().isAir()) {
+                if (isEmptySlot(player, i)) {
                     slot = i;
                     break;
                 }
@@ -291,6 +291,12 @@ public class LobbyManager implements Listener {
         meta.getPersistentDataContainer().set(returnItemKey, PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);
         player.getInventory().setItem(slot, item);
+    }
+
+    /** Paper returns null for an empty inventory slot; only air/null mean free. */
+    private boolean isEmptySlot(Player player, int slot) {
+        ItemStack stack = player.getInventory().getItem(slot);
+        return stack == null || stack.getType().isAir();
     }
 
     private void sendToTargetServer(Player player) {
