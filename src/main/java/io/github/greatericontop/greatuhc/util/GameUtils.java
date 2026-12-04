@@ -348,7 +348,9 @@ public class GameUtils {
     public static void freezePlayers(GreatUHCMain plugin, int ticks) {
         Map<UUID, Location> locations = new HashMap<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            locations.put(player.getUniqueId(), player.getLocation());
+            if (isFrozenParticipant(plugin, player)) {
+                locations.put(player.getUniqueId(), player.getLocation());
+            }
         }
         GamePhase boundGamePhase = plugin.gameManager.getCurrentPhase();
         new BukkitRunnable() {
@@ -364,6 +366,9 @@ public class GameUtils {
                 }
                 counter--;
                 for (Player player : Bukkit.getOnlinePlayers()) {
+                    if (!isFrozenParticipant(plugin, player)) {
+                        continue;
+                    }
                     Location previousLoc = locations.get(player.getUniqueId());
                     if (previousLoc == null) {
                         continue;
@@ -384,6 +389,12 @@ public class GameUtils {
                 }
             }
         }.runTaskTimer(plugin, 5L, 5L);
+    }
+
+    /** Only living participants are frozen; spectators and bypass players move freely. */
+    private static boolean isFrozenParticipant(GreatUHCMain plugin, Player player) {
+        return plugin.gameManager.isParticipant(player.getUniqueId())
+                && !plugin.gameManager.isEliminated(player.getUniqueId());
     }
 
     public static int[] shuffleChest(Random random) {
