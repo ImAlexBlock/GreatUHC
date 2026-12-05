@@ -119,7 +119,7 @@ public class RatingManager implements Listener {
     }
 
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void processHandicaps(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player victim))  return;
         double damageFactor = handicaps.getOrDefault(victim.getUniqueId(), 1.0);
@@ -212,9 +212,8 @@ public class RatingManager implements Listener {
     }
 
     public Map<Player, Double> processGame(Player winner, Player[] players) {
-        Map<Player, Double> previousRatings = new HashMap<>();
+        decayRD(winner.getUniqueId(), false);
         for (Player p : players) {
-            previousRatings.put(p, getDisplayedRating(p.getUniqueId()));
             decayRD(p.getUniqueId(), false);
         }
         Map<Player, Double> deltas = new HashMap<>();

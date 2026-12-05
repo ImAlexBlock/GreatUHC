@@ -207,13 +207,17 @@ public class StatsManager {
     /**
      * Applies the match to the cache and writes it in a single transaction.
      *
-     * @param winner        winner, or {@code null} if the match ended without one
+     * <p>A team win records every member as a winner. {@code winner_uuid} keeps the first one so a reader
+     * that only knows that column still sees a winner.
+     *
+     * @param winners       winners, empty if the match ended without one
      * @param ratingDeltas  rating change per participant, empty when the match is not rated
      */
-    public void endMatch(UUID winner, Map<UUID, Double> ratingDeltas) {
+    public void endMatch(List<UUID> winners, Map<UUID, Double> ratingDeltas) {
         if (!matchActive) {
             return;
         }
+        List<UUID> winnerList = winners == null ? List.of() : List.copyOf(winners);
         matchActive = false;
         Map<UUID, MatchStats> results = new HashMap<>(current);
         int participants = results.size();
@@ -228,7 +232,7 @@ public class StatsManager {
             if (stats.placement == 0) {
                 stats.placement = 1;
             }
-            stats.won = winner != null && winner.equals(stats.uuid);
+            stats.won = winnerList.contains(stats.uuid);
             stats.ratingDelta = ratingDeltas.getOrDefault(stats.uuid, 0.0);
             if (plugin.gameManager != null) {
                 stats.kit = plugin.gameManager.getPreGameManager().getPlayerKit(stats.uuid).name();
@@ -251,23 +255,23 @@ public class StatsManager {
         int durationTicks = plugin.gameManager == null ? 0 : plugin.gameManager.getMatchElapsedTicks();
         String modifies = matchModifies;
         Map<UUID, MatchStats> resultsSnapshot = results;
-        database.run(() -> writeMatch(started, durationTicks, modifies, winner, resultsSnapshot, snapshot));
+        database.run(() -> writeMatch(started, durationTicks, modifies, winnerList, resultsSnapshot, snapshot));
         current.clear();
         deathOrder.clear();
     }
 
-    private void writeMatch(long started, int durationTicks, String modifies, UUID winner,
+    private void writeMatch(long started, int durationTicks, String modifies, List<UUID> winners,
                             Map<UUID, MatchStats> results, List<PlayerRecord> snapshot) {
         try (Connection connection = database.connection()) {
             connection.setAutoCommit(false);
             String insertMatch = """
-                    INSERT INTO uhc_match (started, ended, players, winner_uuid, modifies, duration_ticks)
-                    VALUES (?, ?, ?, ?, ?, ?)""";
+                    INSERT INTO uhc_match (started, ended, players, winner_uuid, winner_uuids, modifies, duration_ticks)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)""";
             long matchId = -1L;
             if (database.getDialect() == Database.Dialect.POSTGRESQL) {
                 // PostgreSQL only returns the key through RETURNING.
                 try (PreparedStatement insert = connection.prepareStatement(insertMatch + " RETURNING id")) {
-                    bindMatch(insert, started, results.size(), winner, modifies, durationTicks);
+                    bindMatch(insert, started, results.size(), winners, modifies, durationTicks);
                     try (ResultSet keys = insert.executeQuery()) {
                         if (keys.next()) {
                             matchId = keys.getLong(1);
@@ -276,7 +280,7 @@ public class StatsManager {
                 }
             } else {
                 try (PreparedStatement insert = connection.prepareStatement(insertMatch, Statement.RETURN_GENERATED_KEYS)) {
-                    bindMatch(insert, started, results.size(), winner, modifies, durationTicks);
+                    bindMatch(insert, started, results.size(), winners, modifies, durationTicks);
                     insert.executeUpdate();
                     try (ResultSet keys = insert.getGeneratedKeys()) {
                         if (keys.next()) {
@@ -323,14 +327,44 @@ public class StatsManager {
         }
     }
 
-    private void bindMatch(PreparedStatement insert, long started, int players, UUID winner,
+    private void bindMatch(PreparedStatement insert, long started, int players, List<UUID> winners,
                            String modifies, int durationTicks) throws SQLException {
         insert.setLong(1, started);
         insert.setLong(2, System.currentTimeMillis());
         insert.setInt(3, players);
-        insert.setString(4, winner == null ? null : winner.toString());
-        insert.setString(5, modifies);
-        insert.setInt(6, durationTicks);
+        insert.setString(4, winners.isEmpty() ? null : winners.get(0).toString());
+        insert.setString(5, winners.isEmpty() ? null : joinUuids(winners));
+        insert.setString(6, modifies);
+        insert.setInt(7, durationTicks);
+    }
+
+    private static String joinUuids(List<UUID> uuids) {
+        StringBuilder out = new StringBuilder();
+        for (UUID uuid : uuids) {
+            if (!out.isEmpty()) {
+                out.append(',');
+            }
+            out.append(uuid);
+        }
+        return out.toString();
+    }
+
+    /** True when {@code self} is among the winners of a match, reading both the old and the new column. */
+    private static boolean isWinner(ResultSet rows, String self) throws SQLException {
+        String single = rows.getString("winner_uuid");
+        if (self.equals(single)) {
+            return true;
+        }
+        String many = rows.getString("winner_uuids");
+        if (many == null) {
+            return false;
+        }
+        for (String uuid : many.split(",")) {
+            if (self.equals(uuid)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Writes every cached player row again. Called on shutdown and by the periodic save. */
@@ -517,9 +551,11 @@ public class StatsManager {
             Map<Long, List<OpponentRow>> opponents = new java.util.LinkedHashMap<>();
             Map<Long, HistoryRow> entries = new java.util.LinkedHashMap<>();
             String sql = """
-                    SELECT recent.id AS match_id, recent.winner_uuid, me.rating_delta, me.rating_before, me.placement,
+                    SELECT recent.id AS match_id, recent.winner_uuid, recent.winner_uuids,
+                           me.rating_delta, me.rating_before, me.placement,
                            COALESCE(p.name, op.uuid) AS opp_name, op.rating_before AS opp_rating
-                    FROM (SELECT m.id, m.winner_uuid FROM uhc_match_player mp JOIN uhc_match m ON m.id = mp.match_id
+                    FROM (SELECT m.id, m.winner_uuid, m.winner_uuids
+                          FROM uhc_match_player mp JOIN uhc_match m ON m.id = mp.match_id
                           WHERE mp.uuid = ? ORDER BY m.id DESC LIMIT %d) recent
                     JOIN uhc_match_player me ON me.match_id = recent.id AND me.uuid = ?
                     LEFT JOIN uhc_match_player op ON op.match_id = recent.id AND op.uuid <> ?
@@ -535,9 +571,8 @@ public class StatsManager {
                     while (resultRows.next()) {
                         long matchId = resultRows.getLong("match_id");
                         if (!entries.containsKey(matchId)) {
-                            String winner = resultRows.getString("winner_uuid");
                             entries.put(matchId, new HistoryRow(matchId,
-                                    winner != null && winner.equals(self),
+                                    isWinner(resultRows, self),
                                     resultRows.getDouble("rating_before"),
                                     resultRows.getDouble("rating_delta"),
                                     resultRows.getInt("placement"),

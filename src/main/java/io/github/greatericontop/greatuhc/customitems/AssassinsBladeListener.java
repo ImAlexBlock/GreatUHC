@@ -33,7 +33,7 @@ public class AssassinsBladeListener implements Listener {
     private static final float REQUIRED_ANGLE = 40.0F;
     private static final double DAMAGE_MULTIPLIER = 1.4;
 
-    @EventHandler()
+    @EventHandler(ignoreCancelled = true)
     public void onDamageByEntity(EntityDamageByEntityEvent event) {
         if (event.getDamager().getType() != EntityType.PLAYER)  return;
         Player player = (Player) event.getDamager();

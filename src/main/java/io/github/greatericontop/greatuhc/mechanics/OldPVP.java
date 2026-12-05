@@ -46,7 +46,7 @@ public class OldPVP implements Listener {
 
     }
 
-    @EventHandler(priority = EventPriority.HIGH) // runs later
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) // runs later
     public void onPlayerAttack(EntityDamageByEntityEvent event) {
         if (!plugin.uhcOldPvp)  return;
         if (!(event.getDamager() instanceof Player player))  return;

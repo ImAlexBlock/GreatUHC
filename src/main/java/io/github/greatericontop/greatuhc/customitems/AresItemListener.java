@@ -56,7 +56,7 @@ public class AresItemListener implements Listener {
         arrows.add(event.getProjectile().getUniqueId());
     }
 
-    @EventHandler()
+    @EventHandler(ignoreCancelled = true)
     public void onArrowHit(EntityDamageByEntityEvent event) {
         if (!arrows.contains(event.getDamager().getUniqueId()))  return;
         if (event.getEntity() instanceof LivingEntity target) {

@@ -114,9 +114,10 @@ public class ArtemisItemListener implements Listener {
 
                         // Ignore entities that are immune to arrows
                         if (target instanceof Enderman)  continue;
-                        if (target instanceof Player) {
-                            GameMode gm = ((Player) target).getGameMode();
+                        if (target instanceof Player targetPlayer) {
+                            GameMode gm = targetPlayer.getGameMode();
                             if (gm == GameMode.CREATIVE || gm == GameMode.SPECTATOR)  continue;
+                            if (plugin.teamManager.sameTeam(player.getUniqueId(), targetPlayer.getUniqueId()))  continue;
                         }
 
                         // Curve code

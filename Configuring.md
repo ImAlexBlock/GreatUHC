@@ -75,6 +75,32 @@ lobby:
 - The return item sends a `Connect` plugin message on the `BungeeCord` channel. Velocity needs
   `bungee-plugin-message-channel = true` in `velocity.toml`.
 
+## Teams
+
+```yaml
+team:
+  mode: solo          # solo | team
+  min_players: 4      # online players needed before anyone may team up
+  max_size: 3         # hard cap for one team
+  invite_expire_seconds: 60
+```
+
+`team.mode: team` turns on lobby teams; `solo` keeps the classic free-for-all. Team mode also needs
+`scoreboard.enabled: true`, because the sidebar carries the per-viewer name-tag colours; the plugin logs a warning
+and keeps teams off when the sidebar is disabled.
+
+- The cap is `max_size`, further limited to half the lobby rounded up: with `min_players: 4` and `max_size: 3`
+  the cap is 1,1,1,2,3,3,3 for 1 to 7 online players. A team over the cap when someone leaves is disbanded.
+- Lobby players get a head in hotbar slot 7. It opens a menu with one head per lobby player: left click invites,
+  left click on an invite accepts it, right click denies it, and the leader right-clicks a teammate to kick.
+- Commands: `/uhcteam <invite|accept|deny|leave|kick|list|menu> [player]` and `/tc <message>` for team chat.
+- Teams are frozen at the match start. Teammates cannot damage each other by melee or projectile, and each team
+  spawns on one spot: the leader on the safe anchor, the rest within two blocks of it.
+- Teammates see each other's name tags in green and everyone else in red. The sidebar adds a "Your team" section
+  that marks a dead teammate.
+- The deathmatch arena puts one team per ring position. A whole team wins together: every living member is a
+  winner in the statistics and in the rating settlement.
+
 ## Per-match worlds
 
 Every match creates `uhc_match_<id>` and `uhc_match_<id>_nether` with random seeds.
@@ -248,3 +274,4 @@ In `config.yml`, you'll also find some world generation tweaks (just one for now
 - `greatuhc.uhcrating` - access to `/uhcrating` (everyone)
 - `greatuhc.uhctop` - access to `/uhctop` (everyone)
 - `greatuhc.bypass` - join a running match as a spectator (op)
+- `greatuhc.team` - access to `/uhcteam` and `/tc` (everyone)

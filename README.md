@@ -13,6 +13,7 @@
 - Simplified Chinese and English messages
 - Built-in Hypixel-style sidebar, no scoreboard plugin required
 - Loot chests, reconnect bodies, and spectators ([gameplay list](https://github.com/greatericontop/GreatUHC/blob/main/GameplayChanges.md))
+- Lobby teams with a menu, team chat, shared spawns, no friendly fire and a team win
 
 ## Commands
 
@@ -21,6 +22,8 @@
 `/uhctop [kills|wins|rating|games|deaths|damage_dealt|mobs_killed|ores_mined]` - shows the leaderboard (default: wins)
 
 `/uhcrating [player]` - shows a rating and the recent matches
+
+`/uhcteam <invite|accept|deny|leave|kick|list|menu> [player]` - manages your lobby team (`/tc <message>` for team chat)
 
 `/uhcrecipes` - unlocks every enabled custom recipe
 

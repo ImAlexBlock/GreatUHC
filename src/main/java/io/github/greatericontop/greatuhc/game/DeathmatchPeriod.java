@@ -160,20 +160,31 @@ public class DeathmatchPeriod {
         // Player initialization & spreading
         double SPREAD_RADIUS = config.getDouble("deathmatch_spread_radius");
         java.util.List<Player> alive = gameManager.getAlivePlayers();
+        java.util.List<java.util.List<Player>> groups = plugin.teamManager.aliveGroups(alive);
         if (alive.size() > 32) {
             Bukkit.broadcast(plugin.i18n.tr("game.spread_fallback"));
-            GameUtils.spread(overworld, XZ_OFFSET, XZ_OFFSET, 8, SPREAD_RADIUS, alive);
+            GameUtils.spreadGroups(overworld, XZ_OFFSET, XZ_OFFSET, 8, SPREAD_RADIUS, groups);
         } else {
+            // One ring position per group, so a team starts the deathmatch together.
             int[] positions = GameUtils.shufflePositions(random);
             int i = 0;
-            for (Player player : alive) {
-                player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 200, 4));
-
+            for (java.util.List<Player> group : groups) {
+                for (Player player : group) {
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 200, 4));
+                }
                 int x = (int) Math.round(SPREAD_RADIUS * Math.cos(positions[i]*ANGLE_CONVERSION));
                 int z = (int) Math.round(SPREAD_RADIUS * Math.sin(positions[i]*ANGLE_CONVERSION));
                 Location top = new Location(overworld, x + XZ_OFFSET, overworld.getHighestBlockYAt(x + XZ_OFFSET, z + XZ_OFFSET), z + XZ_OFFSET);
                 top.getBlock().setType(Material.QUARTZ_BLOCK);
-                player.teleport(top.add(0.5, 1.0, 0.5));
+                Location anchor = top.clone().add(0.5, 1.0, 0.5);
+                for (int member = 1; member < group.size(); member++) {
+                    Location spot = GameUtils.memberSpot(overworld, anchor, member);
+                    org.bukkit.block.Block below = spot.clone().subtract(0, 1, 0).getBlock();
+                    if (below.getType().isAir()) {
+                        below.setType(Material.QUARTZ_BLOCK);
+                    }
+                }
+                GameUtils.placeGroup(overworld, anchor, group);
 
                 i++;
             }

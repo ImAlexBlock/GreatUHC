@@ -53,6 +53,10 @@ public class CustomHealingListener implements Listener {
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK
                 && event.getAction() != Action.LEFT_CLICK_AIR && event.getAction() != Action.LEFT_CLICK_BLOCK)  return;
         Player player = event.getPlayer();
+        // Lobby heads are menu buttons, not food.
+        if (plugin.gameManager.getLobbyManager().isLobby(player)) {
+            return;
+        }
         ItemStack item = player.getInventory().getItemInMainHand();
         if (item.getType() != Material.PLAYER_HEAD) {
             return;

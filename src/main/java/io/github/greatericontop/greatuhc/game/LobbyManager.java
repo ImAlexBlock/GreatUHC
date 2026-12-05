@@ -66,12 +66,17 @@ public class LobbyManager implements Listener {
     private final NamespacedKey returnItemKey;
     private final NamespacedKey selectorItemKey;
     private final NamespacedKey modifiesItemKey;
+    private final NamespacedKey teamItemKey;
+
+    /** Hotbar slot of the team menu item. */
+    private static final int TEAM_ITEM_SLOT = 7;
 
     public LobbyManager(GreatUHCMain plugin) {
         this.plugin = plugin;
         this.returnItemKey = new NamespacedKey("uhc", "return_item");
         this.selectorItemKey = new NamespacedKey("uhc", "kit_selector");
         this.modifiesItemKey = new NamespacedKey("uhc", "match_modifies");
+        this.teamItemKey = new NamespacedKey("uhc", "team_menu");
     }
 
     public void registerChannel() {
@@ -187,7 +192,7 @@ public class LobbyManager implements Listener {
         }
     }
 
-    @EventHandler()
+    @EventHandler(ignoreCancelled = true)
     public void onLobbyPvp(EntityDamageByEntityEvent event) {
         GamePhase phase = plugin.gameManager.getCurrentPhase();
         if (phase != GamePhase.WAITING && phase != GamePhase.COUNTDOWN) {
@@ -249,7 +254,57 @@ public class LobbyManager implements Listener {
         }
         player.getInventory().setItem(0, KitSelectorGUIListener.buildSelectorItem(plugin));
         player.getInventory().setItem(4, buildModifiesItem());
+        giveTeamItem(player);
         giveReturnItem(player);
+    }
+
+    /** The team menu item exists only while team mode is on and the player is in the lobby. */
+    public boolean isTeamItem(ItemStack stack) {
+        return hasByte(stack, teamItemKey);
+    }
+
+    private ItemStack buildTeamItem() {
+        ItemStack item = new ItemStack(Material.PLAYER_HEAD);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(plugin.i18n.itemName("team.menu.item", "team.menu.item_hint"));
+        meta.getPersistentDataContainer().set(teamItemKey, PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private void giveTeamItem(Player player) {
+        if (plugin.teamManager == null || !plugin.teamManager.isTeamMode()) {
+            return;
+        }
+        if (isTeamItem(player.getInventory().getItem(TEAM_ITEM_SLOT))) {
+            return;
+        }
+        if (!isEmptySlot(player, TEAM_ITEM_SLOT)) {
+            return;
+        }
+        player.getInventory().setItem(TEAM_ITEM_SLOT, buildTeamItem());
+    }
+
+    /**
+     * Adds or removes the team item for every lobby player, so a mode change or a reload takes effect at once.
+     * A player who already moved the item keeps it.
+     */
+    public void refreshTeamItems() {
+        boolean enabled = plugin.teamManager != null && plugin.teamManager.isTeamMode();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!isLobby(player)) {
+                continue;
+            }
+            if (enabled) {
+                giveTeamItem(player);
+                continue;
+            }
+            for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
+                if (isTeamItem(player.getInventory().getItem(slot))) {
+                    player.getInventory().setItem(slot, null);
+                }
+            }
+        }
     }
 
     private double maxHealth(Player player) {
@@ -279,7 +334,7 @@ public class LobbyManager implements Listener {
     }
 
     private boolean isProtectedItem(ItemStack stack) {
-        return isReturnItem(stack) || isSelectorItem(stack) || isModifiesItem(stack);
+        return isReturnItem(stack) || isSelectorItem(stack) || isModifiesItem(stack) || isTeamItem(stack);
     }
 
     private boolean hasByte(ItemStack stack, NamespacedKey key) {
@@ -356,6 +411,15 @@ public class LobbyManager implements Listener {
         if (isModifiesItem(held)) {
             event.setCancelled(true);
             plugin.modifyMenu.open(event.getPlayer());
+            return;
+        }
+        if (isTeamItem(held)) {
+            event.setCancelled(true);
+            if (!plugin.teamManager.isTeamMode()) {
+                event.getPlayer().sendMessage(plugin.i18n.tr("team.menu.disabled"));
+                return;
+            }
+            plugin.teamMenu.open(event.getPlayer());
             return;
         }
         if (isReturnItem(held)) {

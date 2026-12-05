@@ -87,14 +87,14 @@ public class ItemBloodlustListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamageByEntityPlayer(EntityDamageByEntityEvent event) {
         if (event.getDamager() instanceof Player attacker) {
             doBloodlust(attacker, event.getDamage()); // note: raw damage (NOT final damage) is used here
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamageByEntityProjectile(EntityDamageByEntityEvent event) {
         if (event.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Player shooter) {
             doBloodlust(shooter, event.getDamage());

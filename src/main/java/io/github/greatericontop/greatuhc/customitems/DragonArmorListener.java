@@ -54,7 +54,7 @@ public class DragonArmorListener implements Listener {
                 && isDragonArmor(inventory.getBoots());
     }
 
-    @EventHandler(priority = EventPriority.LOW) // runs near the beginning
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) // runs near the beginning
     public void onDamage(EntityDamageEvent event) {
         if (event.getCause() == EntityDamageEvent.DamageCause.VOID)  return;
         if (event.getEntity().getType() != EntityType.PLAYER)  return;
@@ -80,7 +80,7 @@ public class DragonArmorListener implements Listener {
         player.sendActionBar(Component.text(String.format("§eDamage was reduced by %.0f%% to %.1f.", 100*(1-damageProtection), event.getDamage())));
     }
 
-    @EventHandler(priority = EventPriority.LOW)
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onDamageFromEntity(EntityDamageByEntityEvent event) {
         if (event.getDamager().getType() != EntityType.PLAYER)  return;
         Player player = (Player) event.getDamager();

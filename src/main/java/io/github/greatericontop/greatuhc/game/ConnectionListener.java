@@ -86,6 +86,9 @@ public class ConnectionListener implements Listener {
         reservations.remove(player.getUniqueId());
         plugin.statsManager.upsertName(player.getUniqueId(), player.getName());
         plugin.gameManager.showBossBar(player);
+        if (plugin.teamManager != null) {
+            plugin.teamManager.onJoin(player);
+        }
         GamePhase phase = plugin.gameManager.getCurrentPhase();
 
         if (phase == GamePhase.WAITING || phase == GamePhase.COUNTDOWN) {
@@ -123,6 +126,9 @@ public class ConnectionListener implements Listener {
         plugin.gameManager.removeBossBarViewer(player);
         GamePhase phase = plugin.gameManager.getCurrentPhase();
         plugin.gameManager.getOfflineBodies().onQuit(player);
+        if (plugin.teamManager != null) {
+            plugin.teamManager.onQuit(player);
+        }
         if (phase == GamePhase.WAITING || phase == GamePhase.COUNTDOWN) {
             plugin.gameManager.getQueueManager().onPlayerQuit(player);
         } else if (phase.isRunning()) {

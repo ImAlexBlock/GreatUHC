@@ -21,6 +21,7 @@ import io.github.greatericontop.greatuhc.GreatUHCMain;
 import io.github.greatericontop.greatuhc.game.pregame.PreGameManager;
 import io.github.greatericontop.greatuhc.modify.Modify;
 import io.github.greatericontop.greatuhc.util.ChatTimes;
+import io.github.greatericontop.greatuhc.util.GameUtils;
 import io.github.greatericontop.greatuhc.world.MatchWorldManager;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -282,6 +283,9 @@ public class GameManager {
             participants.add(player.getUniqueId());
         }
         publishParticipants();
+        if (plugin.teamManager != null) {
+            plugin.teamManager.freeze(starters);
+        }
         activeModifies.clear();
         activeModifies.addAll(plugin.modifyManager.draw());
         matchModifies = List.copyOf(activeModifies);
@@ -489,62 +493,87 @@ public class GameManager {
         }
     }
 
-    public void enterEnding(UUID winner) {
+    public void enterEnding(List<UUID> winners) {
         if (currentPhase == GamePhase.ENDING || !currentPhase.isRunning()) {
             return;
         }
+        List<UUID> winnerList = winners == null ? List.of() : List.copyOf(winners);
         currentPhase = GamePhase.ENDING;
         pendingPlacements.clear();
         DeathmatchPeriod.reset();
         ticksLeft = plugin.getConfig().getInt("ending_time", 300);
         phaseDuration = ticksLeft;
-        winnerName = winner == null ? null : nameOf(winner);
+        winnerName = winnerList.isEmpty() ? null : winnerNames(winnerList);
 
-        if (winner != null) {
-            Player winnerPlayer = Bukkit.getPlayer(winner);
-            if (winnerPlayer != null) {
+        if (!winnerList.isEmpty()) {
+            for (UUID winner : winnerList) {
+                Player winnerPlayer = Bukkit.getPlayer(winner);
+                if (winnerPlayer == null) {
+                    continue;
+                }
                 winnerPlayer.showTitle(Title.title(plugin.i18n.tr("game.you_won"), Component.empty(),
                         Title.Times.times(Duration.ZERO, Duration.ofSeconds(4), Duration.ofSeconds(1))));
                 winnerPlayer.playSound(winnerPlayer.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
-                Bukkit.broadcast(plugin.i18n.tr("game.winner", winnerPlayer.getName()));
-            } else {
-                Bukkit.broadcast(plugin.i18n.tr("game.winner", winnerName));
             }
+            Bukkit.broadcast(plugin.i18n.tr("game.winner", winnerName));
         } else {
             Bukkit.broadcast(plugin.i18n.tr("game.no_winner"));
         }
 
         Map<UUID, Double> deltas = new java.util.HashMap<>();
-        if (winner != null && isActive(Modify.DYNAMIC_BALANCE) && ratedPlayers != null) {
-            deltas = settleRatings(winner);
+        if (!winnerList.isEmpty() && isActive(Modify.DYNAMIC_BALANCE) && ratedPlayers != null) {
+            deltas = settleRatings(winnerList);
         }
-        plugin.statsManager.endMatch(winner, deltas);
+        plugin.statsManager.endMatch(winnerList, deltas);
         startFireworks();
     }
 
-    private Map<UUID, Double> settleRatings(UUID winnerUuid) {
-        List<Player> rated = new ArrayList<>();
+    /**
+     * Each winner is rated against every other rated participant; a team win therefore counts once per member.
+     * Losers are already eliminated when the match ends, so elimination must not filter them out.
+     */
+    private Map<UUID, Double> settleRatings(List<UUID> winnerUuids) {
+        Map<UUID, Double> deltas = new java.util.HashMap<>();
+        List<Player> losers = new ArrayList<>();
         for (Player player : ratedPlayers) {
-            if (player.isOnline() && !isEliminated(player.getUniqueId())) {
-                rated.add(player);
+            if (player.isOnline() && !winnerUuids.contains(player.getUniqueId())) {
+                losers.add(player);
             }
         }
-        Player winner = Bukkit.getPlayer(winnerUuid);
-        if (winner == null || !rated.contains(winner)) {
-            return Map.of();
+        for (UUID winnerUuid : winnerUuids) {
+            Player winner = Bukkit.getPlayer(winnerUuid);
+            if (winner == null) {
+                continue;
+            }
+            if (losers.isEmpty()) {
+                continue;
+            }
+            Map<Player, Double> result = plugin.ratingManager.processGame(winner, losers.toArray(new Player[0]));
+            for (Map.Entry<Player, Double> entry : result.entrySet()) {
+                deltas.merge(entry.getKey().getUniqueId(), entry.getValue(), Double::sum);
+            }
         }
-        Map<Player, Double> result = plugin.ratingManager.processGame(winner, rated.toArray(new Player[0]));
-        Map<UUID, Double> deltas = new java.util.HashMap<>();
-        for (Map.Entry<Player, Double> entry : result.entrySet()) {
+        for (Map.Entry<UUID, Double> entry : deltas.entrySet()) {
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player == null) {
+                continue;
+            }
             double delta = entry.getValue();
-            double newRating = plugin.ratingManager.getDisplayedRating(entry.getKey().getUniqueId());
-            deltas.put(entry.getKey().getUniqueId(), delta);
+            double newRating = plugin.ratingManager.getDisplayedRating(entry.getKey());
             Bukkit.broadcast(plugin.i18n.tr("rating.update",
-                    entry.getKey().getName(),
+                    player.getName(),
                     String.format("%.0f", newRating),
                     String.format("%s%.0f", delta >= 0 ? "+" : "", delta)));
         }
         return deltas;
+    }
+
+    private String winnerNames(List<UUID> winners) {
+        List<String> names = new ArrayList<>(winners.size());
+        for (UUID winner : winners) {
+            names.add(nameOf(winner));
+        }
+        return String.join(", ", names);
     }
 
     /** The bossbar is a long-lived object, so departed players must be detached from it. */
@@ -603,6 +632,9 @@ public class GameManager {
         waitingUntilTick = -1;
         participants.clear();
         publishParticipants();
+        if (plugin.teamManager != null) {
+            plugin.teamManager.clearMatch();
+        }
         eliminated.clear();
         activeModifies.clear();
         ratedPlayers = null;
@@ -652,24 +684,30 @@ public class GameManager {
         if (participants.size() < 2) {
             return;
         }
-        int alive = getAliveCount();
-        if (alive > 1) {
+        List<Player> alive = getAlivePlayers();
+        // A disconnected participant keeps their body in the world; the match is not over while it stands.
+        if (alive.size() < getAliveCount()) {
             return;
         }
-        enterEnding(alive == 1 ? firstAlive() : null);
+        List<List<Player>> groups = plugin.teamManager == null
+                ? GameUtils.singleGroups(alive)
+                : plugin.teamManager.aliveGroups(alive);
+        if (groups.size() > 1) {
+            return;
+        }
+        if (groups.isEmpty()) {
+            enterEnding(null);
+            return;
+        }
+        List<UUID> winners = new ArrayList<>(groups.get(0).size());
+        for (Player player : groups.get(0)) {
+            winners.add(player.getUniqueId());
+        }
+        enterEnding(winners);
     }
 
     public void checkWinnerNow() {
         checkWinner();
-    }
-
-    private UUID firstAlive() {
-        for (UUID uuid : participants) {
-            if (!eliminated.contains(uuid)) {
-                return uuid;
-            }
-        }
-        return null;
     }
 
     public int getAliveCount() {

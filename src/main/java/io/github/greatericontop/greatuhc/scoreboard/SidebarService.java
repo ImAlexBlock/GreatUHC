@@ -23,6 +23,7 @@ import io.github.greatericontop.greatuhc.game.GamePhase;
 import io.github.greatericontop.greatuhc.i18n.I18n;
 import io.github.greatericontop.greatuhc.rating.RatingManager;
 import io.github.greatericontop.greatuhc.storage.MatchStats;
+import io.github.greatericontop.greatuhc.team.TeamManager;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
@@ -120,9 +121,14 @@ public class SidebarService implements Listener {
         String key = layoutKey(player);
         Board board = boards.get(player.getUniqueId());
         if (board == null || !board.key.equals(key)) {
-            board = create(key);
+            board = create(key, player);
             boards.put(player.getUniqueId(), board);
             player.setScoreboard(board.scoreboard);
+        }
+        // Teammate name tags and outlines are per viewer, so every board carries its own colours.
+        if (plugin.teamManager != null && board.teamVersion != plugin.teamManager.version()) {
+            board.teamVersion = plugin.teamManager.version();
+            plugin.teamManager.applyColors(player, board.scoreboard);
         }
         for (Row row : board.rows) {
             Component line = line(row.spec, player);
@@ -151,21 +157,21 @@ public class SidebarService implements Listener {
         return alive ? "match" : "spectator";
     }
 
-    private Board create(String key) {
+    private Board create(String key, Player viewer) {
         Scoreboard scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
         Component title = plugin.i18n.tr("sidebar.title");
         Objective objective = scoreboard.registerNewObjective(OBJECTIVE_ID, Criteria.DUMMY, title);
         objective.setDisplaySlot(DisplaySlot.SIDEBAR);
         objective.numberFormat(NumberFormat.blank());
 
-        List<Spec> specs = specs(key);
+        List<Spec> specs = specs(key, viewer);
         Board board = new Board(key, scoreboard);
         for (int i = 0; i < specs.size(); i++) {
             Spec spec = specs.get(i);
             Score score = objective.getScore("line" + i);
             score.setScore(specs.size() - i);
             score.numberFormat(NumberFormat.blank());
-            score.customName(line(spec, null));
+            score.customName(line(spec, viewer));
             if (spec.value != null) {
                 board.rows.add(new Row(score, spec));
             }
@@ -173,7 +179,7 @@ public class SidebarService implements Listener {
         return board;
     }
 
-    private List<Spec> specs(String key) {
+    private List<Spec> specs(String key, Player viewer) {
         List<Spec> specs = new ArrayList<>();
         specs.add(Spec.blank());
         switch (key) {
@@ -214,6 +220,7 @@ public class SidebarService implements Listener {
                 specs.add(Spec.blank());
                 specs.add(new Spec("sidebar.label.kills", this::kills));
                 specs.add(new Spec("sidebar.label.rating", this::rating));
+                addTeamRows(specs, viewer);
             }
         }
         specs.add(Spec.blank());
@@ -223,12 +230,47 @@ public class SidebarService implements Listener {
         return specs;
     }
 
+    /** One row per teammate, fixed at board creation; the row renders empty if the team shrinks. */
+    private void addTeamRows(List<Spec> specs, Player viewer) {
+        if (viewer == null || plugin.teamManager == null || !plugin.teamManager.isTeamMatch()) {
+            return;
+        }
+        List<UUID> teammates = plugin.teamManager.teammates(viewer.getUniqueId());
+        if (teammates.isEmpty()) {
+            return;
+        }
+        specs.add(Spec.blank());
+        specs.add(new Spec(null, player -> plugin.i18n.tr("sidebar.section.team")
+                .decoration(TextDecoration.BOLD, true)));
+        for (int i = 0; i < teammates.size(); i++) {
+            Spec row = new Spec(null, player -> Component.space());
+            row.index = i;
+            specs.add(row);
+        }
+    }
+
+    private Component teammateRow(Player viewer, int index) {
+        if (viewer == null) {
+            return plugin.i18n.tr("sidebar.value.none");
+        }
+        List<UUID> teammates = plugin.teamManager.teammates(viewer.getUniqueId());
+        if (index >= teammates.size()) {
+            return Component.space();
+        }
+        UUID uuid = teammates.get(index);
+        boolean dead = plugin.gameManager.isEliminated(uuid);
+        Component name = Component.text(TeamManager.nameOf(uuid), dead ? TextColor.color(0x777777) : SAFE);
+        return dead ? name.append(plugin.i18n.tr("sidebar.value.dead")) : name;
+    }
+
     /** A blank row, a value-only row, or {@code label: value}. */
     private Component line(Spec spec, Player player) {
         if (spec.value == null) {
             return Component.space();
         }
-        Component value = spec.value.apply(player);
+        Component value = spec.index >= 0
+                ? teammateRow(player, spec.index)
+                : spec.value.apply(player);
         if (spec.labelKey == null) {
             return value;
         }
@@ -336,7 +378,7 @@ public class SidebarService implements Listener {
         String layout = (key == null) ? layoutKey(player) : key;
         List<String> lines = new ArrayList<>();
         lines.add(LEGACY.serialize(plugin.i18n.tr("sidebar.title")));
-        for (Spec spec : specs(layout)) {
+        for (Spec spec : specs(layout, player)) {
             lines.add(LEGACY.serialize(line(spec, player)));
         }
         return lines;
@@ -344,7 +386,17 @@ public class SidebarService implements Listener {
 
     // -------------------------------------------------------------------- types
 
-    private record Spec(String labelKey, Function<Player, Component> value) {
+    private static final class Spec {
+        private final String labelKey;
+        private final Function<Player, Component> value;
+        /** Set only for the team rows, which render one teammate each. */
+        private int index = -1;
+
+        private Spec(String labelKey, Function<Player, Component> value) {
+            this.labelKey = labelKey;
+            this.value = value;
+        }
+
         private static Spec blank() {
             return new Spec(null, null);
         }
@@ -365,6 +417,7 @@ public class SidebarService implements Listener {
         private final String key;
         private final Scoreboard scoreboard;
         private final List<Row> rows = new ArrayList<>();
+        private int teamVersion = -1;
 
         private Board(String key, Scoreboard scoreboard) {
             this.key = key;

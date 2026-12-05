@@ -113,10 +113,10 @@ public class GracePeriod {
 
         gameManager.beginPendingPlacements();
         int startupId = gameManager.getStartupId();
-        GameUtils.spreadAsync(plugin, overworld, 0, 0,
+        GameUtils.spreadGroupsAsync(plugin, overworld, 0, 0,
                 plugin.getConfig().getDouble("main_spread_min"),
                 plugin.getConfig().getDouble("main_spread_max"),
-                gameManager.getAlivePlayers(), startupId,
+                plugin.teamManager.aliveGroups(gameManager.getAlivePlayers()), startupId,
                 result -> finishSpread(gameManager, overworld, startupId, result));
     }
 

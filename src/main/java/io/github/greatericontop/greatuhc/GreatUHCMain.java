@@ -76,6 +76,9 @@ import io.github.greatericontop.greatuhc.rating.TrueDamageHandicapListener;
 import io.github.greatericontop.greatuhc.scoreboard.SidebarService;
 import io.github.greatericontop.greatuhc.storage.Database;
 import io.github.greatericontop.greatuhc.storage.StatsManager;
+import io.github.greatericontop.greatuhc.team.TeamCommand;
+import io.github.greatericontop.greatuhc.team.TeamManager;
+import io.github.greatericontop.greatuhc.team.TeamMenu;
 import io.github.greatericontop.greatuhc.worldgen.WorldgenPack;
 import io.github.greatericontop.greatuhc.worldgentweaks.CustomSugarcane;
 import org.bukkit.Bukkit;
@@ -119,6 +122,8 @@ public class GreatUHCMain extends JavaPlugin {
 
     public RatingManager ratingManager = null;
     public SidebarService sidebar = null;
+    public TeamManager teamManager = null;
+    public TeamMenu teamMenu = null;
     public io.github.greatericontop.greatuhc.game.ModifyMenu modifyMenu = null;
 
     private GoldenLeavesListener goldenLeaves = null;
@@ -271,6 +276,12 @@ public class GreatUHCMain extends JavaPlugin {
         this.getServer().getPluginManager().registerEvents(sidebar, this);
         sidebar.start();
 
+        teamManager = new TeamManager(this);
+        teamMenu = new TeamMenu(this);
+        this.getServer().getPluginManager().registerEvents(teamManager, this);
+        this.getServer().getPluginManager().registerEvents(teamMenu, this);
+        teamManager.registerRunnable();
+
         deathmatchBlockDespawn = new DeathmatchBlockDespawn(this);
         this.getServer().getPluginManager().registerEvents(deathmatchBlockDespawn, this);
         worldBorderDamage = new WorldBorderDamage(this);
@@ -287,6 +298,10 @@ public class GreatUHCMain extends JavaPlugin {
         UHCTopCommand topCommand = new UHCTopCommand(this);
         this.getCommand("uhctop").setExecutor(topCommand);
         this.getCommand("uhctop").setTabCompleter(topCommand);
+        TeamCommand teamCommand = new TeamCommand(this);
+        this.getCommand("uhcteam").setExecutor(teamCommand);
+        this.getCommand("uhcteam").setTabCompleter(teamCommand);
+        this.getCommand("uhcteamchat").setExecutor(teamCommand);
 
         new Placeholders(this).register();
 
@@ -356,6 +371,9 @@ public class GreatUHCMain extends JavaPlugin {
         }
         if (sidebar != null) {
             sidebar.reloadFromConfig();
+        }
+        if (teamManager != null) {
+            teamManager.onReload();
         }
         // Rewrites the files for the next start; the loaded worlds keep their registries until then.
         // Never touch the datapack selection here: Datapack#setEnabled triggers a resource reload.

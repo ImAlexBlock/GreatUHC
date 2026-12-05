@@ -62,7 +62,7 @@ public class DeathScytheItemListener implements Listener {
         return 0;
     }
 
-    @EventHandler()
+    @EventHandler(ignoreCancelled = true)
     public void onDamageByEntity(EntityDamageByEntityEvent event) {
         if (event.getDamager().getType() != EntityType.PLAYER)  return;
         Player player = (Player) event.getDamager();

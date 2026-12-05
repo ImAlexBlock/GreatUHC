@@ -21,6 +21,12 @@ These are all the changes that GreatUHC implements explained in detail!
   minute of PVP), so phase changes do not generate chunks in a single tick
 - Eliminated players and bypass holders watch as spectators and keep a "return to lobby" item
 
+### Teams
+
+With `team.mode: team` players form teams in the lobby, up to the configured cap. A team shares one spawn spot at
+the match start and in the deathmatch arena, cannot damage its own members, and wins together. Teammates read each
+other's name tags in green; the sidebar lists them and marks a dead teammate. `/tc` is a team-only chat.
+
 ### Game Modifiers
 
 With `modifies.mode: random`, every enabled pool entry is rolled independently, so any combination can appear.

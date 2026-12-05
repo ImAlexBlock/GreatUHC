@@ -57,7 +57,7 @@ public class ExodusItemListener implements Listener {
         }.runTaskLater(plugin, COOLDOWN_TICKS);
     }
 
-    @EventHandler()
+    @EventHandler(ignoreCancelled = true)
     public void onDamageByEntityPlayer(EntityDamageByEntityEvent event) {
         if (event.getDamager().getType() != EntityType.PLAYER)  return;
         Player player = (Player) event.getDamager();
@@ -65,7 +65,7 @@ public class ExodusItemListener implements Listener {
         doExodusHeal(player);
     }
 
-    @EventHandler()
+    @EventHandler(ignoreCancelled = true)
     public void onDamageByEntityProjectile(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Projectile projectile))  return;
         if (!(projectile.getShooter() instanceof Player player))  return;

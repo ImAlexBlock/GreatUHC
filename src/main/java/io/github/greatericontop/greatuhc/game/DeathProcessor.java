@@ -149,6 +149,9 @@ public class DeathProcessor {
             plugin.statsManager.recordKill(killer.getUniqueId());
         }
         plugin.gameManager.eliminate(uuid);
+        if (plugin.teamManager != null) {
+            plugin.teamManager.onEliminated(uuid, name, location);
+        }
         Bukkit.broadcast(plugin.i18n.tr("death.eliminated", name));
         if (killer != null) {
             killer.sendMessage(plugin.i18n.tr("death.killer", name));

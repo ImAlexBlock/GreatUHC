@@ -62,7 +62,7 @@ public class DragonSwordListener implements Listener {
                 && ItemIdUtil.hasId(player.getInventory().getBoots(), "id: DRAGON_ARMOR");
     }
 
-    @EventHandler(priority = EventPriority.HIGH) // runs near the end to stack bonuses
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) // runs near the end to stack bonuses
     public void onDamageByEntity(EntityDamageByEntityEvent event) {
         if (event.getDamager().getType() != EntityType.PLAYER)  return;
         Player player = (Player) event.getDamager();

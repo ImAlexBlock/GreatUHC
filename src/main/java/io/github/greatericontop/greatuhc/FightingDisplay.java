@@ -63,14 +63,14 @@ public class FightingDisplay implements Listener {
         expiry.put(attacker, clock + 32); // 8 seconds
     }
 
-    @EventHandler()
+    @EventHandler(ignoreCancelled = true)
     public void onDamageByEntityPlayer(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker))  return;
         if (!(event.getEntity() instanceof Player victim))  return;
         doFightingDisplay(attacker, victim);
     }
 
-    @EventHandler()
+    @EventHandler(ignoreCancelled = true)
     public void onDamageByEntityProjectile(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Projectile projectile))  return;
         if (!(projectile.getShooter() instanceof Player shooter))  return;

@@ -87,6 +87,7 @@ public class GracePeriodProtectionListener implements Listener {
         for (Entity e : victim.getNearbyEntities(1.5, 3.0, 1.5)) {
             if (!(e instanceof Player nearbyPlayer))  continue;
             if (nearbyPlayer == victim)  continue;
+            if (gameManager.getPlugin().teamManager.sameTeam(nearbyPlayer.getUniqueId(), victim.getUniqueId()))  continue;
             if (affectedPlayers.contains(nearbyPlayer.getUniqueId()))  continue;
             affectedPlayers.add(nearbyPlayer.getUniqueId());
             TrueDamageHelper.dealTrueDamage(nearbyPlayer, event.getFinalDamage());

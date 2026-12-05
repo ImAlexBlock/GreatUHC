@@ -37,7 +37,7 @@ import java.util.logging.Level;
 public class Database {
 
     /** Bumped when the tables change shape. */
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
 
     public enum Dialect {
         SQLITE, MYSQL, POSTGRESQL
@@ -182,6 +182,7 @@ public class Database {
                         ended BIGINT NOT NULL,
                         players INT NOT NULL,
                         winner_uuid VARCHAR(36),
+                        winner_uuids VARCHAR(255),
                         modifies VARCHAR(255) NOT NULL DEFAULT '',
                         duration_ticks INT NOT NULL DEFAULT 0
                     )""".formatted(switch (dialect) {
@@ -202,19 +203,44 @@ public class Database {
                         rating_before DOUBLE NOT NULL DEFAULT 1500,
                         PRIMARY KEY (match_id, uuid)
                     )""");
+            int installed = 0;
             try (Statement versionStatement = connection.createStatement();
                  var rows = versionStatement.executeQuery("SELECT version FROM schema_version")) {
-                if (!rows.next()) {
-                    statement.executeUpdate("INSERT INTO schema_version (version) VALUES (" + SCHEMA_VERSION + ")");
-                } else if (rows.getInt("version") > SCHEMA_VERSION) {
-                    plugin.console(Level.SEVERE, plugin.i18n.trText("console.schema_newer",
-                            rows.getInt("version"), SCHEMA_VERSION));
+                if (rows.next()) {
+                    installed = rows.getInt("version");
                 }
+            }
+            if (installed == 0) {
+                statement.executeUpdate("INSERT INTO schema_version (version) VALUES (" + SCHEMA_VERSION + ")");
+            } else if (installed > SCHEMA_VERSION) {
+                plugin.console(Level.SEVERE, plugin.i18n.trText("console.schema_newer", installed, SCHEMA_VERSION));
+            } else if (installed < SCHEMA_VERSION) {
+                upgrade(statement, installed);
+                statement.executeUpdate("UPDATE schema_version SET version = " + SCHEMA_VERSION);
             }
         } catch (SQLException e) {
             String consoleMessage = plugin.i18n.trText("console.schema_create_failed");
             plugin.console(Level.SEVERE, consoleMessage);
             plugin.getLogger().log(Level.SEVERE, consoleMessage, e);
+        }
+    }
+    /**
+     * Column additions for databases created by an older plugin. {@code CREATE TABLE IF NOT EXISTS} never
+     * touches an existing table, so every new column needs an explicit {@code ALTER TABLE}.
+     */
+    private void upgrade(Statement statement, int installed) throws SQLException {
+        if (installed < 2) {
+            // Teams: one match can have several winners. winner_uuid keeps the first one for old readers.
+            addColumn(statement, "uhc_match", "winner_uuids", "VARCHAR(255)");
+        }
+    }
+
+    private void addColumn(Statement statement, String table, String column, String type) throws SQLException {
+        try {
+            statement.executeUpdate("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
+        } catch (SQLException e) {
+            // Already present (a partially applied upgrade, or a hand-edited schema): keep going.
+            plugin.getLogger().log(Level.FINE, "column " + table + "." + column + " already exists", e);
         }
     }
 }

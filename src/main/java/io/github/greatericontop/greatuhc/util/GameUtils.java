@@ -48,24 +48,34 @@ public class GameUtils {
     public record SpreadResult(int fallbacks, int failures, boolean cancelled) {
     }
 
+    /** Wraps every player into its own group, for the callers that have no teams. */
+    public static List<List<Player>> singleGroups(List<Player> players) {
+        List<List<Player>> groups = new ArrayList<>(players.size());
+        for (Player player : players) {
+            groups.add(List.of(player));
+        }
+        return groups;
+    }
+
     /**
-     * Spreads the players around (centerX, centerZ) inside the given world.
+     * Spreads the groups around (centerX, centerZ) inside the given world, one spot per group: the first
+     * member lands on the safe spot and the others are placed next to it.
      *
-     * <p>Same meaning as {@code /spreadplayers}: {@code minDistance} is the minimum distance between two players and
+     * <p>Same meaning as {@code /spreadplayers}: {@code minDistance} is the minimum distance between two spots and
      * {@code maxRange} is the radius around the center. Implemented here because the command spreads inside the world
      * of its command source (the lobby), not inside the per-match world.
      *
-     * @return how many players found no random spot and used the fallback near the center. Callers must
+     * @return how many groups found no random spot and used the fallback near the center. Callers must
      *         not leave those players behind: the match world is the only valid place for them.
      */
-    public static int spread(World world, int centerX, int centerZ, double minDistance, double maxRange,
-                             List<Player> players) {
+    public static int spreadGroups(World world, int centerX, int centerZ, double minDistance, double maxRange,
+                                   List<List<Player>> groups) {
         Random random = new Random();
         List<Location> chosen = new ArrayList<>();
         double minSquared = minDistance * minDistance;
-        int attempts = attemptsFor(players.size());
+        int attempts = attemptsFor(groups.size());
         int fallbacks = 0;
-        for (Player player : players) {
+        for (List<Player> group : groups) {
             Location best = null;
             for (int attempt = 0; attempt < attempts; attempt++) {
                 double angle = random.nextDouble() * Math.PI * 2.0;
@@ -86,30 +96,86 @@ public class GameUtils {
                 fallbacks++;
             }
             chosen.add(best);
-            player.teleport(best);
+            placeGroup(world, best, group);
         }
         return fallbacks;
     }
 
     /**
-     * Place the players like {@link #spread} but load every candidate chunk off the main thread first.
+     * Teleports one group onto {@code anchor}: the first member exactly there, the rest around it.
+     *
+     * <p>Members are offset within two blocks, so they stay near the anchor's chunk. A member whose column
+     * has no safe spot keeps the anchor.
+     */
+    public static void placeGroup(World world, Location anchor, List<Player> group) {
+        for (int i = 0; i < group.size(); i++) {
+            Player player = group.get(i);
+            if (player == null) {
+                continue;
+            }
+            Location spot = i == 0 ? anchor : memberSpot(world, anchor, i);
+            player.teleport(spot);
+        }
+    }
+
+    /** Offsets tried for the second and later members, in order; all inside the anchor's chunk. */
+    private static final int[][] MEMBER_OFFSETS = {
+            {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}
+    };
+
+    /**
+     * A safe spot next to {@code anchor} for member {@code index}, or the anchor itself.
+     *
+     * <p>Every offset is tried, starting at the member's own one, so a team spreads instead of stacking on
+     * one block when the first neighbour has no floor. All offsets stay inside the anchor's chunk.
+     */
+    public static Location memberSpot(World world, Location anchor, int index) {
+        if (index <= 0) {
+            return anchor;
+        }
+        int count = MEMBER_OFFSETS.length;
+        for (int attempt = 0; attempt < count; attempt++) {
+            int[] offset = MEMBER_OFFSETS[(index - 1 + attempt) % count];
+            int x = anchor.getBlockX() + offset[0];
+            int z = anchor.getBlockZ() + offset[1];
+            if (x >> 4 != anchor.getBlockX() >> 4 || z >> 4 != anchor.getBlockZ() >> 4) {
+                continue;
+            }
+            Location spot = safeSpot(world, x, z);
+            // Stay close to the anchor so a team starts on one height level.
+            if (spot != null && Math.abs(spot.getY() - anchor.getY()) <= 3) {
+                return spot;
+            }
+        }
+        return anchor;
+    }
+
+    /**
+     * Place the groups like {@link #spreadGroups} but load every candidate chunk off the main thread first.
      *
      * <p>Chunk generation is the expensive part of a spread; doing it synchronously froze the tick for
-     * tens of seconds. Each player requests one candidate at a time and stops at the first valid spot,
+     * tens of seconds. Each group requests one candidate at a time and stops at the first valid spot,
      * so a normal start only generates the chunks it actually uses. A placement only counts after the
      * destination chunk is loaded and the player is verifiably inside {@code world}.
      *
      * @param startupId token of the match start this spread belongs to; late callbacks no-op
-     * @param done runs on the main thread once every player is placed or the spread is cancelled
+     * @param done runs on the main thread once every group is placed or the spread is cancelled
      */
-    public static void spreadAsync(GreatUHCMain plugin, World world, int centerX, int centerZ,
-                                   double minDistance, double maxRange, List<Player> players,
-                                   int startupId, Consumer<SpreadResult> done) {
-        if (players.isEmpty()) {
+    public static void spreadGroupsAsync(GreatUHCMain plugin, World world, int centerX, int centerZ,
+                                         double minDistance, double maxRange, List<List<Player>> groups,
+                                         int startupId, Consumer<SpreadResult> done) {
+        List<List<UUID>> ids = new ArrayList<>(groups.size());
+        for (List<Player> group : groups) {
+            List<UUID> groupIds = new ArrayList<>(group.size());
+            for (Player player : group) {
+                groupIds.add(player.getUniqueId());
+            }
+            ids.add(List.copyOf(groupIds));
+        }
+        if (ids.isEmpty()) {
             done.accept(new SpreadResult(0, 0, false));
             return;
         }
-        List<UUID> ids = players.stream().map(Player::getUniqueId).toList();
         new AsyncSpread(plugin, world, centerX, centerZ, minDistance * minDistance, maxRange, ids, startupId, done)
                 .start();
     }
@@ -122,7 +188,7 @@ public class GameUtils {
         private final int centerZ;
         private final double minSquared;
         private final double maxRange;
-        private final List<UUID> players;
+        private final List<List<UUID>> groups;
         private final int startupId;
         private final Consumer<SpreadResult> done;
         private final Random random = new Random();
@@ -134,27 +200,27 @@ public class GameUtils {
         private boolean finished;
 
         AsyncSpread(GreatUHCMain plugin, World world, int centerX, int centerZ, double minSquared,
-                    double maxRange, List<UUID> players, int startupId, Consumer<SpreadResult> done) {
+                    double maxRange, List<List<UUID>> groups, int startupId, Consumer<SpreadResult> done) {
             this.plugin = plugin;
             this.world = world;
             this.centerX = centerX;
             this.centerZ = centerZ;
             this.minSquared = minSquared;
             this.maxRange = maxRange;
-            this.players = players;
+            this.groups = groups;
             this.startupId = startupId;
             this.done = done;
-            this.remaining = players.size();
-            this.attempts = attemptsFor(players.size());
+            this.remaining = groups.size();
+            this.attempts = attemptsFor(groups.size());
         }
 
         void start() {
-            for (UUID id : players) {
-                next(id, 0, null);
+            for (int group = 0; group < groups.size(); group++) {
+                next(group, 0, null);
             }
         }
 
-        private void next(UUID id, int attempt, Location best) {
+        private void next(int group, int attempt, Location best) {
             if (finished) {
                 return;
             }
@@ -162,15 +228,10 @@ public class GameUtils {
                 abort();
                 return;
             }
-            Player player = Bukkit.getPlayer(id);
-            if (player == null || !player.isOnline()) {
-                finishOne(false, false);
-                return;
-            }
             if (attempt >= attempts) {
                 Location spot = best != null ? best : fallbackSpot(world, centerX, centerZ, true);
                 chosen.add(spot);
-                place(id, spot, best == null, 0);
+                place(group, spot, best == null, 0);
                 return;
             }
             double angle = random.nextDouble() * Math.PI * 2.0;
@@ -190,17 +251,17 @@ public class GameUtils {
                 if (spot != null) {
                     if (farEnough(spot, chosen, minSquared)) {
                         chosen.add(spot);
-                        place(id, spot, false, 0);
+                        place(group, spot, false, 0);
                         return;
                     }
                     nextBest = spot;
                 }
-                next(id, attempt + 1, nextBest);
+                next(group, attempt + 1, nextBest);
             });
         }
 
         /** Load the destination chunk, teleport on the main thread, and retry once with the fallback. */
-        private void place(UUID id, Location spot, boolean fallback, int retry) {
+        private void place(int group, Location spot, boolean fallback, int retry) {
             if (finished) {
                 return;
             }
@@ -216,21 +277,44 @@ public class GameUtils {
                     abort();
                     return;
                 }
-                Player player = Bukkit.getPlayer(id);
-                if (player == null || !player.isOnline()) {
+                if (chunk == null) {
+                    if (retry == 0) {
+                        Location fallbackLocation = fallbackSpot(world, centerX, centerZ, true);
+                        chosen.add(fallbackLocation);
+                        place(group, fallbackLocation, true, 1);
+                        return;
+                    }
+                    finishOne(fallback, true);
+                    return;
+                }
+                List<Player> online = new ArrayList<>(groups.get(group).size());
+                for (UUID id : groups.get(group)) {
+                    Player player = Bukkit.getPlayer(id);
+                    if (player != null && player.isOnline()) {
+                        online.add(player);
+                    }
+                }
+                if (online.isEmpty()) {
                     finishOne(false, false);
                     return;
                 }
-                boolean placed = chunk != null && player.teleport(spot) && player.getWorld() == world;
+                placeGroup(world, spot, online);
+                boolean placed = true;
+                for (Player player : online) {
+                    if (player.getWorld() != world) {
+                        placed = false;
+                        break;
+                    }
+                    plugin.gameManager.markPlaced(player.getUniqueId());
+                }
                 if (placed) {
-                    plugin.gameManager.markPlaced(id);
                     finishOne(fallback, false);
                     return;
                 }
                 if (retry == 0) {
                     Location fallbackLocation = fallbackSpot(world, centerX, centerZ, true);
                     chosen.add(fallbackLocation);
-                    place(id, fallbackLocation, true, 1);
+                    place(group, fallbackLocation, true, 1);
                     return;
                 }
                 finishOne(fallback, true);

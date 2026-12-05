@@ -36,6 +36,16 @@ commands:
         description: 'Show the UHC leaderboard'
         usage: 'usage: /uhctop [kills|wins|rating|games]'
         permission: greatuhc.uhctop
+    uhcteam:
+        description: 'GreatUHC team command'
+        usage: 'usage: /uhcteam <invite|accept|deny|leave|kick|list|menu> [player]'
+        aliases: [uteam]
+        permission: greatuhc.team
+    uhcteamchat:
+        description: 'GreatUHC team chat'
+        usage: 'usage: /tc <message>'
+        aliases: [tc]
+        permission: greatuhc.team
 
 permissions:
     greatuhc.admin:
@@ -53,3 +63,6 @@ permissions:
     greatuhc.bypass:
         description: 'Join a running game as a spectator, and skip the queue limits'
         default: op
+    greatuhc.team:
+        description: 'Allows access to the team commands'
+        default: true

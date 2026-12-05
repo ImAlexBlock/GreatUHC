@@ -48,7 +48,7 @@ public class UHCCustomDamage implements Listener {
         this.plugin = plugin;
     }
 
-    @EventHandler(priority = EventPriority.HIGH) // runs last
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) // runs last
     public void onDamageNonPlayers(EntityDamageEvent event) {
         if (event.getEntity() instanceof Mob) {
             // mobs take extra damage from all sources
@@ -60,11 +60,10 @@ public class UHCCustomDamage implements Listener {
         return plugin.gameManager.isActive(Modify.FOCUS_FIGHT);
     }
 
-    @EventHandler(priority = EventPriority.HIGH) // runs last
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) // runs last
     public void onDamageSurvivalism(EntityDamageEvent event) {
         if (!survivalismActive())  return;
         if (!(event.getEntity() instanceof Player player))  return;
-        if (event.isCancelled())  return;
         DamageCause cause = event.getCause();
 
         if (cause == DamageCause.VOID
@@ -94,11 +93,10 @@ public class UHCCustomDamage implements Listener {
         event.setDamage(event.getDamage() * 0.4);
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST) // runs last
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true) // runs last
     public void onDamageByEntitySurvivalism(EntityDamageByEntityEvent event) {
         if (!survivalismActive())  return;
         if (!(event.getEntity() instanceof Player player))  return;
-        if (event.isCancelled())  return;
         Entity damagingEntity = event.getDamager();
         DamageCause cause = event.getCause();
 
@@ -139,10 +137,9 @@ public class UHCCustomDamage implements Listener {
 
     }
 
-    @EventHandler(priority = EventPriority.LOWEST) // runs first
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true) // runs first
     public void onDamageProtection(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player player))  return;
-        if (event.isCancelled())  return;
 
         // buff protection
         int totalProtectionLevel = 0;
@@ -164,10 +161,9 @@ public class UHCCustomDamage implements Listener {
         event.setDamage(event.getDamage() * 0.95); // 5% damage reduction for everything for players
     }
 
-    @EventHandler(priority = EventPriority.LOWEST) // runs first
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true) // runs first
     public void onDamageSharpness(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player player))  return; // melee attacks from players only
-        if (event.isCancelled())  return;
 
         ItemStack attackingItem = player.getInventory().getItemInMainHand();
         int sharpnessLevel = attackingItem.getEnchantmentLevel(Enchantment.SHARPNESS);

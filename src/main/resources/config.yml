@@ -55,6 +55,23 @@ queue:
   start_at_max_players_seconds: 10
 
 
+# 组队模式。mode 为 solo 时保持原版单人玩法。
+# Team mode. mode: solo keeps the original solo gameplay.
+team:
+  # solo | team。team 需要 scoreboard.enabled 为 true。
+  # solo | team. team requires scoreboard.enabled: true
+  mode: solo
+  # 允许组队所需的最少在线人数。
+  # Online players needed before teams are allowed
+  min_players: 4
+  # 每支队伍的人数上限。
+  # Maximum players in one team
+  max_size: 3
+  # 组队邀请的有效时间（秒）。
+  # How long an invite stays valid (SECONDS)
+  invite_expire_seconds: 60
+
+
 # 大厅设置。
 # Lobby settings
 lobby:
